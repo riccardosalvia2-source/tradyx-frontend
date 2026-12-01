@@ -1,26 +1,27 @@
 // ============================================================================
-// TRADYX DISTRIBUTED CACHE (UPSTASH REDIS) & RATE LIMITER
+// TRADYX DISTRIBUTED CACHE (UPSTASH REDIS + SWR) & DUAL-BUCKET RATE LIMITER
 // (api/_lib/cacheAndRateLimit.ts)
-// Multi-tier caching (Upstash Redis REST -> warm in-memory Map fallback)
-// + Per-user / Per-IP sliding-window rate limiting (HTTP 429 + Retry-After).
+// Multi-tier caching (L1 warm memory -> L2 Upstash Redis REST -> Stale-While-Revalidate)
+// + Dual-bucket Per-IP & Per-User-ID sliding/fixed-window rate limiting (20 req/min AI).
 // ============================================================================
 
 import { ApiRequest, ApiResponse, getClientIp } from './http';
 
 export const CACHE_TTL = {
-    MARKETS_SECONDS: 10, // 10 seconds for live market quotes
+    MARKETS_SECONDS: 12, // 12 seconds for live market quotes
     NEWS_SECONDS: 900, // 15 minutes for country news + Gemini AI batch analysis
-    MACRO_SECONDS: 43200 // 12 hours for World Bank / FRED macro indicators
+    MACRO_SECONDS: 21600 // 6 hours for World Bank / FRED macro indicators
 } as const;
 
 export const AI_RATE_LIMIT = {
-    MAX_REQUESTS: 30,
+    MAX_REQUESTS: 20,
     WINDOW_SECONDS: 60
 } as const;
 
 interface MemoryEntry<T = unknown> {
     value: T;
     expiresAt: number;
+    staleUntil: number;
 }
 
 interface RateLimitBucket {
@@ -28,7 +29,9 @@ interface RateLimitBucket {
     resetAt: number;
 }
 
-// Warm serverless instance fallback cache & rate-limit buckets
+const STALE_RETENTION_MS = 24 * 60 * 60 * 1000; // 24h last-known-good SWR fallback
+
+// Warm serverless instance L1 cache, SWR snapshot store & rate-limit buckets
 const memoryCache = new Map<string, MemoryEntry>();
 const memoryRateLimits = new Map<string, RateLimitBucket>();
 
@@ -46,7 +49,7 @@ async function upstashCommand<T = unknown>(command: Array<string | number>): Pro
     if (!cfg) return null;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
+    const timer = setTimeout(() => controller.abort(), 2200);
     try {
         const res = await fetch(cfg.url, {
             method: 'POST',
@@ -72,7 +75,7 @@ function pruneMemoryIfLarge(): void {
     const now = Date.now();
     if (memoryCache.size > 500) {
         for (const [k, entry] of memoryCache.entries()) {
-            if (entry.expiresAt <= now) memoryCache.delete(k);
+            if (entry.staleUntil <= now) memoryCache.delete(k);
         }
     }
     if (memoryRateLimits.size > 2000) {
@@ -82,10 +85,12 @@ function pruneMemoryIfLarge(): void {
     }
 }
 
-export async function cacheGet<T>(key: string): Promise<{ data: T; layer: 'upstash_redis' | 'memory' } | null> {
+export async function cacheGet<T>(
+    key: string
+): Promise<{ data: T; layer: 'upstash_redis' | 'memory' } | null> {
     const now = Date.now();
 
-    // 1. Fast L1 warm-instance hit
+    // 1. Fast L1 warm-instance fresh hit
     const memHit = memoryCache.get(key);
     if (memHit && memHit.expiresAt > now) {
         return { data: memHit.value as T, layer: 'memory' };
@@ -96,8 +101,11 @@ export async function cacheGet<T>(key: string): Promise<{ data: T; layer: 'upsta
     if (typeof raw === 'string' && raw.length > 0) {
         try {
             const parsed = JSON.parse(raw) as T;
-            // Hydrate L1 briefly (max 10s) to avoid redundant Redis round-trips in hot bursts
-            memoryCache.set(key, { value: parsed, expiresAt: now + 10_000 });
+            memoryCache.set(key, {
+                value: parsed,
+                expiresAt: now + 10_000,
+                staleUntil: now + STALE_RETENTION_MS
+            });
             return { data: parsed, layer: 'upstash_redis' };
         } catch {
             return null;
@@ -107,29 +115,71 @@ export async function cacheGet<T>(key: string): Promise<{ data: T; layer: 'upsta
     return null;
 }
 
-export async function cacheSet<T>(key: string, value: T, ttlSeconds: number): Promise<'upstash_redis' | 'memory'> {
+export function getStaleSnapshot<T>(key: string): T | null {
+    const entry = memoryCache.get(key);
+    if (entry && entry.staleUntil > Date.now()) {
+        return entry.value as T;
+    }
+    return null;
+}
+
+export async function cacheSet<T>(
+    key: string,
+    value: T,
+    ttlSeconds: number
+): Promise<'upstash_redis' | 'memory'> {
     pruneMemoryIfLarge();
+    const now = Date.now();
     const ttlMs = Math.max(1, ttlSeconds) * 1000;
-    memoryCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+    memoryCache.set(key, {
+        value,
+        expiresAt: now + ttlMs,
+        staleUntil: now + STALE_RETENTION_MS
+    });
 
     const serialized = JSON.stringify(value);
-    const redisRes = await upstashCommand<string>(['SET', key, serialized, 'EX', Math.max(1, Math.round(ttlSeconds))]);
+    const redisRes = await upstashCommand<string>([
+        'SET',
+        key,
+        serialized,
+        'EX',
+        Math.max(1, Math.round(ttlSeconds))
+    ]);
     return redisRes === 'OK' ? 'upstash_redis' : 'memory';
 }
 
 export async function withCache<T>(
     key: string,
     ttlSeconds: number,
-    fetcher: () => Promise<T>
-): Promise<{ data: T; hit: boolean; layer: 'upstash_redis' | 'memory' }> {
+    fetcher: () => Promise<T>,
+    options?: { isValidPayload?: (data: T) => boolean }
+): Promise<{ data: T; hit: boolean; stale: boolean; layer: 'upstash_redis' | 'memory' }> {
     const existing = await cacheGet<T>(key);
     if (existing) {
-        return { data: existing.data, hit: true, layer: existing.layer };
+        return { data: existing.data, hit: true, stale: false, layer: existing.layer };
     }
 
-    const fresh = await fetcher();
-    const layer = await cacheSet(key, fresh, ttlSeconds);
-    return { data: fresh, hit: false, layer };
+    try {
+        const fresh = await fetcher();
+        const isGood = options?.isValidPayload ? options.isValidPayload(fresh) : true;
+
+        if (!isGood) {
+            const staleSnap = getStaleSnapshot<T>(key);
+            if (staleSnap !== null) {
+                return { data: staleSnap, hit: true, stale: true, layer: 'memory' };
+            }
+        }
+
+        const layer = await cacheSet(key, fresh, ttlSeconds);
+        return { data: fresh, hit: false, stale: false, layer };
+    } catch (err) {
+        // Stale-While-Revalidate fallback: never return 500 if we have a valid last-known-good snapshot
+        const staleSnap = getStaleSnapshot<T>(key);
+        if (staleSnap !== null) {
+            return { data: staleSnap, hit: true, stale: true, layer: 'memory' };
+        }
+        throw err;
+    }
 }
 
 export interface RateLimitResult {
@@ -155,7 +205,6 @@ export async function checkRateLimit(
     const secondsIntoWindow = Math.floor((Date.now() / 1000) % windowSeconds);
     const retryAfterSeconds = Math.max(1, windowSeconds - secondsIntoWindow);
 
-    // 1. Try Upstash Redis distributed counter
     if (getUpstashConfig()) {
         const count = await upstashCommand<number>(['INCR', redisKey]);
         if (typeof count === 'number') {
@@ -173,7 +222,6 @@ export async function checkRateLimit(
         }
     }
 
-    // 2. Warm in-memory fallback
     pruneMemoryIfLarge();
     const now = Date.now();
     const existing = memoryRateLimits.get(redisKey);
@@ -205,8 +253,8 @@ export async function checkRateLimit(
 }
 
 /**
- * Applies rate limiting to an API route. Returns `true` if allowed, or sends
- * HTTP 429 Too Many Requests with `Retry-After` header and returns `false`.
+ * Dual-bucket Zero-Trust Rate Limiter: enforces limits on BOTH IP and User-ID
+ * so spoofed session headers cannot bypass per-IP rate limiting.
  */
 export async function applyRateLimitOrReject(
     req: ApiRequest,
@@ -217,19 +265,28 @@ export async function applyRateLimitOrReject(
     windowSeconds: number = AI_RATE_LIMIT.WINDOW_SECONDS
 ): Promise<boolean> {
     const ip = getClientIp(req);
-    const identifier = userId ? `uid:${userId}` : `ip:${ip}`;
-    const result = await checkRateLimit(scope, identifier, maxRequests, windowSeconds);
+    const ipCheck = await checkRateLimit(scope, `ip:${ip}`, maxRequests, windowSeconds);
 
-    res.setHeader('X-RateLimit-Limit', String(result.limit));
-    res.setHeader('X-RateLimit-Remaining', String(result.remaining));
-    res.setHeader('X-RateLimit-Backend', result.backend);
+    let effectiveResult = ipCheck;
+    if (userId && userId !== `ip:${ip}`) {
+        const userCheck = await checkRateLimit(scope, `uid:${userId}`, maxRequests, windowSeconds);
+        if (!userCheck.allowed || userCheck.remaining < ipCheck.remaining) {
+            effectiveResult = userCheck;
+        }
+    }
 
-    if (!result.allowed) {
-        res.setHeader('Retry-After', String(result.retryAfterSeconds));
+    res.setHeader('X-RateLimit-Limit', String(effectiveResult.limit));
+    res.setHeader('X-RateLimit-Remaining', String(effectiveResult.remaining));
+    res.setHeader('X-RateLimit-Backend', effectiveResult.backend);
+
+    if (!effectiveResult.allowed) {
+        res.setHeader('Retry-After', String(effectiveResult.retryAfterSeconds));
         res.status(429).json({
+            status: 'ERROR',
             error: 'TOO_MANY_REQUESTS',
-            message: `Limite di richieste superato (${result.limit} richieste/minuto). Riprova tra ${result.retryAfterSeconds} secondi.`,
-            retryAfterSeconds: result.retryAfterSeconds
+            error_detail: `Limite di richieste superato (${effectiveResult.limit} richieste/minuto). Riprova tra ${effectiveResult.retryAfterSeconds} secondi.`,
+            message: `Limite di richieste superato (${effectiveResult.limit} richieste/minuto). Riprova tra ${effectiveResult.retryAfterSeconds} secondi.`,
+            retryAfterSeconds: effectiveResult.retryAfterSeconds
         });
         return false;
     }

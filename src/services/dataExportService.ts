@@ -41,7 +41,7 @@ export function exportTradesToCSV(trades: Trade[]): void {
     const rows = trades.map(t => [
         `"${t.id || ''}"`,
         `"${t.user_id || ''}"`,
-        `"${t.symbol || ''}"`,
+        `"${t.asset_pair || ''}"`,
         `"${t.direction || ''}"`,
         t.entry_price ?? '',
         t.exit_price ?? '',

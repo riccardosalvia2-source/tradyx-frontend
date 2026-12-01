@@ -102,6 +102,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
 
         // Subscribe to Binance WS & hydrate CoinGecko/FX quotes
         useEffect(() => {
+            let isMounted = true;
             marketWebSocketService.start();
             const unsub = marketWebSocketService.subscribe((tick: MarketTick) => {
                 if (tick.symbol && tick.price > 0) {
@@ -113,6 +114,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             });
 
             fetchPublicLiveQuotes().then(({ crypto, fx }) => {
+                if (!isMounted) return;
                 setGlobalAssets((prev) =>
                     prev.map((asset) => {
                         if (asset.category === 'CRYPTO' && crypto[asset.symbol]) {
@@ -160,6 +162,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             });
 
             return () => {
+                isMounted = false;
                 unsub();
             };
         }, []);

@@ -182,7 +182,31 @@ CREATE INDEX IF NOT EXISTS idx_ulysses_sessions_user_created
     ON public.ulysses_sessions (user_id, created_at DESC);
 
 -- ============================================================================
+-- TABLE 6: public.ai_memories (Tradyx Neural Core Long-Term Behavioral Memory)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.ai_memories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    category TEXT NOT NULL DEFAULT 'BEHAVIORAL' CHECK (category IN ('BEHAVIORAL', 'MACRO', 'RISK_RULE', 'SESSION_AUDIT')),
+    summary TEXT NOT NULL CHECK (char_length(summary) BETWEEN 4 AND 1500),
+    detected_bias TEXT,
+    risk_score INTEGER CHECK (risk_score BETWEEN 1 AND 100),
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_memories_user_created
+    ON public.ai_memories (user_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_ai_memories_updated_at ON public.ai_memories;
+CREATE TRIGGER trg_ai_memories_updated_at
+    BEFORE UPDATE ON public.ai_memories
+    FOR EACH ROW EXECUTE FUNCTION public.tradyx_set_updated_at();
+
+-- ============================================================================
 -- ROW LEVEL SECURITY (RLS) — STRICT MULTI-TENANT ISOLATION ON EVERY TABLE
+-- Explicit SELECT / INSERT / UPDATE / DELETE enforcement via auth.uid()
 -- ============================================================================
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -190,6 +214,7 @@ ALTER TABLE public.trades ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.watchlists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.price_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ulysses_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ai_memories ENABLE ROW LEVEL SECURITY;
 
 -- Profiles (primary key id = auth.uid())
 DROP POLICY IF EXISTS "Users can only access their own data" ON public.profiles;
@@ -227,6 +252,14 @@ CREATE POLICY "Users can only access their own data"
 DROP POLICY IF EXISTS "Users can only access their own data" ON public.ulysses_sessions;
 CREATE POLICY "Users can only access their own data"
     ON public.ulysses_sessions
+    FOR ALL
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
+
+-- AI Memories (Tradyx Neural Core)
+DROP POLICY IF EXISTS "Users can only access their own data" ON public.ai_memories;
+CREATE POLICY "Users can only access their own data"
+    ON public.ai_memories
     FOR ALL
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);

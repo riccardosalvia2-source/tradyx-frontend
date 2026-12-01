@@ -77,7 +77,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             setIsLoading(false);
 
             if (!res.success) {
-                if (res.needsEmailVerification) {
+                if ('needsEmailVerification' in res && res.needsEmailVerification) {
                     setEmailVerificationBanner(res.message);
                 } else {
                     setErrorMsg(res.message);

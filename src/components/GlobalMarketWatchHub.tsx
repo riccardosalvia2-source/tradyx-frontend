@@ -201,9 +201,10 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
             const query = searchQuery.trim().toLowerCase();
             let matchesQuery = true;
             if (query) {
-                matchesQuery = item.symbol.toLowerCase().includes(query) ||
+                matchesQuery =
+                    item.symbol.toLowerCase().includes(query) ||
                     item.name.toLowerCase().includes(query) ||
-                    (item.description && item.description.toLowerCase().includes(query));
+                    Boolean(item.description && item.description.toLowerCase().includes(query));
             }
 
             return matchesCategory && matchesQuery;

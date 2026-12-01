@@ -333,7 +333,7 @@ export const BacktestStudio: React.FC = () => {
                                 const points = curve.map((pt, i) => {
                                     const x = (i / (curve.length - 1 || 1)) * width;
                                     const y = height - ((pt.equity - minEq) / rangeEq) * (height - 30) - 15;
-                                    return { x, y, equity: pt.equity, drawdown: pt.drawdown, day: i + 1 };
+                                    return { x, y, equity: pt.equity, drawdown: pt.drawdown ?? 0, day: i + 1 };
                                 });
 
                                 const pathD = points.reduce((acc, pt, i) => 
@@ -382,7 +382,7 @@ export const BacktestStudio: React.FC = () => {
                                                 <div
                                                     key={idx}
                                                     className="flex-1 bg-rose-500/60 rounded-t-sm"
-                                                    style={{ height: `${Math.min(pt.drawdown * 3, 100)}%` }}
+                                                    style={{ height: `${Math.min((pt.drawdown ?? 0) * 3, 100)}%` }}
                                                 />
                                             ))}
                                         </div>

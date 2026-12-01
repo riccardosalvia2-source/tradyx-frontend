@@ -94,7 +94,7 @@ export function analyzeCorrelationOfDoom(trades: Trade[]): DoomPattern[] {
                 totalLoss: Math.abs(Math.round(totalPnl)),
                 sampleSize: b.pnls.length,
                 winRate,
-                headline: `Attenzione: il ${dayName} ${b.hourSlot} perdi in media ${Math.abs(Math.round(avg))}€ quando operi in stato di '${b.emotion}' con bias ${b.errorTag}`,
+                headline: `Attenzione: il ${dayName} ${b.hourSlot} perdi in media ${Math.abs(Math.round(avg))}€ quando operi in stato di '${b.emotion}' con bias ${b.error}`,
                 recommendation: `Chiudi il terminale nelle ore pomeridiane del ${dayName} se avverti sovraeccitazione o tentazioni di recupero (FOMO/Revenge).`
             });
         }

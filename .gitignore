@@ -18,3 +18,8 @@ dist/
 build/
 .DS_Store
 Thumbs.db
+
+# Local AI codebase export (never commit)
+TRADYX_CODEBASE_FOR_CLAUDE.txt
+tradyx-clean-export.zip
+tradyx-clean-export*/

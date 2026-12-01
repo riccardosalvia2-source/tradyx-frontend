@@ -44,8 +44,9 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
     const [utilizedCapital, setUtilizedCapital] = useState<number>(0);
     const [saveToast, setSaveToast] = useState<boolean>(false);
 
-    const remainingBalance = monthlyBudget - utilizedCapital;
-    const saturationRate = ((utilizedCapital / monthlyBudget) * 100).toFixed(1);
+    const safeBudget = monthlyBudget > 0 ? monthlyBudget : 10000;
+    const remainingBalance = safeBudget - utilizedCapital;
+    const saturationRate = ((utilizedCapital / safeBudget) * 100).toFixed(1);
 
     const handleSetBudget = (e: React.FormEvent) => {
         e.preventDefault();

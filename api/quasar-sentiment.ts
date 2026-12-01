@@ -110,26 +110,48 @@ function computeBubbleConfigInternal(trades: TradeInput[]) {
     return DEFAULT_BUBBLE_CONFIG;
 }
 
-export default function handler(req: any, res: any) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+import { z } from 'zod';
+import { ApiRequest, ApiResponse, handleCorsAndMethod, parseJsonBody } from './_lib/http';
+import { applyRateLimitOrReject } from './_lib/cacheAndRateLimit';
+import { sendValidationError } from './_lib/validators';
 
-    if (req.method === 'OPTIONS') {
-        return res.status(200).end();
-    }
+const quasarBodySchema = z
+    .object({
+        trades: z
+            .array(
+                z.object({
+                    id: z.string().max(64).optional(),
+                    pnl: z.union([z.number().finite(), z.string().max(32)]).optional(),
+                    emotional_state: z.string().max(40).optional()
+                })
+            )
+            .max(100)
+            .optional()
+    })
+    .strict();
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+    if (!handleCorsAndMethod(req, res, ['GET', 'POST'])) return;
+
+    const allowed = await applyRateLimitOrReject(req, res, 'quasar_sentiment', null, 40, 60);
+    if (!allowed) return;
 
     let trades: TradeInput[] = [];
 
-    try {
-        if (req.method === 'POST') {
-            const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-            if (body && Array.isArray(body.trades)) {
-                trades = body.trades;
-            }
+    if (req.method === 'POST') {
+        const rawBody = parseJsonBody(req);
+        if (rawBody === null) {
+            return res.status(400).json({
+                error: 'INVALID_JSON',
+                message: 'Payload JSON non valido.'
+            });
         }
-    } catch (e) {
-        trades = [];
+        const parsed = quasarBodySchema.safeParse(rawBody);
+        if (!parsed.success) {
+            sendValidationError(res, parsed.error);
+            return;
+        }
+        trades = parsed.data.trades || [];
     }
 
     const recentTrades = Array.isArray(trades) ? trades.slice(0, 10) : [];

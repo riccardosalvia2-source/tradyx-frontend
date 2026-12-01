@@ -139,11 +139,13 @@ export function overrideCircuitBreaker(): void {
  * - 'calm': gentle single tap [40]
  * - 'click': minimal touch [15]
  */
-export function triggerHaptic(type: 'tilt' | 'calm' | 'click' = 'calm'): void {
+export function triggerHaptic(type: 'tilt' | 'calm' | 'click' | 'success' = 'calm'): void {
     if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         try {
             if (type === 'tilt') {
                 navigator.vibrate([100, 50, 100, 50, 100]);
+            } else if (type === 'success') {
+                navigator.vibrate([25, 30, 25]);
             } else if (type === 'calm') {
                 navigator.vibrate([40]);
             } else {

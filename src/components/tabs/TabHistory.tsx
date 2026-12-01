@@ -53,7 +53,8 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
     const [isRevealed, setIsRevealed] = useState<boolean>(false);
     const pnlVal = Number(trade.pnl) || 0;
     const isProfit = pnlVal >= 0;
-    const roiFormatted = trade.roi !== undefined ? `${trade.roi > 0 ? '+' : ''}${trade.roi}%` : '+0.0%';
+    const roiFormatted =
+        trade.roi != null ? `${trade.roi > 0 ? '+' : ''}${trade.roi}%` : '+0.0%';
 
     return (
         <motion.div
@@ -526,8 +527,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             </div>
                             <div className="flex items-center justify-center gap-2 pt-0.5">
                                 <span className="text-xs font-mono text-slate-300">
-                                    ROI: <strong className={Number(selectedTrade.roi || 0) >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'}>
-                                        {selectedTrade.roi !== undefined ? `${selectedTrade.roi > 0 ? '+' : ''}${selectedTrade.roi}%` : '+0.0%'}
+                                    ROI: <strong className={Number(selectedTrade.roi ?? 0) >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'}>
+                                        {selectedTrade.roi != null ? `${selectedTrade.roi > 0 ? '+' : ''}${selectedTrade.roi}%` : '+0.0%'}
                                     </strong>
                                 </span>
                                 <span className="text-slate-600">•</span>
@@ -541,7 +542,9 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         <div className="w-full p-3 rounded-xl glass-subcard flex items-center justify-between font-mono text-xs">
                             <span className="text-[#9CA3AF]">Entry Price:</span>
                             <span className="font-extrabold text-white tabular-nums text-sm">
-                                {formatMoney(selectedTrade.entry_price, false)}
+                                {selectedTrade.entry_price != null
+                                    ? formatMoney(selectedTrade.entry_price, false)
+                                    : 'N/D'}
                             </span>
                         </div>
 

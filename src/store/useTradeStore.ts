@@ -83,12 +83,12 @@ export function computeBubbleConfig(trades: Trade[]): BubbleConfig {
     // Find dominant emotion
     let dominantEmotion: EmotionalState = 'Calm';
     let maxCount = -1;
-    (Object.keys(emotionCounts) as EmotionalState[]).forEach(e => {
+    for (const e of Object.keys(emotionCounts) as EmotionalState[]) {
         if (emotionCounts[e] > maxCount) {
             maxCount = emotionCounts[e];
             dominantEmotion = e;
         }
-    });
+    }
 
     // 3. Transformation Matrix Logic
     // Case 0: Tilt Detector Triggered (2 consecutive losses or FOMO/Revenge -> Pulsing Red Alarm #EF4444)

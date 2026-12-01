@@ -407,46 +407,61 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const cacheKey = `tradyx:atlas:news:v2:${macroCtx.iso2}`;
 
-    const cached = await withCache<NewsGatewayPayload>(
-        cacheKey,
-        CACHE_TTL.NEWS_SECONDS, // 15 minutes
-        async () => {
-            const { headlines, providersUsed } = await fetchExternalHeadlines(
-                macroCtx.iso2,
-                macroCtx.country
-            );
+    try {
+        const cached = await withCache<NewsGatewayPayload>(
+            cacheKey,
+            CACHE_TTL.NEWS_SECONDS, // 15 minutes
+            async () => {
+                const { headlines, providersUsed } = await fetchExternalHeadlines(
+                    macroCtx.iso2,
+                    macroCtx.country
+                );
 
-            const batchRes = await analyzeBatchWithReasoningEngine(headlines, macroCtx);
+                const batchRes = await analyzeBatchWithReasoningEngine(headlines, macroCtx);
 
-            const items: ServerNewsItem[] = headlines.map((h, idx) => ({
-                id: `${h.provider}-${macroCtx.iso2}-${idx}`,
-                title: h.title,
-                source: h.source,
-                publishedAt: h.publishedAt,
-                url: h.url,
-                category: 'LIVE NEWS',
-                isLiveFeed: true,
-                aiImpact: batchRes?.map.get(idx) || causalFallbackForHeadline(h.title, macroCtx)
-            }));
+                const items: ServerNewsItem[] = headlines.map((h, idx) => ({
+                    id: `${h.provider}-${macroCtx.iso2}-${idx}`,
+                    title: h.title,
+                    source: h.source,
+                    publishedAt: h.publishedAt,
+                    url: h.url,
+                    category: 'LIVE NEWS',
+                    isLiveFeed: true,
+                    aiImpact: batchRes?.map.get(idx) || causalFallbackForHeadline(h.title, macroCtx)
+                }));
 
-            return {
-                iso2: macroCtx.iso2,
-                items,
-                providersUsed: batchRes
-                    ? [...providersUsed, batchRes.modelUsed]
-                    : providersUsed,
-                aiEnriched: !!batchRes,
-                modelUsed: batchRes?.modelUsed,
-                cachedAt: new Date().toISOString()
-            };
-        }
-    );
+                return {
+                    iso2: macroCtx.iso2,
+                    items,
+                    providersUsed: batchRes
+                        ? [...providersUsed, batchRes.modelUsed]
+                        : providersUsed,
+                    aiEnriched: !!batchRes,
+                    modelUsed: batchRes?.modelUsed,
+                    cachedAt: new Date().toISOString()
+                };
+            },
+            { isValidPayload: (data) => data.items.length > 0 }
+        );
 
-    res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=300');
-    res.setHeader('X-Tradyx-Cache', `${cached.hit ? 'HIT' : 'MISS'} (${cached.layer})`);
-    res.status(200).json({
-        ...cached.data,
-        cacheHit: cached.hit,
-        cacheLayer: cached.layer
-    });
+        res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=300');
+        res.setHeader(
+            'X-Tradyx-Cache',
+            cached.stale ? 'STALE-FALLBACK' : `${cached.hit ? 'HIT' : 'MISS'} (${cached.layer})`
+        );
+        res.status(200).json({
+            ...cached.data,
+            cacheHit: cached.hit,
+            cacheStale: cached.stale,
+            cacheLayer: cached.layer
+        });
+    } catch {
+        res.status(200).json({
+            iso2: macroCtx.iso2,
+            items: [],
+            providersUsed: [],
+            aiEnriched: false,
+            cachedAt: new Date().toISOString()
+        });
+    }
 }

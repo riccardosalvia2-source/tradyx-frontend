@@ -150,7 +150,7 @@ export async function renderStoryCardCanvas(
     ctx.textAlign = 'center';
     ctx.fillText(formattedMoney, 540, 1110);
 
-    const roiVal = trade.roi !== undefined ? `${trade.roi >= 0 ? '+' : ''}${trade.roi}%` : '+0.0%';
+    const roiVal = trade.roi != null ? `${trade.roi >= 0 ? '+' : ''}${trade.roi}%` : '+0.0%';
     ctx.fillStyle = isProfit ? 'rgba(16, 185, 129, 0.9)' : 'rgba(220, 38, 38, 0.9)';
     ctx.font = '800 36px monospace';
     ctx.fillText(`NET ROI: ${roiVal}`, 540, 1175);

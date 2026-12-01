@@ -42,6 +42,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         const wsOverridesRef = useRef<Record<string, { price: number; change24h: number }>>({});
 
         useEffect(() => {
+            let isMounted = true;
             marketWebSocketService.start();
             const unsub = marketWebSocketService.subscribe((tick: MarketTick) => {
                 if (tick.symbol && tick.price > 0 && TAPE_SYMBOL_SET.has(tick.symbol)) {
@@ -53,6 +54,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
             });
 
             fetchPublicLiveQuotes().then(({ crypto, fx }) => {
+                if (!isMounted) return;
                 setTapeAssets((prev) =>
                     prev.map((asset) => {
                         if (asset.category === 'CRYPTO' && crypto[asset.symbol]) {
@@ -77,6 +79,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
             }, 1000);
 
             return () => {
+                isMounted = false;
                 unsub();
                 clearInterval(timer);
             };

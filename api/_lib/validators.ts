@@ -39,7 +39,7 @@ export const marketsQuerySchema = z.object({
     category: z
         .enum(['ALL', 'INDICES', 'STOCKS', 'FOREX', 'BONDS', 'COMMODITIES', 'CRYPTO', 'ETF'])
         .optional()
-});
+}).strict();
 
 /**
  * Query schema for GET /api/atlas/news (with full country macro context for deep batch reasoning)
@@ -71,7 +71,7 @@ export const newsQuerySchema = z.object({
     gdpGrowth: z.coerce.number().finite().min(-50).max(50).optional(),
     yield10y: z.coerce.number().finite().min(-5).max(100).optional(),
     topStocks: z.string().trim().max(240).optional()
-});
+}).strict();
 
 /**
  * Query schema for GET /api/atlas/macro
@@ -88,7 +88,7 @@ export const macroQuerySchema = z.object({
         .toUpperCase()
         .regex(ISO2_REGEX, 'Codice paese iso2 non valido.')
         .optional()
-});
+}).strict();
 
 /**
  * Structured trade validation schema
@@ -197,6 +197,7 @@ export const coachRequestSchema = z
         atlasMacroContext: atlasMacroContextSchema.optional(),
         tradePayload: tradePayloadSchema.optional()
     })
+    .strict()
     .superRefine((data, ctx) => {
         if ((data.mode === 'COACH' || data.mode === 'ULYSSES') && !data.prompt) {
             ctx.addIssue({

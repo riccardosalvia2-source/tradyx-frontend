@@ -224,62 +224,83 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const { iso2, symbols = [], category = 'ALL' } = parsed.data;
     const cacheKey = `tradyx:atlas:markets:v1:${iso2 || 'GLOBAL'}:${category}:${symbols.join(',') || 'CORE'}`;
 
-    const cached = await withCache<MarketsGatewayResponse>(
-        cacheKey,
-        CACHE_TTL.MARKETS_SECONDS,
-        async () => {
-            const providersUsed: string[] = [];
-            const twelveDataKey = (process.env.TWELVEDATA_API_KEY || '').trim();
-            const finnhubKey = (process.env.FINNHUB_API_KEY || '').trim();
+    try {
+        const cached = await withCache<MarketsGatewayResponse>(
+            cacheKey,
+            CACHE_TTL.MARKETS_SECONDS,
+            async () => {
+                const providersUsed: string[] = [];
+                const twelveDataKey = (process.env.TWELVEDATA_API_KEY || '').trim();
+                const finnhubKey = (process.env.FINNHUB_API_KEY || '').trim();
 
-            const targetEquitySymbols =
-                symbols.length > 0 ? symbols : ['SPY', 'QQQ', 'NVDA', 'AAPL', 'MSFT', 'TSLA'];
+                const targetEquitySymbols =
+                    symbols.length > 0 ? symbols : ['SPY', 'QQQ', 'NVDA', 'AAPL', 'MSFT', 'TSLA'];
 
-            const [crypto, fx] = await Promise.all([
-                fetchCoinGeckoQuotes(),
-                fetchExchangeRates()
-            ]);
+                const [crypto, fx] = await Promise.all([
+                    fetchCoinGeckoQuotes(),
+                    fetchExchangeRates()
+                ]);
 
-            if (Object.keys(crypto).length > 0) providersUsed.push('coingecko');
-            if (Object.keys(fx).length > 0) providersUsed.push('open_er_api');
+                if (Object.keys(crypto).length > 0) providersUsed.push('coingecko');
+                if (Object.keys(fx).length > 0) providersUsed.push('open_er_api');
 
-            let quotes: Record<string, NormalizedMarketQuote> = {};
+                let quotes: Record<string, NormalizedMarketQuote> = {};
 
-            if (twelveDataKey) {
-                const tdQuotes = await fetchTwelveDataQuotes(targetEquitySymbols, twelveDataKey);
-                quotes = { ...quotes, ...tdQuotes };
-                if (Object.keys(tdQuotes).length > 0) providersUsed.push('twelvedata');
+                if (twelveDataKey) {
+                    const tdQuotes = await fetchTwelveDataQuotes(targetEquitySymbols, twelveDataKey);
+                    quotes = { ...quotes, ...tdQuotes };
+                    if (Object.keys(tdQuotes).length > 0) providersUsed.push('twelvedata');
+                }
+
+                const missingAfterTd = targetEquitySymbols.filter((s) => !quotes[s]);
+                if (finnhubKey && missingAfterTd.length > 0) {
+                    const fhQuotes = await fetchFinnhubQuotes(missingAfterTd, finnhubKey);
+                    quotes = { ...quotes, ...fhQuotes };
+                    if (Object.keys(fhQuotes).length > 0) providersUsed.push('finnhub');
+                }
+
+                const missingAfterFh = targetEquitySymbols.filter((s) => !quotes[s]);
+                if (missingAfterFh.length > 0 && symbols.length > 0) {
+                    const yhQuotes = await fetchYahooFallbackQuotes(missingAfterFh);
+                    quotes = { ...quotes, ...yhQuotes };
+                    if (Object.keys(yhQuotes).length > 0) providersUsed.push('yahoo');
+                }
+
+                return {
+                    crypto,
+                    fx,
+                    quotes,
+                    providersUsed,
+                    cachedAt: new Date().toISOString()
+                };
+            },
+            {
+                isValidPayload: (data) =>
+                    Object.keys(data.crypto).length > 0 ||
+                    Object.keys(data.fx).length > 0 ||
+                    Object.keys(data.quotes).length > 0
             }
+        );
 
-            const missingAfterTd = targetEquitySymbols.filter((s) => !quotes[s]);
-            if (finnhubKey && missingAfterTd.length > 0) {
-                const fhQuotes = await fetchFinnhubQuotes(missingAfterTd, finnhubKey);
-                quotes = { ...quotes, ...fhQuotes };
-                if (Object.keys(fhQuotes).length > 0) providersUsed.push('finnhub');
-            }
-
-            const missingAfterFh = targetEquitySymbols.filter((s) => !quotes[s]);
-            if (missingAfterFh.length > 0 && symbols.length > 0) {
-                const yhQuotes = await fetchYahooFallbackQuotes(missingAfterFh);
-                quotes = { ...quotes, ...yhQuotes };
-                if (Object.keys(yhQuotes).length > 0) providersUsed.push('yahoo');
-            }
-
-            return {
-                crypto,
-                fx,
-                quotes,
-                providersUsed,
-                cachedAt: new Date().toISOString()
-            };
-        }
-    );
-
-    res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=20');
-    res.setHeader('X-Tradyx-Cache', `${cached.hit ? 'HIT' : 'MISS'} (${cached.layer})`);
-    res.status(200).json({
-        ...cached.data,
-        cacheHit: cached.hit,
-        cacheLayer: cached.layer
-    });
+        res.setHeader('Cache-Control', 'public, s-maxage=12, stale-while-revalidate=30');
+        res.setHeader(
+            'X-Tradyx-Cache',
+            cached.stale ? 'STALE-FALLBACK' : `${cached.hit ? 'HIT' : 'MISS'} (${cached.layer})`
+        );
+        res.status(200).json({
+            ...cached.data,
+            cacheHit: cached.hit,
+            cacheStale: cached.stale,
+            cacheLayer: cached.layer
+        });
+    } catch {
+        res.status(200).json({
+            crypto: {},
+            fx: {},
+            quotes: {},
+            providersUsed: [],
+            cachedAt: new Date().toISOString(),
+            degraded: true
+        });
+    }
 }

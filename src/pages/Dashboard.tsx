@@ -387,15 +387,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             {/* Mobile Bottom Navigation Bar */}
             <BottomNavBar
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
-                onOpenAICoach={() => setIsAICoachOpen(true)}
-                onFocusQuasar={scrollToQuasar}
-                onFocusTradeForm={scrollToTradeForm}
-                onFocusHistory={scrollToHistory}
-                onFocusStats={scrollToStats}
-                onFocusWallet={scrollToWallet}
-                onFocusHome={scrollToHome}
+                activeTab={activeTab === 'BACKTEST' ? 'stats' : 'home'}
+                setActiveTab={(tab) => {
+                    if (tab === 'coach') {
+                        setIsAICoachOpen(true);
+                    } else if (tab === 'stats') {
+                        setActiveTab('BACKTEST');
+                        scrollToStats();
+                    } else if (tab === 'trade') {
+                        setActiveTab('JOURNAL');
+                        scrollToTradeForm();
+                    } else if (tab === 'history') {
+                        setActiveTab('JOURNAL');
+                        scrollToHistory();
+                    } else if (tab === 'wallet') {
+                        setActiveTab('JOURNAL');
+                        scrollToWallet();
+                    } else {
+                        setActiveTab('JOURNAL');
+                        scrollToHome();
+                    }
+                }}
             />
         </div>
     );

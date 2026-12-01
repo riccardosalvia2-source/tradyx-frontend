@@ -53,9 +53,17 @@ class MarketWebSocketService {
 
     /**
      * Connect to Binance Public MiniTicker Array WebSocket Stream
+     * Idempotent: avoids closing/recreating an already open or connecting socket.
      */
     private connectBinance(): void {
         if (this.isDestroyed || typeof window === 'undefined') return;
+        if (
+            this.ws &&
+            (this.ws.readyState === WebSocket.OPEN ||
+                this.ws.readyState === WebSocket.CONNECTING)
+        ) {
+            return;
+        }
 
         try {
             if (this.ws) {

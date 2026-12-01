@@ -37,6 +37,7 @@ export interface SimulatedTrade {
 export interface EquityPoint {
     timestamp: string;
     equity: number;
+    drawdown?: number;
 }
 
 export interface BacktestResults {
