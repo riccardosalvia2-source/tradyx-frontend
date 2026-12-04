@@ -1,44 +1,88 @@
-// ============================================================================
-// TRADYX TYPE DEFINITIONS - TRADE (src/types/trade.ts)
-// ============================================================================
-
+export type EmotionalState = 'Calm' | 'Disciplined' | 'Greedy' | 'Anxious' | 'FOMO' | 'Frustrated';
+export type PsychologyTag = 'FOMO' | 'FEAR' | 'GREED' | 'CONFIDENCE' | 'NEUTRAL' | 'REVENGE';
+export type TradePsychology = PsychologyTag;
 export type TradeDirection = 'LONG' | 'SHORT';
-
-export type EmotionalState = 
-    | 'Calm' 
-    | 'Anxious' 
-    | 'FOMO' 
-    | 'Greedy' 
-    | 'Frustrated' 
-    | 'Disciplined';
-
-export type TradePsychology = 'CONFIDENCE' | 'NEUTRAL' | 'FEAR';
+export type TradeStatus = 'OPEN' | 'CLOSED';
+export type TradeSource = 'ATLAS' | 'MANUAL' | 'VOICE' | 'OCR' | 'TERMINAL';
 
 export interface Trade {
     id: string;
     user_id: string;
     asset_pair: string;
-    direction: TradeDirection;
-    entry_price?: number | null;
-    exit_price?: number | null;
-    position_size?: number | null;
-    pnl?: number | null;
-    emotional_state?: EmotionalState;
-    notes?: string | null;
-    created_at: string;
-    strategy?: string | null;
-    risk_reward?: string | null;
-    fees?: number | null;
-    roi?: number | null;
+    /** Alias synchronized with asset_pair for cross-module compatibility */
+    symbol?: string;
+    direction: 'LONG' | 'SHORT';
+    /** Position lifecycle status: OPEN trades compute live floating PnL in HISTORY */
+    status?: TradeStatus;
+    /** Origin of the trade entry */
+    source?: TradeSource;
+    strategy?: string;
+    entry_price?: number;
+    /** Aliases synchronized with entry_price */
+    entryPrice?: number;
+    entry?: number;
+    exit_price?: number;
+    position_size: number;
+    /** Aliases synchronized with position_size */
+    quantity?: number;
+    size?: number;
+    stop_loss?: number;
+    /** Aliases synchronized with stop_loss */
+    stopLoss?: number;
+    sl?: number;
+    take_profit?: number;
+    /** Aliases synchronized with take_profit */
+    takeProfit?: number;
+    tp?: number;
+    pnl: number;
+    roi?: number;
+    risk_reward?: string;
+    fees?: number;
+    emotional_state: EmotionalState;
+    psychology?: PsychologyTag;
     errors?: string[];
-    psychology?: TradePsychology | null;
-    reasoning?: string | null;
-    voice_logged?: boolean;
-    screenshot_url?: string | null;
+    notes?: string;
+    reasoning?: string;
+    created_at: string;
+    /** Aliases synchronized with created_at */
+    openedAt?: string;
+    timestamp?: string;
+    closed_at?: string;
     is_deleted?: boolean;
     deleted_at?: string;
 }
 
-export type NewTradeInput = Omit<Trade, 'id' | 'created_at'>;
-
-
+export interface NewTradeInput {
+    user_id: string;
+    asset_pair: string;
+    symbol?: string;
+    direction: 'LONG' | 'SHORT';
+    status?: TradeStatus;
+    source?: TradeSource;
+    strategy?: string;
+    entry_price?: number;
+    entryPrice?: number;
+    entry?: number;
+    exit_price?: number;
+    position_size: number;
+    quantity?: number;
+    size?: number;
+    stop_loss?: number;
+    stopLoss?: number;
+    sl?: number;
+    take_profit?: number;
+    takeProfit?: number;
+    tp?: number;
+    pnl: number;
+    roi?: number;
+    risk_reward?: string;
+    fees?: number;
+    emotional_state: EmotionalState;
+    psychology?: PsychologyTag;
+    errors?: string[];
+    notes?: string;
+    reasoning?: string;
+    openedAt?: string;
+    timestamp?: string;
+    closed_at?: string;
+}

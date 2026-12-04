@@ -25,6 +25,7 @@ import {
     applyOneSecondTick
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
+import { AtlasBrokerChartPanel } from './AtlasBrokerChartPanel';
 
 interface LiveMarketsTableProps {
     hub: GlobalHub;
@@ -99,13 +100,20 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
         const [localAssets, setLocalAssets] = useState<AtlasLiveAsset[]>(() =>
             buildCountryLocalAssets(hub)
         );
+        const [selectedChartAssetId, setSelectedChartAssetId] = useState<string | null>(() => {
+            const initialLocal = buildCountryLocalAssets(hub);
+            return initialLocal[0]?.id ?? null;
+        });
+        const chartPanelTopRef = useRef<HTMLDivElement | null>(null);
         const wsOverridesRef = useRef<Record<string, { price: number; change24h: number }>>({});
 
-        // Rebuild country local assets when hub changes
+        // Rebuild country local assets when hub changes and auto-focus its primary benchmark chart
         useEffect(() => {
             setAssetCategory('COUNTRY');
             setAssetSearch('');
-            setLocalAssets(buildCountryLocalAssets(hub));
+            const rebuilt = buildCountryLocalAssets(hub);
+            setLocalAssets(rebuilt);
+            setSelectedChartAssetId(rebuilt[0]?.id ?? null);
         }, [hub]);
 
         // Subscribe to Binance WS & hydrate CoinGecko/FX quotes
@@ -208,6 +216,24 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 (a) => a.symbol.toLowerCase().includes(q) || a.name.toLowerCase().includes(q)
             );
         }, [assetCategory, localAssets, globalAssets, assetSearch]);
+
+        // Resolve live 1s asset object currently displayed in the full-width broker chart
+        const selectedChartAsset = useMemo(() => {
+            if (!selectedChartAssetId) return null;
+            return (
+                localAssets.find((a) => a.id === selectedChartAssetId) ||
+                globalAssets.find((a) => a.id === selectedChartAssetId) ||
+                null
+            );
+        }, [selectedChartAssetId, localAssets, globalAssets]);
+
+        const handleSelectAssetForChart = (asset: AtlasLiveAsset) => {
+            setSelectedChartAssetId(asset.id);
+            chartPanelTopRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest'
+            });
+        };
 
         const formatNum = (val: number, decimals = 2, unit?: string) => {
             const str = val.toLocaleString('it-IT', {
@@ -341,6 +367,57 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     ))}
                 </div>
 
+                {/* Full-Width Interactive 1s Live Broker Chart Panel */}
+                <div ref={chartPanelTopRef} className="w-full min-w-0">
+                    {selectedChartAsset && (
+                        <AtlasBrokerChartPanel
+                            asset={selectedChartAsset}
+                            hub={hub}
+                            isLiveRunning={isLiveRunning}
+                            isStarred={watchlistSet.has(selectedChartAsset.symbol.toUpperCase())}
+                            onToggleWatchlist={
+                                onToggleWatchlist
+                                    ? () => {
+                                          const added = onToggleWatchlist(
+                                              selectedChartAsset.symbol,
+                                              {
+                                                  symbol: selectedChartAsset.symbol,
+                                                  name: selectedChartAsset.name,
+                                                  assetClass: selectedChartAsset.category,
+                                                  price: selectedChartAsset.price,
+                                                  currency:
+                                                      selectedChartAsset.unit || hub.currencyCode,
+                                                  sourceCountry: `${hub.countryName} · ${hub.city}`
+                                              }
+                                          );
+                                          setWatchlistToast(
+                                              added
+                                                  ? `★ ${selectedChartAsset.symbol} aggiunto alla Watchlist`
+                                                  : `${selectedChartAsset.symbol} rimosso dalla Watchlist`
+                                          );
+                                          if (watchlistToastTimerRef.current) {
+                                              clearTimeout(watchlistToastTimerRef.current);
+                                          }
+                                          watchlistToastTimerRef.current = setTimeout(
+                                              () => setWatchlistToast(null),
+                                              2400
+                                          );
+                                      }
+                                    : undefined
+                            }
+                            onOpenFullscreenChart={onOpenAssetChart}
+                            onTradeDirection={(preselected) => {
+                                if (onTradeFromAtlas) {
+                                    onTradeFromAtlas(preselected);
+                                } else {
+                                    onOpenAssetChart(selectedChartAsset);
+                                }
+                            }}
+                            onClose={() => setSelectedChartAssetId(null)}
+                        />
+                    )}
+                </div>
+
                 {/* Broker-Grade Terminal Table (Responsive + Star & Trade Quick Actions) */}
                 <div className="rounded-2xl border border-white/[0.08] overflow-hidden bg-white/[0.02]">
                     <div className="grid grid-cols-12 gap-2 px-3 py-2.5 bg-white/[0.04] border-b border-white/[0.08] text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
@@ -363,8 +440,11 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 Math.min(96, ((asset.price - asset.dayLow) / rangeSpan) * 100)
                             );
                             const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
+                            const isSelectedInChart = selectedChartAssetId === asset.id;
                             const rowFlash =
-                                asset.flash === 'up'
+                                isSelectedInChart
+                                    ? 'bg-[#10B981]/[0.10] border-l-2 border-l-[#10B981]'
+                                    : asset.flash === 'up'
                                     ? 'bg-emerald-500/[0.12]'
                                     : asset.flash === 'down'
                                     ? 'bg-rose-500/[0.12]'
@@ -373,7 +453,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                             return (
                                 <div
                                     key={asset.id}
-                                    onClick={() => onOpenAssetChart(asset)}
+                                    onClick={() => handleSelectAssetForChart(asset)}
                                     className={`grid grid-cols-12 gap-1.5 sm:gap-2 items-center px-3 py-2.5 sm:py-3 transition-colors duration-300 cursor-pointer ${rowFlash}`}
                                 >
                                     <div className="col-span-5 sm:col-span-4 min-w-0">

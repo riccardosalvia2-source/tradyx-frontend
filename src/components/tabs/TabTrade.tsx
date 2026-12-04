@@ -8,6 +8,11 @@ import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 import { TradeDirection, TradePsychology, EmotionalState, Trade } from '../../types/trade';
+import {
+    parseTradeNumber,
+    parseOptionalTradeNumber,
+    normalizeTradeRecord
+} from '../../utils/tradeMath';
 import { 
     createSpeechRecognizer, 
     isSpeechRecognitionSupported, 
@@ -83,10 +88,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
         }
     }, [draftTradeAsset, setDraftTradeAsset]);
 
-    // Auto-prefill Asset / Ticker and live Entry Price when launched directly from ATLAS
+    // Auto-prefill Asset / Ticker, Direction and live Entry Price when launched directly from ATLAS
     useEffect(() => {
         if (preselectedTradeAsset) {
             setAssetPair(preselectedTradeAsset.symbol);
+            if (preselectedTradeAsset.direction === 'LONG' || preselectedTradeAsset.direction === 'SHORT') {
+                setDirection(preselectedTradeAsset.direction);
+            }
             if (
                 preselectedTradeAsset.price != null &&
                 Number.isFinite(preselectedTradeAsset.price) &&
@@ -97,6 +105,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
             }
             setExitPrice('');
             setNetPnlInput('');
+            setStopLoss('');
+            setTakeProfit('');
         }
     }, [preselectedTradeAsset]);
 
@@ -104,11 +114,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     const [entryPrice, setEntryPrice] = useState<string>('64250.00');
     const [netPnlInput, setNetPnlInput] = useState<string>('');
 
-    // 2. Purely Optional Secondary Fields
-    const [exitPrice, setExitPrice] = useState<string>('67985.00');
+    // 2. Stop Loss, Take Profit & Optional Secondary Fields
+    const [stopLoss, setStopLoss] = useState<string>('');
+    const [takeProfit, setTakeProfit] = useState<string>('');
+    const [exitPrice, setExitPrice] = useState<string>('');
     const [positionSize, setPositionSize] = useState<string>('1.0');
     const [strategy, setStrategy] = useState<string>('Trend Following / Breakout');
-    const [riskReward, setRiskReward] = useState<string>('1:3.2');
+    const [riskReward, setRiskReward] = useState<string>('');
     const [fees, setFees] = useState<string>('');
     const [psychology, setPsychology] = useState<TradePsychology | null>('CONFIDENCE');
     const [selectedErrors, setSelectedErrors] = useState<string[]>([]);
@@ -212,34 +224,80 @@ export const TabTrade: React.FC<TabTradeProps> = ({
         );
     };
 
-    const hasEntryPrice = entryPrice.trim() !== '' && !isNaN(parseFloat(entryPrice));
-    const hasDirectPnl = netPnlInput.trim() !== '' && !isNaN(parseFloat(netPnlInput));
+    const parsedEntryPrice = parseOptionalTradeNumber(entryPrice);
+    const parsedExitPrice = parseOptionalTradeNumber(exitPrice);
+    const parsedStopLoss = parseOptionalTradeNumber(stopLoss);
+    const parsedTakeProfit = parseOptionalTradeNumber(takeProfit);
+    const parsedSize = Math.max(0.000001, parseTradeNumber(positionSize, 1.0));
+    const parsedFees = parseTradeNumber(fees, 0);
+    const parsedDirectPnl = parseOptionalTradeNumber(netPnlInput);
 
-    // Calculate simulated PnL based on entry/exit if direct PnL not provided
-    const calculatedPnl = useMemo(() => {
-        if (hasDirectPnl) {
-            return parseFloat(netPnlInput);
+    const hasEntryPrice = parsedEntryPrice !== undefined && parsedEntryPrice > 0;
+    const hasExitPrice = parsedExitPrice !== undefined && parsedExitPrice > 0;
+    const hasDirectPnl = parsedDirectPnl !== undefined;
+    const isOpeningLivePosition = hasEntryPrice && !hasExitPrice && !hasDirectPnl;
+
+    // Live Risk / Target / R:R calculation from Entry + Size + SL + TP
+    const plannedRiskTarget = useMemo(() => {
+        if (!hasEntryPrice || parsedEntryPrice === undefined) {
+            return { slRisk: undefined, tpTarget: undefined, autoRR: '' };
         }
-        const en = parseFloat(entryPrice) || 0;
-        const ex = parseFloat(exitPrice) || 0;
-        const sz = parseFloat(positionSize) || 1.0;
-        const fee = parseFloat(fees) || 0;
+        let slRisk: number | undefined;
+        let tpTarget: number | undefined;
+        let autoRR = '';
 
-        if (en <= 0 || ex <= 0) return 0;
-        const gross = direction === 'LONG' ? (ex - en) * sz : (en - ex) * sz;
-        return Number((gross - fee).toFixed(2));
-    }, [entryPrice, exitPrice, positionSize, fees, direction, netPnlInput, hasDirectPnl]);
+        if (parsedStopLoss !== undefined && parsedStopLoss > 0) {
+            const diff =
+                direction === 'LONG'
+                    ? parsedStopLoss - parsedEntryPrice
+                    : parsedEntryPrice - parsedStopLoss;
+            slRisk = Number((diff * parsedSize).toFixed(2));
+        }
+        if (parsedTakeProfit !== undefined && parsedTakeProfit > 0) {
+            const diff =
+                direction === 'LONG'
+                    ? parsedTakeProfit - parsedEntryPrice
+                    : parsedEntryPrice - parsedTakeProfit;
+            tpTarget = Number((diff * parsedSize).toFixed(2));
+        }
+        if (parsedStopLoss !== undefined && parsedTakeProfit !== undefined) {
+            const riskDist = Math.abs(parsedEntryPrice - parsedStopLoss);
+            const rewardDist = Math.abs(parsedTakeProfit - parsedEntryPrice);
+            if (riskDist > 0 && rewardDist > 0) {
+                autoRR = `1:${(rewardDist / riskDist).toFixed(1)}`;
+            }
+        }
+        return { slRisk, tpTarget, autoRR };
+    }, [hasEntryPrice, parsedEntryPrice, parsedStopLoss, parsedTakeProfit, parsedSize, direction]);
+
+    // Calculate realized PnL based on entry/exit if direct PnL not provided
+    const calculatedPnl = useMemo(() => {
+        if (hasDirectPnl && parsedDirectPnl !== undefined) {
+            return Number(parsedDirectPnl.toFixed(2));
+        }
+        if (!hasEntryPrice || !hasExitPrice || parsedEntryPrice === undefined || parsedExitPrice === undefined) {
+            return 0;
+        }
+        const gross =
+            direction === 'LONG'
+                ? (parsedExitPrice - parsedEntryPrice) * parsedSize
+                : (parsedEntryPrice - parsedExitPrice) * parsedSize;
+        return Number((gross - parsedFees).toFixed(2));
+    }, [hasDirectPnl, parsedDirectPnl, hasEntryPrice, hasExitPrice, parsedEntryPrice, parsedExitPrice, parsedSize, parsedFees, direction]);
 
     const calculatedRoi = useMemo(() => {
-        const en = parseFloat(entryPrice) || 0;
-        const ex = parseFloat(exitPrice) || 0;
-        if (en <= 0 || ex <= 0) {
-            if (hasDirectPnl) return (parseFloat(netPnlInput) >= 0 ? '+10.0' : '-5.0');
+        if (!hasEntryPrice || !hasExitPrice || parsedEntryPrice === undefined || parsedExitPrice === undefined) {
+            if (hasDirectPnl && parsedDirectPnl !== undefined) {
+                return parsedDirectPnl >= 0 ? '+10.0' : '-5.0';
+            }
             return '0.0';
         }
-        const diff = direction === 'LONG' ? (ex - en) / en : (en - ex) / en;
+        const diff =
+            direction === 'LONG'
+                ? (parsedExitPrice - parsedEntryPrice) / parsedEntryPrice
+                : (parsedEntryPrice - parsedExitPrice) / parsedEntryPrice;
         return (diff * 100).toFixed(1);
-    }, [entryPrice, exitPrice, direction, hasDirectPnl, netPnlInput]);
+    }, [hasEntryPrice, hasExitPrice, parsedEntryPrice, parsedExitPrice, direction, hasDirectPnl, parsedDirectPnl]);
 
     // Helper: Apply parsed trade data directly to React form inputs + Pre-Trade Check
     const applyParsedTradeData = (parsed: any) => {
@@ -247,8 +305,9 @@ export const TabTrade: React.FC<TabTradeProps> = ({
         if (pair) setAssetPair(pair);
         if (parsed.direction) setDirection(parsed.direction);
         if (parsed.entry_price != null) setEntryPrice(parsed.entry_price.toString());
-        const targetOrExit = parsed.exit_price != null ? parsed.exit_price : parsed.take_profit;
-        if (targetOrExit != null) setExitPrice(targetOrExit.toString());
+        if (parsed.stop_loss != null) setStopLoss(parsed.stop_loss.toString());
+        if (parsed.take_profit != null) setTakeProfit(parsed.take_profit.toString());
+        if (parsed.exit_price != null) setExitPrice(parsed.exit_price.toString());
         const netPnl = parsed.pnl_netto != null ? parsed.pnl_netto : parsed.pnl;
         if (netPnl != null) setNetPnlInput(netPnl.toString());
         if (parsed.position_size != null) setPositionSize(parsed.position_size.toString());
@@ -455,7 +514,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        const effectiveAsset = assetPair.trim() || 'BTC/USD';
+        const effectiveAsset = assetPair.trim().toUpperCase() || 'BTC/USD';
         const effectiveDirection: TradeDirection = direction === 'SHORT' ? 'SHORT' : 'LONG';
 
         const mappedEmotion: EmotionalState = 
@@ -463,24 +522,51 @@ export const TabTrade: React.FC<TabTradeProps> = ({
             psychology === 'FEAR' ? 'Anxious' : 
             selectedErrors.includes('FOMO') ? 'FOMO' : 'Calm';
 
+        const effectiveStatus: 'OPEN' | 'CLOSED' = isOpeningLivePosition ? 'OPEN' : 'CLOSED';
+        const effectiveRR = riskReward.trim() || plannedRiskTarget.autoRR || undefined;
+        const effectiveSource = preselectedTradeAsset
+            ? 'ATLAS'
+            : voiceTranscript
+            ? 'VOICE'
+            : screenshotPreview
+            ? 'OCR'
+            : 'MANUAL';
+
         const tradeData = {
             user_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
             asset_pair: effectiveAsset,
+            symbol: effectiveAsset,
             direction: effectiveDirection,
+            status: effectiveStatus,
+            source: effectiveSource as 'ATLAS' | 'MANUAL' | 'VOICE' | 'OCR',
             strategy: strategy === 'Discrezionale / Nessuna' ? undefined : strategy,
-            entry_price: hasEntryPrice ? parseFloat(entryPrice) : undefined,
-            exit_price: exitPrice.trim() ? parseFloat(exitPrice) : undefined,
-            position_size: positionSize.trim() ? parseFloat(positionSize) : 1.0,
-            risk_reward: riskReward.trim() || undefined,
-            fees: fees.trim() ? parseFloat(fees) : 0,
-            pnl: calculatedPnl,
-            roi: parseFloat(calculatedRoi) || 0,
+            entry_price: parsedEntryPrice,
+            entryPrice: parsedEntryPrice,
+            entry: parsedEntryPrice,
+            exit_price: parsedExitPrice,
+            position_size: parsedSize,
+            quantity: parsedSize,
+            size: parsedSize,
+            stop_loss: parsedStopLoss,
+            stopLoss: parsedStopLoss,
+            sl: parsedStopLoss,
+            take_profit: parsedTakeProfit,
+            takeProfit: parsedTakeProfit,
+            tp: parsedTakeProfit,
+            risk_reward: effectiveRR,
+            fees: parsedFees,
+            pnl: effectiveStatus === 'OPEN' ? 0 : calculatedPnl,
+            roi: effectiveStatus === 'OPEN' ? 0 : parseTradeNumber(calculatedRoi, 0),
             emotional_state: mappedEmotion,
             psychology: psychology || undefined,
             errors: selectedErrors,
-            notes: notes || voiceTranscript || undefined,
-            reasoning: notes || voiceTranscript || undefined,
-            voice_logged: !!voiceTranscript
+            notes:
+                notes ||
+                voiceTranscript ||
+                (preselectedTradeAsset
+                    ? `Ordine avviato da ATLAS (${preselectedTradeAsset.sourceCountry || preselectedTradeAsset.assetClass})`
+                    : undefined),
+            reasoning: notes || voiceTranscript || undefined
         };
 
         // 1. IL PROTOCOLLO DI FRIZIONE ATTIVA (ULYSSES CONTRACT & SISTEMA 2 TRIGGER)
@@ -506,14 +592,18 @@ export const TabTrade: React.FC<TabTradeProps> = ({
         try {
             await addTrade(data);
 
-            const committedObj: Trade = {
+            const committedObj: Trade = normalizeTradeRecord({
                 ...data,
                 id: `trade-${Date.now()}`,
                 created_at: new Date().toISOString()
-            };
+            });
             setLastCommittedTrade(committedObj);
 
-            setFeedbackMessage('SESSION LOG COMMITTED TO VAULT');
+            setFeedbackMessage(
+                committedObj.status === 'OPEN'
+                    ? `POSIZIONE APERTA (${committedObj.asset_pair}) REGISTRATA IN HISTORY`
+                    : 'SESSION LOG COMMITTED TO VAULT'
+            );
             setTimeout(() => {
                 setFeedbackMessage(null);
             }, 4000);
@@ -957,59 +1047,116 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     </div>
                 </div>
 
-                {/* 3. CAMPI FLESSIBILI (ENTRY PRICE O P&L NETTO FACOLTATIVI) */}
+                {/* 3. CAMPI FINANZIARI COMPLETI (ENTRY, SIZE, STOP LOSS, TAKE PROFIT & P&L) */}
                 <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-3 font-mono">
                     <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                        <span>DATI FINANZIARI</span>
-                        <span className="text-cyan-400">Entry Price o P&L (Facoltativi)</span>
+                        <span>DATI FINANZIARI & RISCHIO</span>
+                        <span className={isOpeningLivePosition ? 'text-[#10B981]' : 'text-cyan-400'}>
+                            {isOpeningLivePosition
+                                ? '● Posizione Aperta (Live in History)'
+                                : 'Trade Chiuso (PnL Realizzato)'}
+                        </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                         <div className="space-y-1">
                             <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                Entry Price ({baseCurrency.symbol})
+                                Entry Price
                             </label>
                             <input
-                                type="number"
-                                step="any"
+                                type="text"
+                                inputMode="decimal"
                                 value={entryPrice}
                                 onChange={(e) => setEntryPrice(e.target.value)}
                                 className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="83500.00"
+                                placeholder="Es. 1,0850 o 142.80"
                             />
                         </div>
 
                         <div className="space-y-1">
                             <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                P&L Netto Rapido ({baseCurrency.symbol})
+                                Quantità / Size
                             </label>
                             <input
-                                type="number"
-                                step="any"
-                                value={netPnlInput}
-                                onChange={(e) => setNetPnlInput(e.target.value)}
+                                type="text"
+                                inputMode="decimal"
+                                value={positionSize}
+                                onChange={(e) => setPositionSize(e.target.value)}
                                 className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="Es. +350 oppure -150"
+                                placeholder="Es. 1.0 o 100"
+                            />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-[10px] text-rose-400 uppercase font-semibold block">
+                                Stop Loss (SL)
+                            </label>
+                            <input
+                                type="text"
+                                inputMode="decimal"
+                                value={stopLoss}
+                                onChange={(e) => setStopLoss(e.target.value)}
+                                className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-rose-400 focus:outline-none transition-colors tabular-nums"
+                                placeholder="Prezzo SL (opz.)"
+                            />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label className="text-[10px] text-emerald-400 uppercase font-semibold block">
+                                Take Profit (TP)
+                            </label>
+                            <input
+                                type="text"
+                                inputMode="decimal"
+                                value={takeProfit}
+                                onChange={(e) => setTakeProfit(e.target.value)}
+                                className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-emerald-400 focus:outline-none transition-colors tabular-nums"
+                                placeholder="Prezzo TP (opz.)"
                             />
                         </div>
                     </div>
 
-                    {/* Pre-calculated or Direct PnL summary badge */}
-                    <div className="p-2.5 rounded-xl glass-subcard flex items-center justify-between font-mono">
-                        <span className="text-[10px] text-slate-400 uppercase">
-                            {hasDirectPnl ? 'P&L Diretto Inserito:' : 'Estimated Net P&L:'}
-                        </span>
-                        <span className={`text-xs sm:text-sm font-black tabular-nums ${calculatedPnl >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'}`}>
-                            {formatMoney(calculatedPnl, true)} ({calculatedRoi}%)
-                        </span>
-                    </div>
+                    {/* Risk / Target / R:R or Estimated PnL summary badge */}
+                    {isOpeningLivePosition ? (
+                        <div className="p-2.5 rounded-xl glass-subcard flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                            <span className="text-emerald-400 font-bold uppercase text-[10px]">
+                                POSIZIONE APERTA (LIVE)
+                            </span>
+                            <div className="flex items-center gap-2 tabular-nums">
+                                {plannedRiskTarget.slRisk !== undefined && (
+                                    <span className="text-rose-400 font-bold">
+                                        SL {formatMoney(plannedRiskTarget.slRisk, true)}
+                                    </span>
+                                )}
+                                {plannedRiskTarget.tpTarget !== undefined && (
+                                    <span className="text-[#10B981] font-bold">
+                                        TP {formatMoney(plannedRiskTarget.tpTarget, true)}
+                                    </span>
+                                )}
+                                {(plannedRiskTarget.autoRR || riskReward) && (
+                                    <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-cyan-300 text-[10px] font-black">
+                                        R:R {riskReward || plannedRiskTarget.autoRR}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="p-2.5 rounded-xl glass-subcard flex items-center justify-between font-mono">
+                            <span className="text-[10px] text-slate-400 uppercase">
+                                {hasDirectPnl ? 'P&L Diretto Inserito:' : 'Estimated Net P&L:'}
+                            </span>
+                            <span className={`text-xs sm:text-sm font-black tabular-nums ${calculatedPnl >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'}`}>
+                                {formatMoney(calculatedPnl, true)} ({calculatedRoi}%)
+                            </span>
+                        </div>
+                    )}
                 </div>
 
-                {/* 4. CAMPI SECONDARI FACOLTATIVI (EXIT, SIZE, R:R, FEES, STRATEGY) */}
+                {/* 4. CAMPI SECONDARI FACOLTATIVI (EXIT, P&L DIRETTO, R:R, FEES, STRATEGY) */}
                 <div className="space-y-3 font-mono">
                     <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                        <span>DETTAGLI AVANZATI (FACOLTATIVI)</span>
-                        <span className="text-slate-500">Opzionale per salvataggio rapido</span>
+                        <span>CHIUSURA & DETTAGLI (FACOLTATIVI)</span>
+                        <span className="text-slate-500">Lascia Exit vuoto per posizione Aperta</span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1018,26 +1165,26 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 Exit Price
                             </label>
                             <input
-                                type="number"
-                                step="any"
+                                type="text"
+                                inputMode="decimal"
                                 value={exitPrice}
                                 onChange={(e) => setExitPrice(e.target.value)}
                                 className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="84500.00"
+                                placeholder="Vuoto = Aperta"
                             />
                         </div>
 
                         <div className="space-y-1">
                             <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                Size
+                                P&L Netto ({baseCurrency.symbol})
                             </label>
                             <input
-                                type="number"
-                                step="any"
-                                value={positionSize}
-                                onChange={(e) => setPositionSize(e.target.value)}
+                                type="text"
+                                inputMode="decimal"
+                                value={netPnlInput}
+                                onChange={(e) => setNetPnlInput(e.target.value)}
                                 className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="1.0"
+                                placeholder="Opz. (+350)"
                             />
                         </div>
 
@@ -1050,7 +1197,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 value={riskReward}
                                 onChange={(e) => setRiskReward(e.target.value)}
                                 className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="1:3.2"
+                                placeholder={plannedRiskTarget.autoRR || '1:2.5'}
                             />
                         </div>
 
@@ -1059,8 +1206,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 Fees ({baseCurrency.symbol})
                             </label>
                             <input
-                                type="number"
-                                step="any"
+                                type="text"
+                                inputMode="decimal"
                                 value={fees}
                                 onChange={(e) => setFees(e.target.value)}
                                 className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"

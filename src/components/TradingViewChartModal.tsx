@@ -43,6 +43,7 @@ import { evaluatePriceAlerts, playAlertChime, triggerAlertHaptic } from '../serv
 import { PriceAlertModal } from './PriceAlertModal';
 import { useTradeStore } from '../store/useTradeStore';
 import { triggerHaptic } from '../services/circuitBreakerService';
+import { parseTradeNumber, parseOptionalTradeNumber } from '../utils/tradeMath';
 
 export type ChartType = 'candlestick' | 'line' | 'area' | 'bar';
 export type ChartTimeframe = '1m' | '5m' | '15m' | '1h' | '4h' | '1D';
@@ -400,11 +401,14 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
             }
         });
 
-        // Resize Observer
+        // Resize Observer: ensure chart always spans 100% container width cleanly
         const resizeObserver = new ResizeObserver((entries) => {
             if (!entries || entries.length === 0 || !chartApiRef.current) return;
             const { width: newW, height: newH } = entries[0].contentRect;
-            chartApiRef.current.applyOptions({ width: newW, height: newH });
+            if (newW > 0 && newH > 0) {
+                chartApiRef.current.applyOptions({ width: Math.floor(newW), height: Math.floor(newH) });
+                chartApiRef.current.timeScale().fitContent();
+            }
         });
 
         resizeObserver.observe(container);
@@ -421,35 +425,38 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
     }, [isOpen, asset, cleanSymbol, chartType, timeframe, fetchHistoricalKlines]);
 
     /**
-     * Real-time WebSocket Tick Subscription & Live Bar Updating
+     * Real-time WebSocket Tick Subscription + 1s Live Tick Engine for all asset classes
      */
     useEffect(() => {
         if (!isOpen || !asset) return;
 
-        const unsubscribe = marketWebSocketService.subscribe((tick: MarketTick) => {
-            if (tick.symbol !== cleanSymbol) return;
+        let lastWsTickAt = 0;
 
-            setPrevPrice(prev => {
-                if (tick.price > prev) {
+        const applyPriceTick = (newPrice: number, newChange24h?: number) => {
+            if (!Number.isFinite(newPrice) || newPrice <= 0) return;
+
+            setPrevPrice((prev) => {
+                if (newPrice > prev) {
                     setPriceFlash('UP');
-                } else if (tick.price < prev) {
+                } else if (newPrice < prev) {
                     setPriceFlash('DOWN');
                 }
                 setTimeout(() => setPriceFlash(null), 300);
-                return tick.price;
+                return newPrice;
             });
 
-            setCurrentPrice(tick.price);
-            setPriceChange24h(tick.change24h);
+            setCurrentPrice(newPrice);
+            if (newChange24h !== undefined && Number.isFinite(newChange24h)) {
+                setPriceChange24h(newChange24h);
+            }
 
-            // Update live bar on lightweight chart
             if (seriesApiRef.current && lastBarRef.current) {
                 const currentBar = lastBarRef.current;
                 const updatedBar: OHLCVBar = {
                     ...currentBar,
-                    high: Math.max(currentBar.high, tick.price),
-                    low: Math.min(currentBar.low, tick.price),
-                    close: tick.price
+                    high: Math.max(currentBar.high, newPrice),
+                    low: Math.min(currentBar.low, newPrice),
+                    close: newPrice
                 };
                 lastBarRef.current = updatedBar;
 
@@ -459,7 +466,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                     } else {
                         seriesApiRef.current.update({
                             time: updatedBar.time,
-                            value: tick.price
+                            value: newPrice
                         });
                     }
                 } catch {
@@ -467,55 +474,92 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                 }
             }
 
-            // Check against active price alerts!
-            evaluatePriceAlerts(cleanSymbol, tick.price);
+            evaluatePriceAlerts(cleanSymbol, newPrice);
+        };
+
+        const unsubscribe = marketWebSocketService.subscribe((tick: MarketTick) => {
+            if (tick.symbol !== cleanSymbol) return;
+            lastWsTickAt = Date.now();
+            applyPriceTick(tick.price, tick.change24h);
         });
+
+        // 1-second live micro-tick for non-WS assets (Stocks, Forex, Indices, Bonds, Commodities)
+        const dec = asset.current_price < 5 ? 4 : 2;
+        const microVol = asset.type === 'crypto' ? 0.0007 : asset.symbol.includes('/') ? 0.00018 : 0.00045;
+        const intervalId = setInterval(() => {
+            if (Date.now() - lastWsTickAt < 2500) return;
+            if (!lastBarRef.current) return;
+            const base = lastBarRef.current.close || asset.current_price;
+            const delta = (Math.random() - 0.495) * base * microVol;
+            const nextPrice = Number(Math.max(0.0001, base + delta).toFixed(dec));
+            applyPriceTick(nextPrice);
+        }, 1000);
 
         return () => {
             unsubscribe();
+            clearInterval(intervalId);
         };
     }, [isOpen, asset, cleanSymbol, chartType]);
 
     /**
-     * In-Chart Trade Execution Handler
+     * In-Chart Trade Execution Handler — saves complete fields + OPEN status
      */
     const handleExecuteTrade = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!asset) return;
 
-        const parsedEntry = parseFloat(entryPriceInput);
-        if (isNaN(parsedEntry) || parsedEntry <= 0) {
+        const parsedEntry = parseOptionalTradeNumber(entryPriceInput);
+        if (parsedEntry === undefined || parsedEntry <= 0) {
             setTradeStatusMessage('Inserisci un prezzo di ingresso valido');
             return;
         }
 
-        const parsedSize = parseFloat(positionSizeInput) || 1.0;
-        const parsedTP = parseFloat(takeProfitInput) || undefined;
-        const parsedSL = parseFloat(stopLossInput) || undefined;
+        const parsedSize = Math.max(0.000001, parseTradeNumber(positionSizeInput, 1.0));
+        const parsedTP = parseOptionalTradeNumber(takeProfitInput);
+        const parsedSL = parseOptionalTradeNumber(stopLossInput);
 
         setIsSubmittingTrade(true);
         triggerHaptic('click');
 
         try {
-            const formattedPair = asset.symbol.includes('/') 
-                ? asset.symbol 
-                : `${asset.symbol}/USD`;
+            const rawSym = asset.symbol.trim().toUpperCase();
+            const formattedPair =
+                rawSym.includes('/') || asset.type !== 'crypto'
+                    ? rawSym
+                    : `${rawSym}/USD`;
 
-            let calculatedRR = '1:2.0';
-            if (parsedTP && parsedSL && parsedSL !== parsedEntry) {
+            let calculatedRR: string | undefined;
+            if (parsedTP !== undefined && parsedSL !== undefined && parsedSL !== parsedEntry) {
                 const reward = Math.abs(parsedTP - parsedEntry);
                 const risk = Math.abs(parsedEntry - parsedSL);
-                calculatedRR = `1:${(reward / risk).toFixed(1)}`;
+                if (risk > 0 && reward > 0) {
+                    calculatedRR = `1:${(reward / risk).toFixed(1)}`;
+                }
             }
 
             await addTrade({
                 user_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
                 asset_pair: formattedPair,
+                symbol: formattedPair,
                 direction: tradeDirection,
+                status: 'OPEN',
+                source: 'ATLAS',
                 entry_price: parsedEntry,
+                entryPrice: parsedEntry,
+                entry: parsedEntry,
                 position_size: parsedSize,
-                notes: tradeNotesInput.trim() || `Eseguito da Terminale TradingView Live su ${asset.symbol} (${tradeDirection})`,
-                strategy: 'TradingView Real-Time Terminal',
+                quantity: parsedSize,
+                size: parsedSize,
+                stop_loss: parsedSL,
+                stopLoss: parsedSL,
+                sl: parsedSL,
+                take_profit: parsedTP,
+                takeProfit: parsedTP,
+                tp: parsedTP,
+                notes:
+                    tradeNotesInput.trim() ||
+                    `Posizione ${tradeDirection} aperta da ATLAS Live Terminal su ${formattedPair}`,
+                strategy: 'ATLAS Live Execution',
                 emotional_state: 'Disciplined',
                 psychology: 'CONFIDENCE',
                 roi: 0,
@@ -526,14 +570,16 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
             // Feedback
             triggerHaptic('success');
             playAlertChime();
-            setTradeStatusMessage(`✓ Operazione ${tradeDirection} su ${asset.symbol} aggiunta a Trade History!`);
+            setTradeStatusMessage(
+                `✓ Posizione ${tradeDirection} su ${formattedPair} aperta e sincronizzata in History!`
+            );
 
             setTimeout(() => {
                 setIsTradePanelOpen(false);
                 setTradeStatusMessage(null);
             }, 2200);
         } catch (err) {
-            setTradeStatusMessage('Errore nel salvataggio dell\'operazione');
+            setTradeStatusMessage("Errore nel salvataggio dell'operazione");
         } finally {
             setIsSubmittingTrade(false);
         }
@@ -778,7 +824,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                         {tradeDirection}
                                     </span>
                                     <span className="text-xs font-mono font-bold text-white">
-                                        Ordine Rapido: {asset.symbol}/USD
+                                        Ordine Rapido: {asset.symbol}
                                     </span>
                                 </div>
 
@@ -796,14 +842,14 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 {/* Entry Price (Locked / Pre-filled) */}
                                 <div className="space-y-1">
                                     <label className="text-[10px] text-[#9CA3AF] block uppercase font-bold">
-                                        Prezzo Entrata ($)
+                                        Prezzo Entrata
                                     </label>
                                     <input
-                                        type="number"
-                                        step="any"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={entryPriceInput}
                                         onChange={(e) => setEntryPriceInput(e.target.value)}
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-[#10B981] outline-none"
+                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-[#10B981] outline-none tabular-nums"
                                         required
                                     />
                                 </div>
@@ -814,42 +860,42 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                         Size / Quantità
                                     </label>
                                     <input
-                                        type="number"
-                                        step="any"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={positionSizeInput}
                                         onChange={(e) => setPositionSizeInput(e.target.value)}
                                         placeholder="1.0"
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-[#10B981] outline-none"
+                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-[#10B981] outline-none tabular-nums"
                                     />
                                 </div>
 
                                 {/* Take Profit (Optional) */}
                                 <div className="space-y-1">
                                     <label className="text-[10px] text-emerald-400 block uppercase font-bold">
-                                        Take Profit ($)
+                                        Take Profit (TP)
                                     </label>
                                     <input
-                                        type="number"
-                                        step="any"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={takeProfitInput}
                                         onChange={(e) => setTakeProfitInput(e.target.value)}
-                                        placeholder={tradeDirection === 'LONG' ? (currentPrice * 1.03).toFixed(2) : (currentPrice * 0.97).toFixed(2)}
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-emerald-400 outline-none"
+                                        placeholder={tradeDirection === 'LONG' ? (currentPrice * 1.03).toFixed(currentPrice < 5 ? 4 : 2) : (currentPrice * 0.97).toFixed(currentPrice < 5 ? 4 : 2)}
+                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-emerald-400 outline-none tabular-nums"
                                     />
                                 </div>
 
                                 {/* Stop Loss (Optional) */}
                                 <div className="space-y-1">
                                     <label className="text-[10px] text-rose-400 block uppercase font-bold">
-                                        Stop Loss ($)
+                                        Stop Loss (SL)
                                     </label>
                                     <input
-                                        type="number"
-                                        step="any"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={stopLossInput}
                                         onChange={(e) => setStopLossInput(e.target.value)}
-                                        placeholder={tradeDirection === 'LONG' ? (currentPrice * 0.985).toFixed(2) : (currentPrice * 1.015).toFixed(2)}
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-rose-400 outline-none"
+                                        placeholder={tradeDirection === 'LONG' ? (currentPrice * 0.985).toFixed(currentPrice < 5 ? 4 : 2) : (currentPrice * 1.015).toFixed(currentPrice < 5 ? 4 : 2)}
+                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-rose-400 outline-none tabular-nums"
                                     />
                                 </div>
                             </div>

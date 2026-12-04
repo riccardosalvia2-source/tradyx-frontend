@@ -20,6 +20,7 @@ export interface PreselectedTradeAsset {
     price?: number;
     currency?: string;
     sourceCountry?: string;
+    direction?: 'LONG' | 'SHORT';
 }
 
 const WATCHLIST_STORAGE_KEY = 'tradyx_atlas_watchlist_v1';

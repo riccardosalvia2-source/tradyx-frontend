@@ -14,6 +14,11 @@ import {
 } from '../services/authService';
 import { isTiltDetected } from '../services/circuitBreakerService';
 import { recordNeuralEvent } from '../services/tradyxNeuralContext';
+import {
+    normalizeTradeRecord,
+    parseTradeNumber,
+    generateTradeUuid
+} from '../utils/tradeMath';
 
 export { supabase };
 
@@ -29,6 +34,7 @@ interface TradeState {
     setDraftTradeAsset: (asset: string | null) => void;
     fetchTrades: (userId: string) => Promise<void>;
     addTrade: (tradeData: NewTradeInput) => Promise<void>;
+    closeTrade: (tradeId: string, exitPrice: number) => Promise<void>;
     deleteTrade: (tradeId: string) => Promise<void>;
     restoreTrade: (tradeId: string) => Promise<void>;
     emptyTrash: () => Promise<void>;
@@ -253,16 +259,16 @@ const ACTIVE_TRADES_STORAGE_KEY = 'tradyx_trades_cache_v2';
 
 const loadInitialActiveTrades = (): Trade[] => {
     try {
-        if (typeof window === 'undefined') return DEFAULT_MOCK_TRADES;
+        if (typeof window === 'undefined') return DEFAULT_MOCK_TRADES.map((t) => normalizeTradeRecord(t));
         const stored = localStorage.getItem(ACTIVE_TRADES_STORAGE_KEY);
         if (stored) {
             const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed)) return parsed;
+            if (Array.isArray(parsed)) return parsed.map((t) => normalizeTradeRecord(t));
         }
     } catch {
         // Fallback to baseline mock trades
     }
-    return DEFAULT_MOCK_TRADES;
+    return DEFAULT_MOCK_TRADES.map((t) => normalizeTradeRecord(t));
 };
 
 const saveActiveTrades = (trades: Trade[]) => {
@@ -319,12 +325,31 @@ export const useTradeStore = create<TradeState>((set, get) => ({
 
             if (error) throw error;
 
-            const allCloudTrades = (data || []) as Trade[];
+            const allCloudTrades = (data || []).map((row: any) => {
+                const meta = row?.atlas_macro_context && typeof row.atlas_macro_context === 'object'
+                    ? row.atlas_macro_context
+                    : {};
+                return normalizeTradeRecord({
+                    ...row,
+                    stop_loss: row.stop_loss ?? meta.stop_loss,
+                    take_profit: row.take_profit ?? meta.take_profit,
+                    status: row.status ?? meta.status,
+                    source: row.source ?? meta.source,
+                    closed_at: row.closed_at ?? meta.closed_at
+                });
+            });
             const activeCloudTrades = allCloudTrades.filter((t) => !t.is_deleted);
             const deletedCloudTrades = allCloudTrades.filter((t) => t.is_deleted);
 
+            // Preserve any local-only OPEN or recently created trades not yet synced
+            const cloudIds = new Set(allCloudTrades.map((t) => t.id));
+            const localUnsynced = get().trades.filter(
+                (t) => !cloudIds.has(t.id) && (t.status === 'OPEN' || !isValidUuid(t.id))
+            );
             const activeTrades =
-                activeCloudTrades.length > 0 ? activeCloudTrades : get().trades;
+                activeCloudTrades.length > 0
+                    ? [...localUnsynced, ...activeCloudTrades]
+                    : get().trades;
             set({
                 trades: activeTrades,
                 deletedTrades: deletedCloudTrades.length > 0 ? deletedCloudTrades : get().deletedTrades,
@@ -343,30 +368,47 @@ export const useTradeStore = create<TradeState>((set, get) => ({
     },
 
     addTrade: async (tradeData: NewTradeInput) => {
-        const assetLabel = (tradeData as any).symbol || tradeData.asset_pair || 'UNKNOWN';
-        const pnlLabel = tradeData.pnl != null ? `${tradeData.pnl >= 0 ? '+' : ''}$${tradeData.pnl}` : 'Open';
+        const normalizedTrade = normalizeTradeRecord({
+            ...tradeData,
+            id: generateTradeUuid(),
+            created_at: tradeData.openedAt || tradeData.timestamp || new Date().toISOString()
+        });
+
+        const assetLabel = normalizedTrade.asset_pair;
+        const pnlLabel =
+            normalizedTrade.status === 'OPEN'
+                ? `APERTA @ ${normalizedTrade.entry_price ?? 'N/D'}`
+                : `${normalizedTrade.pnl >= 0 ? '+' : ''}$${normalizedTrade.pnl}`;
 
         // Log System Audit Event + Neural Telemetry Event Bus
         addSystemLog(
             'TRADE_LOGGED',
-            `Trade registrato: ${assetLabel} ${tradeData.direction} (${pnlLabel})`,
+            `Trade registrato: ${assetLabel} ${normalizedTrade.direction} (${pnlLabel})`,
             'trader.pro@tradyx.ai',
-            { symbol: assetLabel, pnl: tradeData.pnl, emotional_state: tradeData.emotional_state }
+            {
+                symbol: assetLabel,
+                status: normalizedTrade.status ?? 'OPEN',
+                entry_price: normalizedTrade.entry_price,
+                position_size: normalizedTrade.position_size,
+                stop_loss: normalizedTrade.stop_loss,
+                take_profit: normalizedTrade.take_profit,
+                pnl: normalizedTrade.pnl,
+                emotional_state: normalizedTrade.emotional_state
+            }
         );
         recordNeuralEvent(
             'TRADE_CREATED',
-            `Registrato trade ${tradeData.direction} su ${assetLabel} (${pnlLabel}, stato: ${tradeData.emotional_state || 'N/D'})`,
-            { symbol: assetLabel, direction: tradeData.direction, pnl: Number(tradeData.pnl) || 0 }
+            `Registrato trade ${normalizedTrade.direction} su ${assetLabel} (${pnlLabel}, SL: ${normalizedTrade.stop_loss ?? 'N/D'}, TP: ${normalizedTrade.take_profit ?? 'N/D'}, stato: ${normalizedTrade.emotional_state || 'N/D'})`,
+            {
+                symbol: assetLabel,
+                direction: normalizedTrade.direction,
+                status: normalizedTrade.status ?? 'OPEN',
+                pnl: normalizedTrade.pnl
+            }
         );
 
         // 1. Optimistic UI Update (60fps instant local-first feedback)
-        const optimisticTrade: Trade = {
-            ...tradeData,
-            id: `temp-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-            created_at: new Date().toISOString()
-        };
-
-        const updatedTrades = [optimisticTrade, ...get().trades];
+        const updatedTrades = [normalizedTrade, ...get().trades];
         set({ trades: updatedTrades });
         saveActiveTrades(updatedTrades);
         get().recalculateBubbleConfig();
@@ -379,8 +421,29 @@ export const useTradeStore = create<TradeState>((set, get) => ({
             if (!authUid || !isValidUuid(authUid)) return;
 
             const cloudPayload = {
-                ...tradeData,
-                user_id: authUid
+                user_id: authUid,
+                asset_pair: normalizedTrade.asset_pair,
+                direction: normalizedTrade.direction,
+                strategy: normalizedTrade.strategy,
+                entry_price: normalizedTrade.entry_price ?? null,
+                exit_price: normalizedTrade.exit_price ?? null,
+                position_size: normalizedTrade.position_size,
+                pnl: normalizedTrade.pnl,
+                roi: normalizedTrade.roi ?? 0,
+                risk_reward: normalizedTrade.risk_reward ?? null,
+                fees: normalizedTrade.fees ?? 0,
+                emotional_state: normalizedTrade.emotional_state,
+                psychology: normalizedTrade.psychology ?? 'NEUTRAL',
+                errors: normalizedTrade.errors ?? [],
+                notes: normalizedTrade.notes ?? null,
+                reasoning: normalizedTrade.reasoning ?? null,
+                atlas_macro_context: {
+                    stop_loss: normalizedTrade.stop_loss ?? null,
+                    take_profit: normalizedTrade.take_profit ?? null,
+                    status: normalizedTrade.status ?? 'OPEN',
+                    source: normalizedTrade.source ?? 'MANUAL',
+                    closed_at: normalizedTrade.closed_at ?? null
+                }
             };
 
             const { data, error } = await supabase
@@ -392,8 +455,16 @@ export const useTradeStore = create<TradeState>((set, get) => ({
             if (error) throw error;
 
             if (data) {
+                const confirmed = normalizeTradeRecord({
+                    ...normalizedTrade,
+                    ...data,
+                    stop_loss: normalizedTrade.stop_loss,
+                    take_profit: normalizedTrade.take_profit,
+                    status: normalizedTrade.status ?? 'OPEN',
+                    source: normalizedTrade.source
+                });
                 const confirmedTrades = get().trades.map((t) =>
-                    t.id === optimisticTrade.id ? (data as Trade) : t
+                    t.id === normalizedTrade.id ? confirmed : t
                 );
                 set({ trades: confirmedTrades });
                 saveActiveTrades(confirmedTrades);
@@ -401,6 +472,84 @@ export const useTradeStore = create<TradeState>((set, get) => ({
             }
         } catch (err: any) {
             console.warn('Optimistic trade saved locally (cloud sync pending):', err.message);
+        }
+    },
+
+    closeTrade: async (tradeId: string, exitPriceInput: number) => {
+        const target = get().trades.find((t) => t.id === tradeId);
+        if (!target) return;
+
+        const exitPrice = parseTradeNumber(exitPriceInput, 0);
+        if (!(exitPrice > 0)) return;
+
+        const entryPrice = parseTradeNumber(
+            target.entry_price ?? target.entryPrice ?? target.entry,
+            exitPrice
+        );
+        const qty = Math.max(
+            0.000001,
+            parseTradeNumber(target.position_size ?? target.quantity ?? target.size, 1)
+        );
+        const fees = parseTradeNumber(target.fees, 0);
+
+        const diff =
+            target.direction === 'LONG'
+                ? exitPrice - entryPrice
+                : entryPrice - exitPrice;
+        const realizedPnl = Number((diff * qty - fees).toFixed(2));
+        const notional = entryPrice * qty;
+        const realizedRoi =
+            notional > 0 ? Number(((realizedPnl / notional) * 100).toFixed(2)) : 0;
+        const closedAt = new Date().toISOString();
+
+        const closedTrade = normalizeTradeRecord({
+            ...target,
+            status: 'CLOSED',
+            exit_price: exitPrice,
+            pnl: realizedPnl,
+            roi: realizedRoi,
+            closed_at: closedAt
+        });
+
+        const updatedTrades = get().trades.map((t) =>
+            t.id === tradeId ? closedTrade : t
+        );
+        set({ trades: updatedTrades });
+        saveActiveTrades(updatedTrades);
+        get().recalculateBubbleConfig();
+
+        addSystemLog(
+            'TRADE_LOGGED',
+            `Posizione chiusa: ${closedTrade.asset_pair} ${closedTrade.direction} @ ${exitPrice} (PnL ${realizedPnl >= 0 ? '+' : ''}${realizedPnl})`,
+            'trader.pro@tradyx.ai',
+            { action: 'TRADE_CLOSED', id: tradeId, exit_price: exitPrice, pnl: realizedPnl }
+        );
+        recordNeuralEvent(
+            'TRADE_CREATED',
+            `Chiusa posizione ${closedTrade.direction} su ${closedTrade.asset_pair} @ ${exitPrice} (PnL realizzato: ${realizedPnl >= 0 ? '+' : ''}${realizedPnl})`,
+            { symbol: closedTrade.asset_pair, pnl: realizedPnl, status: 'CLOSED' }
+        );
+
+        if (isSupabaseConfigured() && isValidUuid(tradeId)) {
+            try {
+                await supabase
+                    .from('trades')
+                    .update({
+                        exit_price: exitPrice,
+                        pnl: realizedPnl,
+                        roi: realizedRoi,
+                        atlas_macro_context: {
+                            stop_loss: closedTrade.stop_loss ?? null,
+                            take_profit: closedTrade.take_profit ?? null,
+                            status: 'CLOSED',
+                            source: closedTrade.source ?? 'MANUAL',
+                            closed_at: closedAt
+                        }
+                    })
+                    .eq('id', tradeId);
+            } catch (err: any) {
+                console.warn('Cloud closeTrade notice:', err?.message);
+            }
         }
     },
 
