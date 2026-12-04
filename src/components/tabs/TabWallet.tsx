@@ -44,8 +44,13 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
     const [utilizedCapital, setUtilizedCapital] = useState<number>(0);
     const [saveToast, setSaveToast] = useState<boolean>(false);
 
+    const safeTrades = Array.isArray(trades) ? trades : [];
+    const realizedPnl = safeTrades
+        .filter((t) => t.status !== 'OPEN')
+        .reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0);
+
     const safeBudget = monthlyBudget > 0 ? monthlyBudget : 10000;
-    const remainingBalance = safeBudget - utilizedCapital;
+    const remainingBalance = Number((safeBudget + realizedPnl - utilizedCapital).toFixed(2));
     const saturationRate = ((utilizedCapital / safeBudget) * 100).toFixed(1);
 
     const handleSetBudget = (e: React.FormEvent) => {
@@ -139,9 +144,13 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.08] font-mono">
                     <div className="p-2.5 rounded-xl glass-subcard">
-                        <span className="text-[10px] text-slate-400 uppercase block">Utilized:</span>
-                        <span className="text-sm font-black text-white tabular-nums">
-                            {formatMoney(utilizedCapital, false)}
+                        <span className="text-[10px] text-slate-400 uppercase block">PnL Realizzato:</span>
+                        <span
+                            className={`text-sm font-black tabular-nums ${
+                                realizedPnl >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'
+                            }`}
+                        >
+                            {formatMoney(realizedPnl, true)}
                         </span>
                     </div>
 

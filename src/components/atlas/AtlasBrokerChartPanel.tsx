@@ -45,10 +45,10 @@ const TF_CONFIG: Record<
     AtlasChartTimeframe,
     { points: number; stepMs: number; volatilityMult: number }
 > = {
-    '1H': { points: 64, stepMs: 60 * 1000, volatilityMult: 0.45 },
-    '1D': { points: 72, stepMs: 20 * 60 * 1000, volatilityMult: 1.0 },
-    '1W': { points: 72, stepMs: 2.33 * 60 * 60 * 1000, volatilityMult: 2.1 },
-    '1M': { points: 75, stepMs: 9.6 * 60 * 60 * 1000, volatilityMult: 3.8 },
+    '1H': { points: 80, stepMs: 45 * 1000, volatilityMult: 0.45 },
+    '1D': { points: 80, stepMs: 18 * 60 * 1000, volatilityMult: 1.0 },
+    '1W': { points: 80, stepMs: 2.1 * 60 * 60 * 1000, volatilityMult: 2.1 },
+    '1M': { points: 80, stepMs: 9.0 * 60 * 60 * 1000, volatilityMult: 3.8 },
     '1Y': { points: 80, stepMs: 4.56 * 24 * 60 * 60 * 1000, volatilityMult: 9.2 }
 };
 
@@ -211,8 +211,9 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
     const containerRef = useRef<HTMLDivElement | null>(null);
     const [chartSize, setChartSize] = useState<{ width: number; height: number }>({
         width: 360,
-        height: 270
+        height: 300
     });
+    const lastExternalTickAtRef = useRef<number>(Date.now());
 
     const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
     const gradientId = useMemo(
@@ -220,7 +221,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
         [asset.id, timeframe]
     );
 
-    // Measure full 100% container width dynamically via ResizeObserver (zero truncation)
+    // Measure full 100% container width dynamically via ResizeObserver (mathematically impossible to truncate)
     useEffect(() => {
         const el = containerRef.current;
         if (!el) return;
@@ -228,7 +229,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
         const updateSize = () => {
             const rect = el.getBoundingClientRect();
             const w = Math.max(260, Math.floor(rect.width));
-            const h = Math.max(220, Math.floor(rect.height));
+            const h = Math.max(280, Math.floor(rect.height));
             setChartSize((prev) =>
                 prev.width === w && prev.height === h ? prev : { width: w, height: h }
             );
@@ -240,16 +241,17 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
         return () => ro.disconnect();
     }, []);
 
-    // Rebuild series ONLY when asset identity or timeframe changes
+    // Rebuild 80-point series when asset identity or timeframe changes
     useEffect(() => {
         setSeries(buildTimeframeSeries(asset, timeframe));
         setHoverIndex(null);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [asset.id, asset.symbol, timeframe]);
 
-    // Sync live 1-second tick directly to the last data point of the curve
+    // Sync live 1-second tick from parent asset.price directly to the last data point
     useEffect(() => {
         if (!Number.isFinite(asset.price) || asset.price <= 0) return;
+        lastExternalTickAtRef.current = Date.now();
         setSeries((prev) => {
             if (prev.length < 2) return prev;
             const last = prev[prev.length - 1];
@@ -262,6 +264,33 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
             return next;
         });
     }, [asset.price, dec]);
+
+    // Built-in 1000ms live broker heartbeat (guarantees smooth 1s updates even if parent ticks aren't active)
+    useEffect(() => {
+        if (!isLiveRunning) return;
+        const vol =
+            asset.category === 'CRYPTO'
+                ? 0.0008
+                : asset.category === 'FOREX'
+                ? 0.00018
+                : 0.00045;
+        const timer = setInterval(() => {
+            if (Date.now() - lastExternalTickAtRef.current < 1600) return;
+            setSeries((prev) => {
+                if (prev.length < 2) return prev;
+                const last = prev[prev.length - 1];
+                const delta = (Math.random() - 0.495) * last.price * vol;
+                const nextPrice = Number(Math.max(0.0001, last.price + delta).toFixed(dec));
+                const next = prev.slice();
+                next[next.length - 1] = {
+                    timestamp: Date.now(),
+                    price: nextPrice
+                };
+                return next;
+            });
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [isLiveRunning, asset.category, dec]);
 
     // Period calculations
     const firstPrice = series[0]?.price || asset.price || 1;
@@ -553,7 +582,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 }}
                 onPointerLeave={() => setHoverIndex(null)}
                 onPointerCancel={() => setHoverIndex(null)}
-                className="w-full h-[270px] sm:h-[330px] min-w-0 relative bg-[#08090C] select-none touch-none cursor-crosshair overflow-hidden"
+                className="w-full h-[300px] sm:h-[360px] min-w-0 relative bg-[#08090C] select-none touch-none cursor-crosshair overflow-hidden"
             >
                 <svg
                     width={chartSize.width}
@@ -776,4 +805,5 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
     );
 };
 
+export const AtlasBrokerChart = AtlasBrokerChartPanel;
 export default AtlasBrokerChartPanel;

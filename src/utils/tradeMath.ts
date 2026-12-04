@@ -108,20 +108,20 @@ export function generateTradeUuid(): string {
  */
 export function normalizeTradeRecord(raw: Partial<Trade>): Trade {
     const assetPair = String(
-        raw.asset_pair || raw.symbol || 'BTC/USD'
+        raw.asset_pair || raw.symbol || raw.asset || 'BTC/USD'
     )
         .trim()
         .toUpperCase();
 
     const direction: 'LONG' | 'SHORT' =
-        raw.direction === 'SHORT' ? 'SHORT' : 'LONG';
+        raw.direction === 'SHORT' || raw.type === 'SHORT' ? 'SHORT' : 'LONG';
 
     const entry = parseOptionalTradeNumber(
         raw.entry_price ?? raw.entryPrice ?? raw.entry
     );
     const exit = parseOptionalTradeNumber(raw.exit_price);
     const size = parseTradeNumber(
-        raw.position_size ?? raw.quantity ?? raw.size,
+        raw.position_size ?? raw.quantity ?? raw.size ?? raw.lots,
         1
     );
     const sl = parseOptionalTradeNumber(
@@ -165,7 +165,9 @@ export function normalizeTradeRecord(raw: Partial<Trade>): Trade {
         user_id: raw.user_id || 'local-trader',
         asset_pair: assetPair,
         symbol: assetPair,
+        asset: assetPair,
         direction,
+        type: direction,
         status,
         source: raw.source || 'MANUAL',
         strategy: raw.strategy || 'Tactical Setup',
@@ -176,6 +178,7 @@ export function normalizeTradeRecord(raw: Partial<Trade>): Trade {
         position_size: size > 0 ? size : 1,
         quantity: size > 0 ? size : 1,
         size: size > 0 ? size : 1,
+        lots: size > 0 ? size : 1,
         stop_loss: sl,
         stopLoss: sl,
         sl,

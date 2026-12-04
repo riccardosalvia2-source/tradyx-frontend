@@ -6,6 +6,7 @@
 import React, { useState, useRef } from 'react';
 import { useTradeStore } from '../store/useTradeStore';
 import { EmotionalState, TradeDirection } from '../types/trade';
+import { parseTradeNumber, parseOptionalTradeNumber } from '../utils/tradeMath';
 import { triggerHaptic } from '../services/circuitBreakerService';
 import { 
     createSpeechRecognizer, 
@@ -99,17 +100,32 @@ export const TradeForm: React.FC = () => {
             triggerHaptic('calm');
         } catch {}
 
-        const finalAsset = assetPair.trim() || 'BTC/USD';
+        const finalAsset = assetPair.trim().toUpperCase() || 'BTC/USD';
         const finalDirection: TradeDirection = direction === 'SHORT' ? 'SHORT' : 'LONG';
+        const parsedEntry = parseOptionalTradeNumber(entryPrice);
+        const parsedExit = parseOptionalTradeNumber(exitPrice);
+        const parsedSize = Math.max(0.000001, parseTradeNumber(positionSize, 1.0));
+        const parsedPnl = parseOptionalTradeNumber(pnl);
+        const isOpen = parsedEntry !== undefined && parsedExit === undefined && parsedPnl === undefined;
 
         await addTrade({
             user_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
             asset_pair: finalAsset,
+            symbol: finalAsset,
+            asset: finalAsset,
             direction: finalDirection,
-            entry_price: hasEntry ? parseFloat(entryPrice) : undefined,
-            exit_price: exitPrice.trim() ? parseFloat(exitPrice) : undefined,
-            position_size: positionSize.trim() ? parseFloat(positionSize) : 1.0,
-            pnl: hasPnl ? parseFloat(pnl) : 0,
+            type: finalDirection,
+            status: isOpen ? 'OPEN' : 'CLOSED',
+            source: 'MANUAL',
+            entry_price: parsedEntry,
+            entryPrice: parsedEntry,
+            entry: parsedEntry,
+            exit_price: parsedExit,
+            position_size: parsedSize,
+            quantity: parsedSize,
+            size: parsedSize,
+            lots: parsedSize,
+            pnl: isOpen ? 0 : (parsedPnl ?? 0),
             emotional_state: emotionalState,
             notes: notes || voiceTranscript || undefined
         });

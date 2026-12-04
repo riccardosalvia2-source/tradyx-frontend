@@ -56,12 +56,18 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
     formatTimestamp
 }) => {
     const [isRevealed, setIsRevealed] = useState<boolean>(false);
-    const isOpen = trade.status === 'OPEN';
-    const metrics = computeTradeMetrics(trade, livePrice);
+    const isOpen =
+        trade.status === 'OPEN' ||
+        (!trade.exit_price && Math.abs(Number(trade.pnl) || 0) < 1e-9 && (trade.entry_price ?? 0) > 0);
+    const metrics = computeTradeMetrics(
+        isOpen ? { ...trade, status: 'OPEN' } : trade,
+        livePrice
+    );
     const displayPnl = isOpen ? metrics.floatingPnl : Number(trade.pnl) || 0;
     const displayRoi = isOpen ? metrics.floatingRoiPct : Number(trade.roi ?? 0);
+    const isNearZero = Math.abs(displayPnl) < 0.005;
     const isProfit = displayPnl >= 0;
-    const roiFormatted = `${displayRoi > 0 ? '+' : ''}${displayRoi.toFixed(1)}%`;
+    const roiFormatted = `${displayRoi > 0 ? '+' : ''}${displayRoi.toFixed(2)}%`;
 
     return (
         <motion.div
@@ -150,9 +156,9 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                                     {trade.direction}
                                 </span>
                                 {isOpen && (
-                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-[9px] font-mono font-black uppercase">
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-cyan-400/40 text-cyan-300 text-[9px] font-mono font-black uppercase">
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                                        APERTA (LIVE)
+                                        APERTA • LIVE
                                     </span>
                                 )}
                                 {trade.source === 'ATLAS' && (
@@ -175,14 +181,24 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                     <div className="text-right font-mono shrink-0">
                         <div
                             className={`text-sm sm:text-base font-black tabular-nums ${
-                                isProfit ? 'text-[#10B981]' : 'text-[#DC2626]'
+                                isOpen && isNearZero
+                                    ? 'text-cyan-300'
+                                    : isProfit
+                                    ? 'text-[#10B981]'
+                                    : 'text-[#DC2626]'
                             }`}
                         >
-                            {formatMoney(displayPnl, true)}
+                            {isOpen && isNearZero
+                                ? 'LIVE 0.00'
+                                : formatMoney(displayPnl, true)}
                         </div>
                         <div
                             className={`text-[10px] font-bold tabular-nums ${
-                                isProfit ? 'text-[#10B981]/80' : 'text-[#DC2626]/80'
+                                isOpen && isNearZero
+                                    ? 'text-cyan-400/80'
+                                    : isProfit
+                                    ? 'text-[#10B981]/80'
+                                    : 'text-[#DC2626]/80'
                             }`}
                         >
                             {isOpen ? 'LIVE ' : 'ROI '}
@@ -191,11 +207,11 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                     </div>
                 </div>
 
-                {/* Middle Grid: ALWAYS show Entry, Qty/Size, Stop Loss (SL), Take Profit (TP) */}
+                {/* Middle Grid: ALWAYS show Entrata, Quantità, Stop Loss, Take Profit */}
                 <div className="grid grid-cols-4 gap-1.5 p-2 rounded-xl bg-white/[0.03] border border-white/[0.06] font-mono pointer-events-none">
                     <div className="min-w-0">
                         <span className="text-[8px] uppercase text-slate-500 font-bold block">
-                            Entry
+                            Entrata
                         </span>
                         <span className="text-[11px] font-extrabold text-white tabular-nums truncate block">
                             {metrics.entryPrice > 0
@@ -206,7 +222,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
 
                     <div className="min-w-0">
                         <span className="text-[8px] uppercase text-slate-500 font-bold block">
-                            Qty / Size
+                            Quantità
                         </span>
                         <span className="text-[11px] font-extrabold text-slate-200 tabular-nums truncate block">
                             {metrics.quantity}
@@ -215,7 +231,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
 
                     <div className="min-w-0">
                         <span className="text-[8px] uppercase text-rose-400/90 font-bold block">
-                            SL
+                            Stop Loss
                         </span>
                         <span className="text-[11px] font-extrabold text-rose-300 tabular-nums truncate block">
                             {metrics.stopLoss !== undefined
@@ -226,7 +242,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
 
                     <div className="min-w-0">
                         <span className="text-[8px] uppercase text-emerald-400/90 font-bold block">
-                            TP
+                            Take Profit
                         </span>
                         <span className="text-[11px] font-extrabold text-emerald-300 tabular-nums truncate block">
                             {metrics.takeProfit !== undefined
@@ -278,7 +294,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                                 className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/45 text-[9px] font-mono font-black inline-flex items-center gap-1 transition cursor-pointer active:scale-95"
                             >
                                 <Lock className="w-2.5 h-2.5" />
-                                <span>Chiudi Posizione</span>
+                                <span>Chiudi Trade</span>
                             </button>
                         )}
                         {onAskAI && (
@@ -339,7 +355,12 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
     const [livePricesByTradeId, setLivePricesByTradeId] = useState<Record<string, number>>({});
 
     const openTrades = useMemo(
-        () => safeTrades.filter((t) => t.status === 'OPEN'),
+        () =>
+            safeTrades.filter(
+                (t) =>
+                    t.status === 'OPEN' ||
+                    (!t.exit_price && Math.abs(Number(t.pnl) || 0) < 1e-9 && (t.entry_price ?? 0) > 0)
+            ),
         [safeTrades]
     );
     const hasOpenTrades = openTrades.length > 0;
@@ -354,47 +375,37 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             }
         });
 
-        // Initialize baseline prices immediately
-        setLivePricesByTradeId((prev) => {
-            const next = { ...prev };
+        const computeNextPrices = (prev: Record<string, number>): Record<string, number> => {
+            const next: Record<string, number> = {};
             for (const t of openTrades) {
-                if (!next[t.id]) {
-                    const ref = resolveLiveReferencePrice(
-                        t.asset_pair,
-                        wsPricesRef.current,
-                        t.entry_price
-                    );
-                    if (ref && ref > 0) next[t.id] = ref;
+                const cleanSym = t.asset_pair.trim().toUpperCase();
+                const compactSym = cleanSym.replace('/USD', '').replace('USDT', '');
+                const wsPrice = wsPricesRef.current[cleanSym] || wsPricesRef.current[compactSym];
+
+                if (wsPrice && wsPrice > 0) {
+                    next[t.id] = wsPrice;
+                } else {
+                    const base =
+                        prev[t.id] ||
+                        resolveLiveReferencePrice(cleanSym, wsPricesRef.current, t.entry_price) ||
+                        t.entry_price ||
+                        1;
+                    const dec = base < 5 ? 4 : 2;
+                    const vol = base < 5 ? 0.00028 : 0.00065;
+                    const delta = (Math.random() - 0.485) * base * vol;
+                    const ticked = Number(Math.max(0.0001, base + delta).toFixed(dec));
+                    next[t.id] = ticked;
                 }
             }
             return next;
-        });
+        };
+
+        // Run first live tick immediately so OPEN trades never stall on +0 / -0
+        setLivePricesByTradeId((prev) => computeNextPrices(prev));
 
         // 1-second real-time micro-tick engine for open positions
         const intervalId = setInterval(() => {
-            setLivePricesByTradeId((prev) => {
-                const next: Record<string, number> = {};
-                for (const t of openTrades) {
-                    const cleanSym = t.asset_pair.trim().toUpperCase();
-                    const compactSym = cleanSym.replace('/USD', '').replace('USDT', '');
-                    const wsPrice = wsPricesRef.current[cleanSym] || wsPricesRef.current[compactSym];
-
-                    if (wsPrice && wsPrice > 0) {
-                        next[t.id] = wsPrice;
-                    } else {
-                        const base =
-                            prev[t.id] ||
-                            resolveLiveReferencePrice(cleanSym, wsPricesRef.current, t.entry_price) ||
-                            t.entry_price ||
-                            1;
-                        const dec = base < 5 ? 4 : 2;
-                        const vol = base < 5 ? 0.00022 : 0.00055;
-                        const delta = (Math.random() - 0.492) * base * vol;
-                        next[t.id] = Number(Math.max(0.0001, base + delta).toFixed(dec));
-                    }
-                }
-                return next;
-            });
+            setLivePricesByTradeId((prev) => computeNextPrices(prev));
         }, 1000);
 
         return () => {
