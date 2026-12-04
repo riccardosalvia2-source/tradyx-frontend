@@ -22,9 +22,13 @@ import { TopGlobalTickerBar } from './TopGlobalTickerBar';
 import { CountryDrilldownDrawer } from './CountryDrilldownDrawer';
 import { TradingViewChartModal } from '../TradingViewChartModal';
 import { useNeuralTelemetryStore } from '../../services/tradyxNeuralContext';
+import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 
 interface AtlasTerminalViewProps {
     onNavigateToTrade?: (symbol?: string) => void;
+    onTradeFromAtlas?: (asset: PreselectedTradeAsset) => void;
+    watchlist?: string[];
+    onToggleWatchlist?: (symbol: string, meta?: Partial<PreselectedTradeAsset>) => boolean;
     onAskTradyxAI?: (prompt: string, source: string) => void;
 }
 
@@ -43,6 +47,9 @@ const STATIC_GLOBAL_LOOKUP = buildGlobalBaselineAssets();
 
 export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
     onNavigateToTrade,
+    onTradeFromAtlas,
+    watchlist = [],
+    onToggleWatchlist,
     onAskTradyxAI
 }) => {
     const [selectedHub, setSelectedHub] = useState<GlobalHub | null>(null);
@@ -308,6 +315,13 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                     onClose={handleCloseHub}
                     onOpenAssetChart={handleOpenAssetChart}
                     onTickerClick={handleTickerClick}
+                    onTradeFromAtlas={(asset) => {
+                        setSelectedHub(null);
+                        if (onTradeFromAtlas) onTradeFromAtlas(asset);
+                        else if (onNavigateToTrade) onNavigateToTrade(asset.symbol);
+                    }}
+                    watchlist={watchlist}
+                    onToggleWatchlist={onToggleWatchlist}
                     onAskTradyxAI={onAskTradyxAI}
                 />
             )}
@@ -319,9 +333,25 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                     isOpen={Boolean(chartAsset)}
                     onClose={() => setChartAsset(null)}
                     onNavigateToTrade={(sym) => {
+                        const targetSym = sym || chartAsset.symbol;
+                        const activePrice = chartAsset.current_price;
+                        const activeName = chartAsset.name;
+                        const hubLabel = selectedHub
+                            ? `${selectedHub.countryName} · ${selectedHub.city}`
+                            : 'ATLAS Global';
                         setChartAsset(null);
                         setSelectedHub(null);
-                        if (onNavigateToTrade) onNavigateToTrade(sym);
+                        if (onTradeFromAtlas) {
+                            onTradeFromAtlas({
+                                symbol: targetSym,
+                                name: activeName || targetSym,
+                                assetClass: chartAsset.category || 'MARKET',
+                                price: activePrice,
+                                sourceCountry: hubLabel
+                            });
+                        } else if (onNavigateToTrade) {
+                            onNavigateToTrade(targetSym);
+                        }
                     }}
                 />
             )}

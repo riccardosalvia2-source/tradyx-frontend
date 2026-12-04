@@ -16,16 +16,28 @@ import { TabWallet } from '../tabs/TabWallet';
 import { TabAICoach } from '../tabs/TabAICoach';
 import { AtlasTerminalView } from '../atlas/AtlasTerminalView';
 import { LogoutConfirmModal, LogoutMode } from '../LogoutConfirmModal';
-import { useNeuralTelemetryStore } from '../../services/tradyxNeuralContext';
+import {
+    useNeuralTelemetryStore,
+    recordNeuralEvent
+} from '../../services/tradyxNeuralContext';
+import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 
 interface MobileAppLayoutProps {
     authUser: UserAccount | null;
     onLogout: (mode: LogoutMode) => void | Promise<void>;
+    preselectedTradeAsset: PreselectedTradeAsset | null;
+    onSelectTradeAsset: (asset: PreselectedTradeAsset | null) => void;
+    watchlist: string[];
+    onToggleWatchlist: (symbol: string, meta?: Partial<PreselectedTradeAsset>) => boolean;
 }
 
 export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     authUser,
-    onLogout
+    onLogout,
+    preselectedTradeAsset,
+    onSelectTradeAsset,
+    watchlist,
+    onToggleWatchlist
 }) => {
     const [activeTab, setActiveTabState] = useState<AppTab>('home');
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false);
@@ -44,10 +56,40 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [setActiveTab]);
 
-    const handleNavigateToTrade = useCallback(() => {
-        setActiveTab('trade');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [setActiveTab]);
+    const handleNavigateToTrade = useCallback(
+        (symbol?: string) => {
+            if (symbol) {
+                onSelectTradeAsset({
+                    symbol,
+                    name: symbol,
+                    assetClass: 'MARKET'
+                });
+                useNeuralTelemetryStore.getState().setLastViewedTicker(symbol);
+            }
+            setActiveTab('trade');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        [onSelectTradeAsset, setActiveTab]
+    );
+
+    const handleTradeFromAtlas = useCallback(
+        (asset: PreselectedTradeAsset) => {
+            onSelectTradeAsset(asset);
+            useNeuralTelemetryStore.getState().setLastViewedTicker(asset.symbol);
+            recordNeuralEvent(
+                'ATLAS_TICKER_VIEW',
+                `Avviato ordine su TRADE da ATLAS: ${asset.symbol}${asset.price != null ? ` @ ${asset.price}` : ''}${asset.sourceCountry ? ` (${asset.sourceCountry})` : ''}`,
+                {
+                    symbol: asset.symbol,
+                    assetClass: asset.assetClass,
+                    sourceCountry: asset.sourceCountry || null
+                }
+            );
+            setActiveTab('trade');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        [onSelectTradeAsset, setActiveTab]
+    );
 
     const handleAskTradyxAI = useCallback(
         (prompt: string, source: string) => {
@@ -115,9 +157,17 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                             authUser={authUser}
                             setActiveTab={setActiveTab}
                             onOpenMarketPulse={handleOpenAtlas}
+                            watchlist={watchlist}
+                            onToggleWatchlist={onToggleWatchlist}
+                            onTradeFromAtlas={handleTradeFromAtlas}
                         />
                     )}
-                    {activeTab === 'trade' && <TabTrade />}
+                    {activeTab === 'trade' && (
+                        <TabTrade
+                            preselectedTradeAsset={preselectedTradeAsset}
+                            onClearPreselectedAsset={() => onSelectTradeAsset(null)}
+                        />
+                    )}
                     {activeTab === 'history' && (
                         <TabHistory onAskTradyxAI={handleAskTradyxAI} />
                     )}
@@ -132,6 +182,9 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                     {activeTab === 'atlas' && (
                         <AtlasTerminalView
                             onNavigateToTrade={handleNavigateToTrade}
+                            onTradeFromAtlas={handleTradeFromAtlas}
+                            watchlist={watchlist}
+                            onToggleWatchlist={onToggleWatchlist}
                             onAskTradyxAI={handleAskTradyxAI}
                         />
                     )}

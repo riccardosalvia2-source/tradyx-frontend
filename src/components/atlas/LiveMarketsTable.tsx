@@ -12,9 +12,12 @@ import {
     Search,
     TrendingUp,
     TrendingDown,
-    CandlestickChart
+    CandlestickChart,
+    Star,
+    ArrowUpRight
 } from 'lucide-react';
 import { GlobalHub, AtlasLiveAsset, AtlasAssetCategory } from '../../types/atlas';
+import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 import {
     buildGlobalBaselineAssets,
     buildCountryLocalAssets,
@@ -26,6 +29,9 @@ import { marketWebSocketService, MarketTick } from '../../services/marketWebSock
 interface LiveMarketsTableProps {
     hub: GlobalHub;
     onOpenAssetChart: (asset: AtlasLiveAsset) => void;
+    onTradeFromAtlas?: (asset: PreselectedTradeAsset) => void;
+    watchlist?: string[];
+    onToggleWatchlist?: (symbol: string, meta?: Partial<PreselectedTradeAsset>) => boolean;
 }
 
 const MARKET_SUB_FILTERS: Array<{ id: AtlasAssetCategory; label: string }> = [
@@ -73,10 +79,12 @@ const MiniSparkline: React.FC<{ data: number[]; isPositive: boolean }> = React.m
 MiniSparkline.displayName = 'MiniSparkline';
 
 export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
-    ({ hub, onOpenAssetChart }) => {
+    ({ hub, onOpenAssetChart, onTradeFromAtlas, watchlist = [], onToggleWatchlist }) => {
         const [assetCategory, setAssetCategory] = useState<AtlasAssetCategory>('COUNTRY');
         const [assetSearch, setAssetSearch] = useState<string>('');
         const [isLiveRunning, setIsLiveRunning] = useState<boolean>(true);
+        const [watchlistToast, setWatchlistToast] = useState<string | null>(null);
+        const watchlistToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
         const [lastTickTime, setLastTickTime] = useState<string>(() =>
             new Date().toLocaleTimeString('it-IT', {
                 hour: '2-digit',
@@ -164,6 +172,9 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             return () => {
                 isMounted = false;
                 unsub();
+                if (watchlistToastTimerRef.current) {
+                    clearTimeout(watchlistToastTimerRef.current);
+                }
             };
         }, []);
 
@@ -208,8 +219,57 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             return str;
         };
 
+        const watchlistSet = useMemo(
+            () => new Set(watchlist.map((s) => s.toUpperCase())),
+            [watchlist]
+        );
+
+        const handleStarClick = (e: React.MouseEvent, asset: AtlasLiveAsset) => {
+            e.stopPropagation();
+            if (!onToggleWatchlist) return;
+            const added = onToggleWatchlist(asset.symbol, {
+                symbol: asset.symbol,
+                name: asset.name,
+                assetClass: asset.category,
+                price: asset.price,
+                currency: asset.unit || hub.currencyCode,
+                sourceCountry: `${hub.countryName} · ${hub.city}`
+            });
+            setWatchlistToast(
+                added
+                    ? `★ ${asset.symbol} aggiunto alla Watchlist`
+                    : `${asset.symbol} rimosso dalla Watchlist`
+            );
+            if (watchlistToastTimerRef.current) clearTimeout(watchlistToastTimerRef.current);
+            watchlistToastTimerRef.current = setTimeout(() => setWatchlistToast(null), 2400);
+        };
+
+        const handleTradeClick = (e: React.MouseEvent, asset: AtlasLiveAsset) => {
+            e.stopPropagation();
+            if (!onTradeFromAtlas) {
+                onOpenAssetChart(asset);
+                return;
+            }
+            onTradeFromAtlas({
+                symbol: asset.symbol,
+                name: asset.name,
+                assetClass: asset.category,
+                price: asset.price,
+                currency: asset.unit || hub.currencyCode,
+                sourceCountry: `${hub.countryName} · ${hub.city}`
+            });
+        };
+
         return (
-            <div className="space-y-3.5">
+            <div className="space-y-3.5 relative">
+                {/* Watchlist Toast Feedback */}
+                {watchlistToast && (
+                    <div className="px-3 py-2 rounded-xl bg-[#08090C]/95 border border-[#FACC15]/45 text-[#FACC15] text-[11px] font-mono font-bold flex items-center gap-2 shadow-xl animate-in fade-in">
+                        <Star className="w-3.5 h-3.5 fill-[#FACC15] text-[#FACC15] shrink-0" />
+                        <span>{watchlistToast}</span>
+                    </div>
+                )}
+
                 {/* LIVE 1s Controls + Ticker Filter */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
                     <div className="flex items-center justify-between sm:justify-start gap-2.5">
@@ -281,16 +341,16 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Broker-Grade Terminal Table */}
+                {/* Broker-Grade Terminal Table (Responsive + Star & Trade Quick Actions) */}
                 <div className="rounded-2xl border border-white/[0.08] overflow-hidden bg-white/[0.02]">
-                    <div className="grid grid-cols-12 gap-2 px-3.5 py-2.5 bg-white/[0.04] border-b border-white/[0.08] text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                    <div className="grid grid-cols-12 gap-2 px-3 py-2.5 bg-white/[0.04] border-b border-white/[0.08] text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
                         <div className="col-span-5 sm:col-span-4">STRUMENTO</div>
-                        <div className="col-span-4 sm:col-span-3 text-right">LAST · BID/ASK</div>
-                        <div className="col-span-3 sm:col-span-2 text-right">VAR. 24H</div>
+                        <div className="col-span-4 sm:col-span-3 text-right">LAST · VAR. 24H</div>
                         <div className="hidden sm:block sm:col-span-2 text-center">
                             MIN / MAX GIORNO
                         </div>
                         <div className="hidden sm:block sm:col-span-1 text-right">TREND</div>
+                        <div className="col-span-3 sm:col-span-2 text-right">AZIONI</div>
                     </div>
 
                     <div className="divide-y divide-white/[0.06]">
@@ -302,6 +362,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 4,
                                 Math.min(96, ((asset.price - asset.dayLow) / rangeSpan) * 100)
                             );
+                            const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
                             const rowFlash =
                                 asset.flash === 'up'
                                     ? 'bg-emerald-500/[0.12]'
@@ -313,14 +374,14 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 <div
                                     key={asset.id}
                                     onClick={() => onOpenAssetChart(asset)}
-                                    className={`grid grid-cols-12 gap-2 items-center px-3.5 py-3 transition-colors duration-300 cursor-pointer ${rowFlash}`}
+                                    className={`grid grid-cols-12 gap-1.5 sm:gap-2 items-center px-3 py-2.5 sm:py-3 transition-colors duration-300 cursor-pointer ${rowFlash}`}
                                 >
                                     <div className="col-span-5 sm:col-span-4 min-w-0">
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-xs font-black font-mono text-white truncate">
                                                 {asset.symbol}
                                             </span>
-                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.07] text-slate-400 shrink-0">
+                                            <span className="hidden xs:inline-block px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.07] text-slate-400 shrink-0">
                                                 {asset.category}
                                             </span>
                                         </div>
@@ -341,38 +402,20 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         >
                                             {formatNum(asset.price, dec, asset.unit)}
                                         </div>
-                                        <div className="text-[9px] text-slate-500 tabular-nums">
-                                            {asset.bid.toLocaleString('it-IT', {
-                                                maximumFractionDigits: dec
-                                            })}{' '}
-                                            /{' '}
-                                            {asset.ask.toLocaleString('it-IT', {
-                                                maximumFractionDigits: dec
-                                            })}
-                                        </div>
-                                    </div>
-
-                                    <div className="col-span-3 sm:col-span-2 text-right font-mono">
                                         <div
-                                            className={`text-xs font-black tabular-nums inline-flex items-center justify-end gap-0.5 ${
+                                            className={`text-[10px] font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
                                                 isPos ? 'text-[#10B981]' : 'text-[#DC2626]'
                                             }`}
                                         >
                                             {isPos ? (
-                                                <TrendingUp className="w-3 h-3 shrink-0" />
+                                                <TrendingUp className="w-2.5 h-2.5 shrink-0" />
                                             ) : (
-                                                <TrendingDown className="w-3 h-3 shrink-0" />
+                                                <TrendingDown className="w-2.5 h-2.5 shrink-0" />
                                             )}
                                             <span>
                                                 {isPos ? '+' : ''}
                                                 {asset.changePct.toFixed(2)}%
                                             </span>
-                                        </div>
-                                        <div className="text-[9px] text-slate-400 tabular-nums">
-                                            {asset.changePts >= 0 ? '+' : ''}
-                                            {asset.changePts.toLocaleString('it-IT', {
-                                                maximumFractionDigits: dec
-                                            })}
                                         </div>
                                     </div>
 
@@ -402,6 +445,45 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                             data={asset.sparkline}
                                             isPositive={isPos}
                                         />
+                                    </div>
+
+                                    {/* Quick Actions: Watchlist Star + Direct Trade Button */}
+                                    <div className="col-span-3 sm:col-span-2 flex items-center justify-end gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => handleStarClick(e, asset)}
+                                            aria-label={
+                                                isStarred
+                                                    ? `Rimuovi ${asset.symbol} dalla Watchlist`
+                                                    : `Aggiungi ${asset.symbol} alla Watchlist`
+                                            }
+                                            title={
+                                                isStarred
+                                                    ? 'Rimuovi dalla Watchlist'
+                                                    : 'Salva in Watchlist'
+                                            }
+                                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center shrink-0 transition cursor-pointer active:scale-90 ${
+                                                isStarred
+                                                    ? 'bg-[#FACC15]/15 border-[#FACC15]/50 text-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.2)]'
+                                                    : 'bg-white/[0.04] border-white/[0.1] text-slate-400 hover:text-[#FACC15] hover:border-[#FACC15]/40'
+                                            }`}
+                                        >
+                                            <Star
+                                                className={`w-3.5 h-3.5 ${
+                                                    isStarred ? 'fill-[#FACC15]' : ''
+                                                }`}
+                                            />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={(e) => handleTradeClick(e, asset)}
+                                            className="h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black uppercase inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95 shadow-sm shadow-[#10B981]/25"
+                                            title={`Apri ${asset.symbol} in TRADE`}
+                                        >
+                                            <span>Trade</span>
+                                            <ArrowUpRight className="w-3 h-3 hidden xs:inline" />
+                                        </button>
                                     </div>
                                 </div>
                             );

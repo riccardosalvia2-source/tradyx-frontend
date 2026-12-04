@@ -6,6 +6,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 import { TradeDirection, TradePsychology, EmotionalState, Trade } from '../../types/trade';
 import { 
     createSpeechRecognizer, 
@@ -43,7 +44,15 @@ import {
     ChevronUp
 } from 'lucide-react';
 
-export const TabTrade: React.FC = () => {
+interface TabTradeProps {
+    preselectedTradeAsset?: PreselectedTradeAsset | null;
+    onClearPreselectedAsset?: () => void;
+}
+
+export const TabTrade: React.FC<TabTradeProps> = ({
+    preselectedTradeAsset,
+    onClearPreselectedAsset
+}) => {
     const { trades, addTrade, draftTradeAsset, setDraftTradeAsset } = useTradeStore();
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
     const {
@@ -73,6 +82,23 @@ export const TabTrade: React.FC = () => {
             setDraftTradeAsset(null);
         }
     }, [draftTradeAsset, setDraftTradeAsset]);
+
+    // Auto-prefill Asset / Ticker and live Entry Price when launched directly from ATLAS
+    useEffect(() => {
+        if (preselectedTradeAsset) {
+            setAssetPair(preselectedTradeAsset.symbol);
+            if (
+                preselectedTradeAsset.price != null &&
+                Number.isFinite(preselectedTradeAsset.price) &&
+                preselectedTradeAsset.price > 0
+            ) {
+                const dec = preselectedTradeAsset.price < 5 ? 4 : 2;
+                setEntryPrice(preselectedTradeAsset.price.toFixed(dec));
+            }
+            setExitPrice('');
+            setNetPnlInput('');
+        }
+    }, [preselectedTradeAsset]);
 
     const [direction, setDirection] = useState<TradeDirection>('LONG');
     const [entryPrice, setEntryPrice] = useState<string>('64250.00');
@@ -529,6 +555,45 @@ export const TabTrade: React.FC = () => {
                     </span>
                 </div>
             </header>
+
+            {/* ATLAS IMPORTED ASSET DISMISSIBLE BANNER */}
+            {preselectedTradeAsset && (
+                <div className="w-full p-3 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/40 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center shrink-0">
+                            <Globe className="w-4 h-4 text-[#10B981]" />
+                        </div>
+                        <div className="min-w-0">
+                            <span className="text-[10px] font-mono font-black text-[#10B981] uppercase block truncate">
+                                Asset importato da ATLAS —{' '}
+                                {preselectedTradeAsset.sourceCountry || 'Global Hub'}
+                            </span>
+                            <p className="text-[11px] font-mono text-slate-200 truncate">
+                                <strong>{preselectedTradeAsset.symbol}</strong> ({preselectedTradeAsset.assetClass})
+                                {preselectedTradeAsset.price != null
+                                    ? ` · Ingresso live ${preselectedTradeAsset.price}`
+                                    : ''}
+                            </p>
+                        </div>
+                    </div>
+
+                    {onClearPreselectedAsset && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onClearPreselectedAsset();
+                                setAssetPair('');
+                                setEntryPrice('');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[10px] font-mono font-bold text-slate-200 hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer transition"
+                            title="Azzera strumento importato da ATLAS"
+                        >
+                            <X className="w-3 h-3" />
+                            <span>Azzera</span>
+                        </button>
+                    )}
+                </div>
+            )}
 
             {/* Notification Toast */}
             {feedbackMessage && (

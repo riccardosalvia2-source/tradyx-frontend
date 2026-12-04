@@ -27,6 +27,7 @@ import {
 } from './services/onboardingDiagnosticService';
 import { useTradeStore } from './store/useTradeStore';
 import { useSettingsStore } from './store/useSettingsStore';
+import { useAtlasTradeStore, PreselectedTradeAsset } from './store/useAtlasTradeStore';
 import { SandboxTestPage } from './pages/SandboxTestPage';
 
 type PreAuthView = 'WELCOME' | 'RESULT' | 'LOGIN' | 'SIGNUP';
@@ -83,6 +84,7 @@ export const App: React.FC = () => {
             saveDiagnosticProfile(storedDiagnostic.answers, storedDiagnostic.result, user.id);
         }
         void settings.hydrateFromCloud(user.id);
+        void useAtlasTradeStore.getState().hydrateWatchlistFromCloud(user.id);
     }, []);
 
     useEffect(() => {
@@ -264,6 +266,20 @@ export const App: React.FC = () => {
         recalculateBubbleConfig();
     };
 
+    const {
+        preselectedTradeAsset,
+        setPreselectedTradeAsset,
+        watchlist,
+        toggleWatchlistSymbol
+    } = useAtlasTradeStore();
+
+    const handleSelectTradeAsset = useCallback(
+        (asset: PreselectedTradeAsset | null) => {
+            setPreselectedTradeAsset(asset);
+        },
+        [setPreselectedTradeAsset]
+    );
+
     const handleUnlockSignupFromFunnel = (
         result: DiagnosticResult,
         answers: Required<DiagnosticAnswers>
@@ -308,7 +324,14 @@ export const App: React.FC = () => {
         <ErrorBoundary>
             <div className="min-h-[100dvh] w-full bg-[#08090C] text-slate-100 relative">
                 {authUser ? (
-                    <MobileAppLayout authUser={authUser} onLogout={handleLogout} />
+                    <MobileAppLayout
+                        authUser={authUser}
+                        onLogout={handleLogout}
+                        preselectedTradeAsset={preselectedTradeAsset}
+                        onSelectTradeAsset={handleSelectTradeAsset}
+                        watchlist={watchlist}
+                        onToggleWatchlist={toggleWatchlistSymbol}
+                    />
                 ) : preAuthView === 'WELCOME' || preAuthView === 'RESULT' ? (
                     <OnboardingFunnel
                         key={preAuthView}

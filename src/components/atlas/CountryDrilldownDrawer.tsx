@@ -22,10 +22,17 @@ import {
     Cpu,
     ChevronDown,
     ChevronUp,
-    GitBranch
+    GitBranch,
+    Star,
+    ArrowUpRight
 } from 'lucide-react';
 import { GlobalHub, AtlasLiveAsset, AtlasNewsItem } from '../../types/atlas';
+import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 import { getExchangeStatus } from '../../data/globalHubs';
+import {
+    buildCountryLocalAssets,
+    buildGlobalBaselineAssets
+} from '../../services/atlasMarketService';
 import { fetchCountryNewsWithAIImpact } from '../../services/atlasNewsService';
 import { fetchCountryMacroData, EnrichedMacroResult } from '../../services/atlasMacroService';
 import { LiveMarketsTable } from './LiveMarketsTable';
@@ -33,11 +40,16 @@ import { MacroFdiChartsSection } from './MacroFdiChartsSection';
 
 type DrawerMainTab = 'MARKETS' | 'NEWS' | 'MACRO';
 
+const STATIC_GLOBAL_ASSETS = buildGlobalBaselineAssets();
+
 interface CountryDrilldownDrawerProps {
     hub: GlobalHub;
     onClose: () => void;
     onOpenAssetChart: (asset: AtlasLiveAsset) => void;
     onTickerClick: (tickerSymbol: string) => void;
+    onTradeFromAtlas?: (asset: PreselectedTradeAsset) => void;
+    watchlist?: string[];
+    onToggleWatchlist?: (symbol: string, meta?: Partial<PreselectedTradeAsset>) => boolean;
     onAskTradyxAI?: (prompt: string, source: string) => void;
 }
 
@@ -46,6 +58,9 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
     onClose,
     onOpenAssetChart,
     onTickerClick,
+    onTradeFromAtlas,
+    watchlist = [],
+    onToggleWatchlist,
     onAskTradyxAI
 }) => {
     const [activeTab, setActiveTab] = useState<DrawerMainTab>('MARKETS');
@@ -58,6 +73,39 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
     >('ALL');
     const [newsSearch, setNewsSearch] = useState<string>('');
     const [expandedNewsReasoning, setExpandedNewsReasoning] = useState<Record<string, boolean>>({});
+    const [selectedNewsTickerPopover, setSelectedNewsTickerPopover] = useState<{
+        newsId: string;
+        ticker: string;
+    } | null>(null);
+
+    const resolveTickerToPreselected = (ticker: string): PreselectedTradeAsset => {
+        const clean = ticker.trim().toUpperCase();
+        const localPool = buildCountryLocalAssets(hub);
+        const match =
+            localPool.find((a) => a.symbol.toUpperCase() === clean) ||
+            STATIC_GLOBAL_ASSETS.find(
+                (a) =>
+                    a.symbol.toUpperCase() === clean ||
+                    a.symbol.toUpperCase().replace('/', '') === clean.replace('/', '')
+            );
+        if (match) {
+            return {
+                symbol: match.symbol,
+                name: match.name,
+                assetClass: match.category,
+                price: match.price,
+                currency: match.unit || hub.currencyCode,
+                sourceCountry: `${hub.countryName} · ${hub.city}`
+            };
+        }
+        return {
+            symbol: clean,
+            name: `${clean} (${hub.countryName})`,
+            assetClass: clean.includes('/') ? 'FOREX' : 'MARKET',
+            currency: hub.currencyCode,
+            sourceCountry: `${hub.countryName} · ${hub.city}`
+        };
+    };
 
     // Macro state (fetched once per hub, NEVER re-rendered by 1s market ticks)
     const [macroData, setMacroData] = useState<EnrichedMacroResult>(() => ({
@@ -321,7 +369,13 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 <main className="flex-1 px-4 sm:px-6 py-4 space-y-4">
                     {/* TAB 1: ISOLATED 1s LIVE MARKETS & BROKER LEAF */}
                     {activeTab === 'MARKETS' && (
-                        <LiveMarketsTable hub={hub} onOpenAssetChart={onOpenAssetChart} />
+                        <LiveMarketsTable
+                            hub={hub}
+                            onOpenAssetChart={onOpenAssetChart}
+                            onTradeFromAtlas={onTradeFromAtlas}
+                            watchlist={watchlist}
+                            onToggleWatchlist={onToggleWatchlist}
+                        />
                     )}
 
                     {/* TAB 2: NEWS & AI IMPACT (CANONICAL PUBLISHER URLs, ZERO GOOGLE BLOCK) */}
@@ -463,18 +517,36 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
                                                         <div className="flex items-center gap-1.5 flex-wrap">
                                                             {news.aiImpact.impactedTickers.map(
-                                                                (ticker) => (
-                                                                    <button
-                                                                        key={ticker}
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            onTickerClick(ticker)
-                                                                        }
-                                                                        className="px-2 py-0.5 rounded-md bg-[#10B981]/10 hover:bg-[#10B981] text-[#10B981] hover:text-[#050A08] border border-[#10B981]/30 text-[10px] font-mono font-black transition cursor-pointer"
-                                                                    >
-                                                                        {ticker}
-                                                                    </button>
-                                                                )
+                                                                (ticker) => {
+                                                                    const isPopoverTarget =
+                                                                        selectedNewsTickerPopover?.newsId ===
+                                                                            news.id &&
+                                                                        selectedNewsTickerPopover?.ticker ===
+                                                                            ticker;
+                                                                    return (
+                                                                        <button
+                                                                            key={ticker}
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setSelectedNewsTickerPopover(
+                                                                                    isPopoverTarget
+                                                                                        ? null
+                                                                                        : {
+                                                                                              newsId: news.id,
+                                                                                              ticker
+                                                                                          }
+                                                                                )
+                                                                            }
+                                                                            className={`px-2 py-0.5 rounded-md border text-[10px] font-mono font-black transition cursor-pointer ${
+                                                                                isPopoverTarget
+                                                                                    ? 'bg-[#10B981] text-[#050A08] border-[#10B981]'
+                                                                                    : 'bg-[#10B981]/10 hover:bg-[#10B981] text-[#10B981] hover:text-[#050A08] border-[#10B981]/30'
+                                                                            }`}
+                                                                        >
+                                                                            {ticker}
+                                                                        </button>
+                                                                    );
+                                                                }
                                                             )}
                                                         </div>
 
@@ -504,6 +576,77 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                 </button>
                                                             )}
                                                     </div>
+
+                                                    {/* Micro-Popover Actions when clicking an AI News Impacted Ticker */}
+                                                    {selectedNewsTickerPopover?.newsId === news.id && (() => {
+                                                        const activeTicker = selectedNewsTickerPopover.ticker;
+                                                        const resolved = resolveTickerToPreselected(activeTicker);
+                                                        const isStarred = watchlist.includes(
+                                                            resolved.symbol.toUpperCase()
+                                                        );
+                                                        return (
+                                                            <div className="mt-1.5 p-2 rounded-xl bg-[#08090C] border border-[#10B981]/40 flex items-center justify-between gap-2 flex-wrap animate-in fade-in">
+                                                                <div className="text-[10px] font-mono">
+                                                                    <span className="text-white font-black">
+                                                                        {resolved.symbol}
+                                                                    </span>
+                                                                    {resolved.price != null && (
+                                                                        <span className="text-slate-400 ml-1.5">
+                                                                            @ {resolved.price}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <div className="flex items-center gap-1.5">
+                                                                    {onTradeFromAtlas && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setSelectedNewsTickerPopover(null);
+                                                                                onTradeFromAtlas(resolved);
+                                                                            }}
+                                                                            className="px-2.5 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black inline-flex items-center gap-1 cursor-pointer active:scale-95"
+                                                                        >
+                                                                            <span>Apri in Trade</span>
+                                                                            <ArrowUpRight className="w-3 h-3" />
+                                                                        </button>
+                                                                    )}
+                                                                    {onToggleWatchlist && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                onToggleWatchlist(
+                                                                                    resolved.symbol,
+                                                                                    resolved
+                                                                                )
+                                                                            }
+                                                                            className={`px-2 py-1 rounded-lg border font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                                                                                isStarred
+                                                                                    ? 'bg-[#FACC15]/15 border-[#FACC15]/50 text-[#FACC15]'
+                                                                                    : 'bg-white/[0.05] border-white/10 text-slate-300 hover:text-[#FACC15]'
+                                                                            }`}
+                                                                        >
+                                                                            <Star
+                                                                                className={`w-3 h-3 ${
+                                                                                    isStarred ? 'fill-[#FACC15]' : ''
+                                                                                }`}
+                                                                            />
+                                                                            <span>{isStarred ? 'Salvato' : 'Watchlist'}</span>
+                                                                        </button>
+                                                                    )}
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setSelectedNewsTickerPopover(null);
+                                                                            onTickerClick(activeTicker);
+                                                                        }}
+                                                                        className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-300 font-mono text-[10px] font-bold cursor-pointer"
+                                                                    >
+                                                                        Grafico
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })()}
 
                                                     {isReasoningOpen && news.aiImpact.internalReasoning && (
                                                         <div className="mt-1.5 p-2 rounded-lg bg-black/50 border border-white/[0.08] space-y-1 text-[10px] font-mono text-slate-300 animate-in fade-in">

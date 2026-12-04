@@ -120,6 +120,8 @@ export interface TradyxLiveContext {
     activeTab: string;
     activeAtlasHub: ActiveAtlasHubSnapshot | null;
     lastViewedTicker: string | null;
+    watchlistSymbols: string[];
+    preselectedTradeSymbol: string | null;
     walletAndRisk: {
         baseCurrency: string;
         startingCapital: number;
@@ -586,6 +588,20 @@ export function buildTradyxLiveContext(): TradyxLiveContext {
         activePriceAlerts = [];
     }
 
+    // Read Watchlist & preselected ATLAS trade asset safely from localStorage (avoids circular store imports)
+    let watchlistSymbols: string[] = [];
+    try {
+        if (typeof window !== 'undefined') {
+            const rawWl = localStorage.getItem('tradyx_atlas_watchlist_v1');
+            if (rawWl) {
+                const parsedWl = JSON.parse(rawWl);
+                if (Array.isArray(parsedWl)) watchlistSymbols = parsedWl.slice(0, 25);
+            }
+        }
+    } catch {
+        watchlistSymbols = [];
+    }
+
     const diag = settings.diagnosticProfile;
 
     return {
@@ -593,6 +609,8 @@ export function buildTradyxLiveContext(): TradyxLiveContext {
         activeTab: neural.activeTab,
         activeAtlasHub: neural.activeAtlasHub,
         lastViewedTicker: neural.lastViewedTicker,
+        watchlistSymbols,
+        preselectedTradeSymbol: neural.lastViewedTicker,
         walletAndRisk: {
             baseCurrency: settings.baseCurrency?.code || 'EUR',
             startingCapital,
