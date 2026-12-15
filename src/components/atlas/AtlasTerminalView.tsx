@@ -17,9 +17,9 @@ import {
     buildCountryLocalAssets,
     toTradyxWatchlistAsset
 } from '../../services/atlasMarketService';
-import { Mapbox3DGlobe } from './Mapbox3DGlobe';
+import { GlobeView } from './GlobeView';
 import { TopGlobalTickerBar } from './TopGlobalTickerBar';
-import { CountryDrilldownDrawer } from './CountryDrilldownDrawer';
+import { CountryDrawer } from './CountryDrawer';
 import { TradingViewChartModal } from '../TradingViewChartModal';
 import { useNeuralTelemetryStore } from '../../services/tradyxNeuralContext';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
@@ -160,8 +160,8 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
 
     return (
         <div className="relative w-full h-[100dvh] bg-[#03060E] overflow-hidden select-none">
-            {/* 1. 60FPS MAPBOX GL JS 3D VECTOR GLOBE (COMPLETELY HIDDEN WHEN COUNTRY IS OPEN) */}
-            <Mapbox3DGlobe
+            {/* 1. 60FPS 3D NIGHT-EARTH ORBITAL GLOBE (WITH VECTOR FALLBACK, HIDDEN WHEN DRAWER IS OPEN) */}
+            <GlobeView
                 hubs={visibleHubs}
                 onSelectHub={handleSelectHub}
                 isHidden={isCountryOpen}
@@ -308,9 +308,9 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                 </div>
             )}
 
-            {/* 3. DEDICATED FULL-ISOLATION COUNTRY DETAIL PANEL (z-[100], ZERO OVERLAP) */}
+            {/* 3. OBSIDIAN GLASS COUNTRY DRILL-DOWN PANEL (SIDE DRAWER DESKTOP / FULLSCREEN MOBILE, ZERO OVERLAP) */}
             {selectedHub && (
-                <CountryDrilldownDrawer
+                <CountryDrawer
                     hub={selectedHub}
                     onClose={handleCloseHub}
                     onOpenAssetChart={handleOpenAssetChart}

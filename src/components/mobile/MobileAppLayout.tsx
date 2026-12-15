@@ -40,7 +40,14 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     watchlist,
     onToggleWatchlist
 }) => {
-    const [activeTab, setActiveTabState] = useState<AppTab>('home');
+    const [activeTab, setActiveTabState] = useState<AppTab>(() => {
+        if (typeof window !== 'undefined') {
+            const path = window.location.pathname.toLowerCase();
+            const hash = window.location.hash.toLowerCase();
+            if (path.startsWith('/atlas') || hash.includes('atlas')) return 'atlas';
+        }
+        return 'home';
+    });
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false);
 
     const setActiveTab = useCallback((tab: AppTab) => {

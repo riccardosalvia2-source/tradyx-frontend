@@ -67,7 +67,7 @@ const MiniSparkline: React.FC<{ data: number[]; isPositive: boolean }> = React.m
             <svg width={width} height={height} className="overflow-visible shrink-0">
                 <polyline
                     fill="none"
-                    stroke={isPositive ? '#10B981' : '#DC2626'}
+                    stroke={isPositive ? '#10B981' : '#EF4444'}
                     strokeWidth="1.7"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -418,8 +418,8 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     )}
                 </div>
 
-                {/* Broker-Grade Terminal Table (Responsive + Star & Trade Quick Actions) */}
-                <div className="rounded-2xl border border-white/[0.08] overflow-hidden bg-white/[0.02]">
+                {/* Broker-Grade Terminal Table (Obsidian Glass + Star & Trade Quick Actions) */}
+                <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#070A12]/85 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.55)]">
                     <div className="grid grid-cols-12 gap-2 px-3 py-2.5 bg-white/[0.04] border-b border-white/[0.08] text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
                         <div className="col-span-5 sm:col-span-4">STRUMENTO</div>
                         <div className="col-span-4 sm:col-span-3 text-right">LAST · VAR. 24H</div>
@@ -472,11 +472,11 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
 
                                     <div className="col-span-4 sm:col-span-3 text-right font-mono">
                                         <div
-                                            className={`text-xs font-black tabular-nums ${
+                                            className={`text-xs font-black tabular-nums transition-colors duration-200 ${
                                                 asset.flash === 'up'
                                                     ? 'text-[#10B981]'
                                                     : asset.flash === 'down'
-                                                    ? 'text-[#DC2626]'
+                                                    ? 'text-[#EF4444]'
                                                     : 'text-white'
                                             }`}
                                         >
@@ -484,7 +484,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         </div>
                                         <div
                                             className={`text-[10px] font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
-                                                isPos ? 'text-[#10B981]' : 'text-[#DC2626]'
+                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
                                             }`}
                                         >
                                             {isPos ? (

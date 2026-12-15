@@ -37,6 +37,8 @@ import { fetchCountryNewsWithAIImpact } from '../../services/atlasNewsService';
 import { fetchCountryMacroData, EnrichedMacroResult } from '../../services/atlasMacroService';
 import { LiveMarketsTable } from './LiveMarketsTable';
 import { MacroFdiChartsSection } from './MacroFdiChartsSection';
+import { SmoothViewTransition } from '../ui/SmoothViewTransition';
+import { motion } from 'framer-motion';
 
 type DrawerMainTab = 'MARKETS' | 'NEWS' | 'MACRO';
 
@@ -176,12 +178,22 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
     }, [newsItems, newsSentimentFilter, newsSearch]);
 
     return (
-        <div className="fixed inset-0 z-[100] bg-[#08090C] overflow-y-auto pb-24 text-white">
-            <div className="w-full max-w-6xl mx-auto min-h-[100dvh] flex flex-col">
-                {/* ========================================================= */}
-                {/* FIXED INSTITUTIONAL COUNTRY HEADER                        */}
-                {/* ========================================================= */}
-                <header className="sticky top-0 z-20 px-4 sm:px-6 pt-[max(env(safe-area-inset-top,14px),14px)] pb-3.5 border-b border-white/[0.08] bg-[#08090C]/95 backdrop-blur-xl space-y-3">
+        <div
+            className="fixed inset-0 z-[100] bg-[#030612]/70 backdrop-blur-sm flex justify-end text-white"
+            onClick={onClose}
+        >
+            <motion.div
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full lg:w-[min(860px,78vw)] h-full bg-[#070A12]/90 backdrop-blur-2xl lg:border-l border-white/10 shadow-[-16px_0_48px_rgba(0,0,0,0.75)] overflow-y-auto pb-28 text-white"
+            >
+                <div className="w-full max-w-5xl mx-auto min-h-[100dvh] flex flex-col">
+                    {/* ========================================================= */}
+                    {/* FIXED OBSIDIAN GLASS COUNTRY HEADER                       */}
+                    {/* ========================================================= */}
+                    <header className="sticky top-0 z-20 px-4 sm:px-6 pt-[max(env(safe-area-inset-top,14px),14px)] pb-3.5 border-b border-white/10 bg-[#070A12]/90 backdrop-blur-2xl space-y-3">
                     {/* Row 1: Back to Map + Contextual Ask Tradyx AI + Exchange Status */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -366,7 +378,8 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 {/* ========================================================= */}
                 {/* TAB CONTENT BODY                                          */}
                 {/* ========================================================= */}
-                <main className="flex-1 px-4 sm:px-6 py-4 space-y-4">
+                <main className="flex-1 px-4 sm:px-6 py-4 space-y-4 overflow-x-hidden">
+                    <SmoothViewTransition viewKey={activeTab}>
                     {/* TAB 1: ISOLATED 1s LIVE MARKETS & BROKER LEAF */}
                     {activeTab === 'MARKETS' && (
                         <LiveMarketsTable
@@ -679,8 +692,10 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             onTickerClick={onTickerClick}
                         />
                     )}
+                    </SmoothViewTransition>
                 </main>
-            </div>
+                </div>
+            </motion.div>
         </div>
     );
 };
