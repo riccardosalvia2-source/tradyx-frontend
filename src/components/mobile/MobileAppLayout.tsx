@@ -1,13 +1,14 @@
 // ============================================================================
-// TRADYX MOBILE-FIRST APP LAYOUT (src/components/mobile/MobileAppLayout.tsx)
-// 7 Core Institutional Views: HOME, TRADE, HISTORY, STATS, WALLET, COACH, ATLAS
-// Native Mobile-First PWA for iOS Safari & iPhone Notch / Safe Areas
+// TRADYX UNIFIED RESPONSIVE APP LAYOUT (src/components/mobile/MobileAppLayout.tsx)
+// Desktop (>= 768px): 2-Tier Obsidian Glass Top Header (Live 1s Tape + Navbar)
+// Mobile (< 768px): Compact Live 1s Tape + Thumb-Friendly 7-Tab Bottom Nav
 // ============================================================================
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { LogOut, User } from 'lucide-react';
 import { UserAccount } from '../../types/auth';
 import { BottomNavBar, AppTab } from '../BottomNavBar';
+import { DesktopTopHeader } from '../layout/DesktopTopHeader';
 import { TabHome } from '../tabs/TabHome';
 import { TabTrade } from '../tabs/TabTrade';
 import { TabHistory } from '../tabs/TabHistory';
@@ -22,6 +23,7 @@ import {
     recordNeuralEvent
 } from '../../services/tradyxNeuralContext';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
+import { GlobalHub, AtlasLiveAsset } from '../../types/atlas';
 
 interface MobileAppLayoutProps {
     authUser: UserAccount | null;
@@ -49,6 +51,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         return 'home';
     });
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false);
+    const [requestedAtlasHub, setRequestedAtlasHub] = useState<GlobalHub | null>(null);
 
     const setActiveTab = useCallback((tab: AppTab) => {
         setActiveTabState(tab);
@@ -56,8 +59,8 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     }, []);
 
     useEffect(() => {
-        useNeuralTelemetryStore.getState().setActiveTab('home');
-    }, []);
+        useNeuralTelemetryStore.getState().setActiveTab(activeTab);
+    }, [activeTab]);
 
     const handleOpenAtlas = useCallback(() => {
         setActiveTab('atlas');
@@ -99,6 +102,29 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         [onSelectTradeAsset, setActiveTab]
     );
 
+    const handleSelectGlobalHub = useCallback(
+        (hub: GlobalHub) => {
+            setRequestedAtlasHub(hub);
+            setActiveTab('atlas');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        [setActiveTab]
+    );
+
+    const handleTickerBarAssetClick = useCallback(
+        (asset: AtlasLiveAsset) => {
+            handleTradeFromAtlas({
+                symbol: asset.symbol,
+                name: asset.name,
+                assetClass: asset.category,
+                price: asset.price,
+                currency: asset.unit,
+                sourceCountry: 'ATLAS Live Tape'
+            });
+        },
+        [handleTradeFromAtlas]
+    );
+
     const handleAskTradyxAI = useCallback(
         (prompt: string, source: string) => {
             useNeuralTelemetryStore.getState().queueCopilotPrompt(prompt, source);
@@ -109,7 +135,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     );
 
     const isAtlasView = activeTab === 'atlas';
-    const showQuickProfilePill =
+    const showMobileQuickProfilePill =
         activeTab === 'home' ||
         activeTab === 'wallet' ||
         activeTab === 'stats' ||
@@ -124,31 +150,43 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     );
 
     return (
-        <div className="w-full min-h-[100dvh] bg-[#08090C] flex justify-center items-start selection:bg-[#10B981] selection:text-white relative">
-            {/* Soft Ambient Radial Background Lights for Glassmorphism Depth */}
+        <div className="w-full min-h-[100dvh] bg-[#060911] flex flex-col selection:bg-[#10B981] selection:text-white relative">
+            {/* Soft Ambient Radial Background Lights for Obsidian Glass Depth */}
             {!isAtlasView && (
                 <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                    <div className="absolute -top-[12%] left-1/2 -translate-x-1/2 w-[550px] h-[450px] bg-gradient-to-b from-[#10B981]/[0.035] via-[#2563EB]/[0.025] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute top-[35%] -right-36 w-[400px] h-[400px] bg-gradient-to-br from-[#2563EB]/[0.03] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute bottom-24 -left-36 w-[400px] h-[400px] bg-gradient-to-tr from-[#10B981]/[0.025] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute -top-[12%] left-1/2 -translate-x-1/2 w-[650px] h-[480px] bg-gradient-to-b from-[#10B981]/[0.04] via-[#2563EB]/[0.03] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute top-[35%] -right-36 w-[440px] h-[440px] bg-gradient-to-br from-[#2563EB]/[0.035] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute bottom-24 -left-36 w-[440px] h-[440px] bg-gradient-to-tr from-[#10B981]/[0.03] to-transparent rounded-full blur-3xl pointer-events-none" />
                 </div>
             )}
 
-            {/* Full-Bleed Container for ATLAS Orbital Map; Centered Mobile Shell for other tabs */}
+            {/* UNIFIED 2-TIER HEADER: Tier 1 (Live 1s Tape) + Tier 2 (Desktop Navbar >= 768px) */}
+            <DesktopTopHeader
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                watchlistCount={watchlist.length}
+                userName={authUser?.full_name || authUser?.email}
+                onSelectGlobalHub={handleSelectGlobalHub}
+                onSelectGlobalAsset={handleTradeFromAtlas}
+                onTickerBarAssetClick={handleTickerBarAssetClick}
+                onOpenLogout={() => setIsLogoutModalOpen(true)}
+            />
+
+            {/* Main Viewport Container: Full-Bleed for ATLAS; Generous Centered Obsidian Shell for Other Tabs */}
             <div
                 className={
                     isAtlasView
-                        ? 'w-full min-h-[100dvh] bg-[#030612] text-white overflow-hidden relative z-10 flex flex-col'
-                        : 'w-full max-w-lg mx-auto min-h-[100dvh] bg-[#08090C]/80 text-white overflow-x-hidden relative z-10 flex flex-col pt-[env(safe-area-inset-top,12px)] shadow-2xl'
+                        ? 'w-full flex-1 bg-[#03060E] text-white overflow-hidden relative z-10 flex flex-col'
+                        : 'w-full max-w-lg md:max-w-4xl lg:max-w-5xl mx-auto flex-1 text-white overflow-x-hidden relative z-10 flex flex-col md:py-4'
                 }
             >
-                {/* Top-Right Quick Access Pill ("Profilo / Esci") on HOME, WALLET, STATS, COACH */}
-                {showQuickProfilePill && (
-                    <div className="w-full px-3 sm:px-4 pt-1 pb-0.5 flex items-center justify-end z-40">
+                {/* Mobile-Only Top-Right Quick Access Pill ("Profilo / Esci") on HOME, WALLET, STATS, COACH */}
+                {showMobileQuickProfilePill && (
+                    <div className="md:hidden w-full px-3 sm:px-4 pt-2 pb-0.5 flex items-center justify-end z-40">
                         <button
                             type="button"
                             onClick={() => setIsLogoutModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#08090C]/90 hover:bg-white/[0.08] border border-white/10 hover:border-[#10B981]/50 text-[10px] font-mono font-bold text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B101B]/90 hover:bg-white/[0.08] border border-white/10 hover:border-[#10B981]/50 text-[10px] font-mono font-bold text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
                             title="Gestisci profilo o esci dall'account"
                         >
                             <User className="w-3 h-3 text-[#10B981]" />
@@ -198,12 +236,14 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                                 watchlist={watchlist}
                                 onToggleWatchlist={onToggleWatchlist}
                                 onAskTradyxAI={handleAskTradyxAI}
+                                externalSelectedHub={requestedAtlasHub}
+                                hideInternalTicker
                             />
                         )}
                     </SmoothViewTransition>
                 </main>
 
-                {/* Fixed Mobile Bottom Navigation Bar (7 Tabs, untouched) */}
+                {/* Mobile-Only Fixed Bottom Navigation Bar (< 768px; replaced on Desktop by 2-Tier Top Header) */}
                 <BottomNavBar activeTab={activeTab} setActiveTab={setActiveTab} />
 
                 {/* Global Logout Confirmation Modal (30-day GDPR retention vs immediate wipe) */}

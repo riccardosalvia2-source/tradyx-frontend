@@ -91,7 +91,7 @@ export const GlowCard: React.FC<GlowCardProps> = ({
             ref={cardRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
-            className={`group relative w-full min-w-0 rounded-2xl bg-[#070A12]/85 backdrop-blur-xl border ${styles.border} shadow-[0_8px_32px_rgba(0,0,0,0.6)] transition-colors duration-300 overflow-hidden ${className}`.trim()}
+            className={`group relative w-full min-w-0 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border ${styles.border} shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors duration-300 overflow-hidden ${className}`.trim()}
             {...rest}
         >
             {/* Subtle top glass hairline reflection */}

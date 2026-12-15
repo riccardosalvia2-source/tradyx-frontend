@@ -31,10 +31,38 @@ interface Mapbox3DGlobeProps {
     hubs: GlobalHub[];
     onSelectHub: (hub: GlobalHub) => void;
     isHidden: boolean;
+    focusedHub?: GlobalHub | null;
 }
 
 const CARTO_DARK_MATTER_STYLE =
     'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+
+const NASA_BLACK_MARBLE_TILES =
+    'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png';
+
+const ORBITAL_LABEL_CITIES = new Set([
+    'New York',
+    'London',
+    'Londra',
+    'Paris',
+    'Parigi',
+    'Frankfurt',
+    'Francoforte',
+    'Zurich',
+    'Zurigo',
+    'Milano',
+    'Milan',
+    'Madrid',
+    'Dubai',
+    'Singapore',
+    'Tokyo',
+    'Hong Kong',
+    'Sydney',
+    'San Paolo',
+    'São Paulo',
+    'Toronto',
+    'Mumbai'
+]);
 
 function buildHubsGeoJSON(hubs: GlobalHub[]) {
     return {
@@ -52,14 +80,15 @@ function buildHubsGeoJSON(hubs: GlobalHub[]) {
                 iso2: h.iso2,
                 flag: h.flag,
                 symbol: h.primaryIndex.symbol,
-                isFlagship: h.isFlagship ? 1 : 0
+                isFlagship: h.isFlagship ? 1 : 0,
+                isOrbitalLabel: ORBITAL_LABEL_CITIES.has(h.city) ? 1 : 0
             }
         }))
     };
 }
 
 export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
-    ({ hubs, onSelectHub, isHidden }) => {
+    ({ hubs, onSelectHub, isHidden, focusedHub }) => {
         const containerRef = useRef<HTMLDivElement | null>(null);
         const mapRef = useRef<MapLibreMap | null>(null);
         const isStyleLoadedRef = useRef<boolean>(false);
@@ -120,25 +149,60 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 try {
                     map.setSky({
                         'sky-color': '#03060E',
-                        'sky-horizon-blend': 0.5,
-                        'horizon-color': '#2563EB',
-                        'horizon-fog-blend': 0.4,
-                        'fog-color': '#0B1733',
-                        'fog-ground-blend': 0.15,
+                        'sky-horizon-blend': 0.55,
+                        'horizon-color': '#38BDF8',
+                        'horizon-fog-blend': 0.48,
+                        'fog-color': '#0E2447',
+                        'fog-ground-blend': 0.2,
                         'atmosphere-blend': [
                             'interpolate',
                             ['linear'],
                             ['zoom'],
                             0,
-                            0.85,
+                            0.92,
                             5,
-                            0.45,
+                            0.5,
                             7,
                             0
                         ]
                     });
                 } catch {
                     /* sky fallback */
+                }
+
+                // 1b. NASA VIIRS Black Marble High-Res Earth-at-Night Urban Lights Layer
+                try {
+                    if (!map.getSource('nasa-night-lights')) {
+                        map.addSource('nasa-night-lights', {
+                            type: 'raster',
+                            tiles: [NASA_BLACK_MARBLE_TILES],
+                            tileSize: 256,
+                            maxzoom: 8,
+                            attribution: 'NASA Earth Observatory / VIIRS Black Marble'
+                        });
+                    }
+                    if (!map.getLayer('nasa-night-lights-layer')) {
+                        const firstBorderLayer = (map.getStyle()?.layers || []).find(
+                            (l) => l.id === 'boundary_country_inner' || l.id.includes('boundary')
+                        )?.id;
+                        map.addLayer(
+                            {
+                                id: 'nasa-night-lights-layer',
+                                type: 'raster',
+                                source: 'nasa-night-lights',
+                                paint: {
+                                    'raster-opacity': 0.72,
+                                    'raster-contrast': 0.24,
+                                    'raster-saturation': 0.32,
+                                    'raster-brightness-min': 0.02,
+                                    'raster-brightness-max': 0.96
+                                }
+                            },
+                            firstBorderLayer
+                        );
+                    }
+                } catch {
+                    // Graceful vector-only fallback if raster source unavailable
                 }
 
                 // 2. Customize Carto Dark Matter Vector Layers for Night-Earth from Space
@@ -244,13 +308,14 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     });
                 }
 
-                // Layer 3: Crisp GPU City Labels (visible from zoom 3.2+)
-                if (!map.getLayer('hubs-labels')) {
+                // Layer 3a: Primary Orbital City Labels (visible right from global orbital view)
+                if (!map.getLayer('hubs-orbital-labels')) {
                     map.addLayer({
-                        id: 'hubs-labels',
+                        id: 'hubs-orbital-labels',
                         type: 'symbol',
                         source: 'hubs-source',
-                        minzoom: 3.2,
+                        minzoom: 1.2,
+                        filter: ['==', ['get', 'isOrbitalLabel'], 1],
                         layout: {
                             'text-field': ['get', 'city'],
                             'text-font': [
@@ -258,8 +323,45 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 'Open Sans Bold',
                                 'Noto Sans Regular'
                             ],
-                            'text-size': 11,
-                            'text-offset': [0, 1.15],
+                            'text-size': [
+                                'interpolate',
+                                ['linear'],
+                                ['zoom'],
+                                1.5,
+                                10.5,
+                                5,
+                                12.5
+                            ],
+                            'text-offset': [0, 1.05],
+                            'text-anchor': 'top',
+                            'text-allow-overlap': false,
+                            'text-padding': 4
+                        },
+                        paint: {
+                            'text-color': '#F8FAFC',
+                            'text-halo-color': 'rgba(3, 6, 14, 0.92)',
+                            'text-halo-width': 1.6
+                        }
+                    });
+                }
+
+                // Layer 3b: Full 137-Hub City Labels (visible from regional zoom 3.2+)
+                if (!map.getLayer('hubs-labels')) {
+                    map.addLayer({
+                        id: 'hubs-labels',
+                        type: 'symbol',
+                        source: 'hubs-source',
+                        minzoom: 3.2,
+                        filter: ['!=', ['get', 'isOrbitalLabel'], 1],
+                        layout: {
+                            'text-field': ['get', 'city'],
+                            'text-font': [
+                                'Montserrat SemiBold',
+                                'Open Sans Bold',
+                                'Noto Sans Regular'
+                            ],
+                            'text-size': 10.5,
+                            'text-offset': [0, 1.1],
                             'text-anchor': 'top',
                             'text-allow-overlap': false
                         },
@@ -325,6 +427,22 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             }
         }, [geojsonData]);
 
+        // Smoothly fly camera to focusedHub when selected from Directory or Global Search
+        useEffect(() => {
+            const map = mapRef.current;
+            if (!map || !focusedHub || isHidden) return;
+            try {
+                map.flyTo({
+                    center: [focusedHub.lng, focusedHub.lat],
+                    zoom: Math.max(map.getZoom(), 2.8),
+                    duration: 900,
+                    essential: true
+                });
+            } catch {
+                // Ignore flyTo race
+            }
+        }, [focusedHub, isHidden]);
+
         // Realign canvas smoothly when returning from CountryDrilldownDrawer
         useEffect(() => {
             if (!isHidden) {
@@ -378,16 +496,26 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
+                {/* Subtle Blue-Gold Atmospheric Rim Halo Behind the 3D Sphere */}
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-[1]"
+                    style={{
+                        background:
+                            'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.11) 0%, rgba(250,204,21,0.04) 36%, transparent 66%)'
+                    }}
+                />
+
                 {/* MapLibre GL JS 3D WebGL Canvas */}
                 <div ref={containerRef} className="relative z-10 w-full h-full" />
 
                 {/* Minimalist Bottom-Left Zoom (+ / -) & Reset Global View Controls */}
-                <div className="absolute left-3.5 bottom-24 sm:bottom-24 z-30 flex items-center gap-1.5">
+                <div className="absolute left-3.5 bottom-20 md:bottom-5 z-30 flex items-center gap-1.5">
                     <div className="flex flex-col gap-1.5">
                         <button
                             type="button"
                             onClick={handleZoomIn}
-                            className="w-9 h-9 rounded-xl bg-[#08090C]/85 hover:bg-[#111827] border border-white/[0.14] hover:border-[#10B981]/70 text-slate-200 hover:text-[#10B981] flex items-center justify-center backdrop-blur-xl shadow-lg active:scale-95 transition cursor-pointer"
+                            className="w-9 h-9 rounded-xl bg-[#0B101B]/85 hover:bg-[#111827] border border-white/10 hover:border-[#10B981]/70 text-slate-200 hover:text-[#10B981] flex items-center justify-center backdrop-blur-xl shadow-lg active:scale-95 transition cursor-pointer"
                             title="Zoom avanti"
                             aria-label="Zoom avanti"
                         >
@@ -396,7 +524,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                         <button
                             type="button"
                             onClick={handleZoomOut}
-                            className="w-9 h-9 rounded-xl bg-[#08090C]/85 hover:bg-[#111827] border border-white/[0.14] hover:border-[#10B981]/70 text-slate-200 hover:text-[#10B981] flex items-center justify-center backdrop-blur-xl shadow-lg active:scale-95 transition cursor-pointer"
+                            className="w-9 h-9 rounded-xl bg-[#0B101B]/85 hover:bg-[#111827] border border-white/10 hover:border-[#10B981]/70 text-slate-200 hover:text-[#10B981] flex items-center justify-center backdrop-blur-xl shadow-lg active:scale-95 transition cursor-pointer"
                             title="Zoom indietro"
                             aria-label="Zoom indietro"
                         >
@@ -407,16 +535,16 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     <button
                         type="button"
                         onClick={handleResetGlobalView}
-                        className="self-end h-9 px-3 rounded-xl bg-[#08090C]/85 hover:bg-[#111827] border border-white/[0.14] hover:border-[#FACC15]/70 text-[10px] font-mono font-bold text-slate-200 hover:text-[#FACC15] flex items-center gap-1.5 backdrop-blur-xl shadow-lg active:scale-95 transition cursor-pointer"
+                        className="self-end h-9 px-3 rounded-xl bg-[#0B101B]/85 hover:bg-[#111827] border border-white/10 hover:border-[#FACC15]/70 text-[10px] font-mono font-bold text-slate-200 hover:text-[#FACC15] flex items-center gap-1.5 backdrop-blur-xl shadow-lg active:scale-95 transition cursor-pointer"
                         title="Reset Vista Globale"
                     >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Reset Vista Globale</span>
+                        <span className="hidden sm:inline">Reset Vista</span>
                     </button>
                 </div>
 
                 {/* Bottom-Right Orbital Telemetry Badge */}
-                <div className="pointer-events-none absolute right-3.5 bottom-24 sm:bottom-24 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#08090C]/85 border border-white/[0.12] backdrop-blur-xl text-[10px] font-mono font-bold text-slate-200 shadow-xl">
+                <div className="pointer-events-none absolute right-3.5 bottom-20 md:bottom-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B101B]/85 border border-white/10 backdrop-blur-xl text-[10px] font-mono font-bold text-slate-200 shadow-xl">
                     <Globe className="w-3 h-3 text-[#10B981]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#FDE047] shadow-[0_0_8px_#FDE047]" />
                     <span>

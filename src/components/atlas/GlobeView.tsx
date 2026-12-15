@@ -16,6 +16,7 @@ export interface GlobeViewProps {
     hubs: GlobalHub[];
     onSelectHub: (hub: GlobalHub) => void;
     isHidden: boolean;
+    focusedHub?: GlobalHub | null;
 }
 
 function isWebGLAvailable(): boolean {

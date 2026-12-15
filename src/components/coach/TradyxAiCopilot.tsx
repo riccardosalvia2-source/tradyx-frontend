@@ -920,13 +920,13 @@ export const TradyxAiCopilot: React.FC = () => {
             {/* =============================================================== */}
             {/* FIXED CHAT COMPOSER BAR                                         */}
             {/* =============================================================== */}
-            <div className="fixed bottom-16 sm:bottom-20 left-0 right-0 z-40 bg-[#08090C]/90 backdrop-blur-xl border-t border-white/[0.08] p-2.5 shadow-[0_-8px_32px_0_rgba(0,0,0,0.45)]">
+            <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-40 bg-[#070B14]/92 backdrop-blur-2xl border-t border-white/10 p-2.5 shadow-[0_-8px_32px_0_rgba(0,0,0,0.5)]">
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
                         void sendMessage();
                     }}
-                    className="w-full max-w-lg mx-auto flex items-center gap-2"
+                    className="w-full max-w-lg md:max-w-4xl lg:max-w-5xl mx-auto flex items-center gap-2 px-1"
                 >
                     <input
                         type="text"

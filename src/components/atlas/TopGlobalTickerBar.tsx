@@ -23,13 +23,13 @@ const TAPE_SYMBOLS: Array<{ symbol: string; display: string }> = [
     { symbol: 'SPX', display: 'S&P 500' },
     { symbol: 'NDX', display: 'NASDAQ' },
     { symbol: 'FTSEMIB', display: 'FTSE MIB' },
-    { symbol: 'DAX', display: 'DAX 40' },
-    { symbol: 'N225', display: 'NIKKEI 225' },
+    { symbol: 'DAX', display: 'DAX' },
     { symbol: 'EUR/USD', display: 'EUR/USD' },
     { symbol: 'XAU/USD', display: 'GOLD' },
+    { symbol: 'BTC', display: 'BTC' },
+    { symbol: 'ETH', display: 'ETH' },
     { symbol: 'WTI', display: 'WTI OIL' },
-    { symbol: 'BTC', display: 'BTC/USD' },
-    { symbol: 'ETH', display: 'ETH/USD' }
+    { symbol: 'N225', display: 'NIKKEI 225' }
 ];
 
 const TAPE_SYMBOL_SET = new Set(TAPE_SYMBOLS.map((t) => t.symbol));
@@ -93,11 +93,11 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         }, [tapeAssets]);
 
         return (
-            <div className="w-full bg-[#060911]/90 border-b border-white/[0.08] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
-                <div className="flex items-center h-9 overflow-hidden">
-                    {/* Fixed LIVE 1s Indicator */}
-                    <div className="shrink-0 h-full px-3 bg-[#08090C] border-r border-white/[0.08] flex items-center gap-1.5 z-10">
-                        <Radio className="w-3 h-3 text-[#10B981] animate-pulse" />
+            <div className="w-full bg-[#060912]/95 border-b border-white/[0.08] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
+                <div className="flex items-center h-8 sm:h-9 overflow-hidden">
+                    {/* Fixed • LIVE 1s Indicator */}
+                    <div className="shrink-0 h-full px-3 bg-[#070B14] border-r border-white/[0.08] flex items-center gap-1.5 z-10">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]" />
                         <span className="text-[10px] font-mono font-black text-[#10B981] tracking-wider">
                             LIVE 1s
                         </span>
@@ -114,15 +114,15 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                         key={`${asset.symbol}-${idx}`}
                                         type="button"
                                         onClick={() => onSelectAsset(asset)}
-                                        className="inline-flex items-center gap-2 px-3.5 h-9 border-r border-white/[0.05] hover:bg-white/[0.06] transition cursor-pointer font-mono text-[11px] shrink-0"
+                                        className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-white/[0.05] hover:bg-white/[0.05] transition cursor-pointer font-mono text-[11px] shrink-0"
                                     >
-                                        <span className="font-bold text-slate-300">{display}</span>
+                                        <span className="font-bold text-slate-400">{display}</span>
                                         <span
-                                            className={`font-black tabular-nums transition-colors ${
+                                            className={`font-black tabular-nums transition-colors duration-200 ${
                                                 asset.flash === 'up'
                                                     ? 'text-[#10B981]'
                                                     : asset.flash === 'down'
-                                                    ? 'text-[#DC2626]'
+                                                    ? 'text-[#EF4444]'
                                                     : 'text-white'
                                             }`}
                                         >
@@ -133,7 +133,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                         </span>
                                         <span
                                             className={`inline-flex items-center gap-0.5 text-[10px] font-bold tabular-nums ${
-                                                isPos ? 'text-[#10B981]' : 'text-[#DC2626]'
+                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
                                             }`}
                                         >
                                             {isPos ? (

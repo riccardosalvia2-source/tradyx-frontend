@@ -24,7 +24,11 @@ import {
     ChevronUp,
     GitBranch,
     Star,
-    ArrowUpRight
+    ArrowUpRight,
+    LayoutGrid,
+    X,
+    TrendingUp,
+    TrendingDown
 } from 'lucide-react';
 import { GlobalHub, AtlasLiveAsset, AtlasNewsItem } from '../../types/atlas';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
@@ -40,9 +44,10 @@ import { MacroFdiChartsSection } from './MacroFdiChartsSection';
 import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 import { motion } from 'framer-motion';
 
-type DrawerMainTab = 'MARKETS' | 'NEWS' | 'MACRO';
+type DrawerMainTab = 'OVERVIEW' | 'MARKETS' | 'NEWS' | 'MACRO';
 
 const STATIC_GLOBAL_ASSETS = buildGlobalBaselineAssets();
+const FDI_RING_COLORS = ['#10B981', '#38BDF8', '#FACC15', '#818CF8', '#F472B6', '#FB923C'];
 
 interface CountryDrilldownDrawerProps {
     hub: GlobalHub;
@@ -53,6 +58,7 @@ interface CountryDrilldownDrawerProps {
     watchlist?: string[];
     onToggleWatchlist?: (symbol: string, meta?: Partial<PreselectedTradeAsset>) => boolean;
     onAskTradyxAI?: (prompt: string, source: string) => void;
+    layoutMode?: 'overlay' | 'embedded';
 }
 
 export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
@@ -63,9 +69,10 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
     onTradeFromAtlas,
     watchlist = [],
     onToggleWatchlist,
-    onAskTradyxAI
+    onAskTradyxAI,
+    layoutMode = 'overlay'
 }) => {
-    const [activeTab, setActiveTab] = useState<DrawerMainTab>('MARKETS');
+    const [activeTab, setActiveTab] = useState<DrawerMainTab>('OVERVIEW');
 
     // News state (fetched once per hub)
     const [newsItems, setNewsItems] = useState<AtlasNewsItem[]>([]);
@@ -121,6 +128,37 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
     const [isLoadingMacro, setIsLoadingMacro] = useState<boolean>(false);
 
     const exchangeStatus = useMemo(() => getExchangeStatus(hub), [hub]);
+    const previewAssets = useMemo(() => buildCountryLocalAssets(hub).slice(0, 5), [hub]);
+    const watchlistSet = useMemo(
+        () => new Set(watchlist.map((s) => s.toUpperCase())),
+        [watchlist]
+    );
+    const fdiDonutSegments = useMemo(() => {
+        const sectors = (hub.fdiSectors || []).slice(0, 5);
+        const total = sectors.reduce((acc, s) => acc + s.share, 0) || 100;
+        const r = 34;
+        const c = 2 * Math.PI * r;
+        let offset = 0;
+        return sectors.map((sec, idx) => {
+            const pct = sec.share / total;
+            const dash = pct * c;
+            const seg = {
+                ...sec,
+                color: FDI_RING_COLORS[idx % FDI_RING_COLORS.length],
+                dash,
+                circumference: c,
+                offset
+            };
+            offset += dash;
+            return seg;
+        });
+    }, [hub.fdiSectors]);
+
+    const ratingLabel = macroData.macro.sovereignRating.includes(' ')
+        ? macroData.macro.sovereignRating
+        : `${macroData.macro.sovereignRating} Stable`;
+
+    const isEmbedded = layoutMode === 'embedded';
 
     useEffect(() => {
         let isMounted = true;
@@ -177,209 +215,433 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
         });
     }, [newsItems, newsSentimentFilter, newsSearch]);
 
-    return (
-        <div
-            className="fixed inset-0 z-[100] bg-[#030612]/70 backdrop-blur-sm flex justify-end text-white"
-            onClick={onClose}
-        >
-            <motion.div
-                initial={{ opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full lg:w-[min(860px,78vw)] h-full bg-[#070A12]/90 backdrop-blur-2xl lg:border-l border-white/10 shadow-[-16px_0_48px_rgba(0,0,0,0.75)] overflow-y-auto pb-28 text-white"
+    const drawerInner = (
+        <div className="w-full min-h-full flex flex-col">
+            {/* ========================================================= */}
+            {/* FIXED OBSIDIAN GLASS COUNTRY HEADER                       */}
+            {/* ========================================================= */}
+            <header
+                className={`sticky top-0 z-20 px-4 ${
+                    isEmbedded
+                        ? 'pt-3.5 pb-3'
+                        : 'sm:px-6 pt-[max(env(safe-area-inset-top,14px),14px)] pb-3.5'
+                } border-b border-white/10 bg-[#0B101B]/92 backdrop-blur-2xl space-y-2.5`}
             >
-                <div className="w-full max-w-5xl mx-auto min-h-[100dvh] flex flex-col">
-                    {/* ========================================================= */}
-                    {/* FIXED OBSIDIAN GLASS COUNTRY HEADER                       */}
-                    {/* ========================================================= */}
-                    <header className="sticky top-0 z-20 px-4 sm:px-6 pt-[max(env(safe-area-inset-top,14px),14px)] pb-3.5 border-b border-white/10 bg-[#070A12]/90 backdrop-blur-2xl space-y-3">
-                    {/* Row 1: Back to Map + Contextual Ask Tradyx AI + Exchange Status */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-bold text-slate-100 transition active:scale-95 cursor-pointer"
-                            >
-                                <ArrowLeft className="w-4 h-4 text-[#10B981]" />
-                                <span>Torna alla Mappa</span>
-                            </button>
-
-                            {onAskTradyxAI && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const prompt = `Valuta opportunità, rischi macro e correlazioni su ${hub.countryName} (${hub.city}, indice ${hub.primaryIndex.symbol}, ${hub.macro.centralBank} al ${hub.macro.policyRate}%, CPI ${hub.macro.inflationCpi}%, rendimento ${hub.iso2}10Y al ${hub.bondYields.y10}%, cambio ${hub.fxPairLabel}) in relazione al mio portafoglio, al mio drawdown attuale e al mio stile di trading.`;
-                                        onAskTradyxAI(prompt, `ATLAS (${hub.countryName})`);
-                                    }}
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#10B981]/15 hover:bg-[#10B981] text-[#10B981] hover:text-[#050A08] border border-[#10B981]/40 text-xs font-mono font-black transition active:scale-95 cursor-pointer shadow-md shadow-[#10B981]/15"
-                                >
-                                    <Sparkles className="w-3.5 h-3.5" />
-                                    <span>Chiedi a Tradyx AI</span>
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black border ${
-                                    exchangeStatus.isOpen
-                                        ? 'bg-emerald-500/15 text-[#10B981] border-emerald-500/40'
-                                        : 'bg-slate-800/80 text-slate-400 border-slate-700'
-                                }`}
-                            >
-                                <span
-                                    className={`w-1.5 h-1.5 rounded-full ${
-                                        exchangeStatus.isOpen
-                                            ? 'bg-[#10B981] animate-ping'
-                                            : 'bg-slate-500'
-                                    }`}
-                                />
-                                <span>
-                                    {exchangeStatus.label} · {exchangeStatus.localTimeStr}
-                                </span>
-                            </span>
-
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-black bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/35">
-                                RATING {macroData.macro.sovereignRating}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Row 2: Flag, PAESE / Città (Borsa) + Central Bank */}
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center text-2xl shrink-0">
+                {/* Row 1: Country Flag + Name • City + Rating + Close */}
+                <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-xl shrink-0">
                             {hub.flag}
                         </div>
                         <div className="min-w-0">
-                            <h2 className="text-sm sm:text-xl font-black text-white tracking-tight truncate">
-                                {hub.countryName.toUpperCase()} / {hub.city}{' '}
-                                <span className="text-[#10B981] font-mono text-xs sm:text-base">
-                                    ({hub.exchangeCode})
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                <h2 className="text-sm sm:text-base font-black text-white tracking-tight truncate">
+                                    {hub.countryName.toUpperCase()} • {hub.city.toUpperCase()}
+                                </h2>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/35 shrink-0">
+                                    {ratingLabel}
                                 </span>
-                            </h2>
-                            <p className="text-[11px] font-mono text-slate-400 truncate">
-                                {macroData.macro.centralBank} · Tasso{' '}
-                                <strong className="text-slate-200">
-                                    {macroData.macro.policyRate.toFixed(2)}%
-                                </strong>{' '}
-                                · {hub.exchangeName}
+                            </div>
+                            <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                                {hub.exchangeCode} · {macroData.macro.centralBank} ({macroData.macro.policyRate.toFixed(2)}%) ·{' '}
+                                <span className={exchangeStatus.isOpen ? 'text-[#10B981]' : 'text-slate-400'}>
+                                    {exchangeStatus.label}
+                                </span>
                             </p>
                         </div>
                     </div>
 
-                    {/* Row 3: 3 Highlight KPI Cards (Indice Nazionale, Valuta, Bond 2Y / 10Y) */}
-                    <div className="grid grid-cols-3 gap-2 sm:gap-3 font-mono">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        {onAskTradyxAI && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const prompt = `Valuta opportunità, rischi macro e correlazioni su ${hub.countryName} (${hub.city}, indice ${hub.primaryIndex.symbol}, ${hub.macro.centralBank} al ${hub.macro.policyRate}%, CPI ${hub.macro.inflationCpi}%, rendimento ${hub.iso2}10Y al ${hub.bondYields.y10}%, cambio ${hub.fxPairLabel}) in relazione al mio portafoglio, al mio drawdown attuale e al mio stile di trading.`;
+                                    onAskTradyxAI(prompt, `ATLAS (${hub.countryName})`);
+                                }}
+                                title="Chiedi a Tradyx AI su questo paese"
+                                className="h-8 px-2.5 rounded-xl bg-[#10B981]/15 hover:bg-[#10B981] text-[#10B981] hover:text-[#050A08] border border-[#10B981]/40 text-[10px] font-mono font-black inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                            >
+                                <Sparkles className="w-3 h-3" />
+                                <span className="hidden sm:inline">AI</span>
+                            </button>
+                        )}
                         <button
                             type="button"
-                            onClick={() => onTickerClick(hub.primaryIndex.symbol)}
-                            className="p-2.5 sm:p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] text-left transition cursor-pointer"
+                            onClick={onClose}
+                            title={isEmbedded ? 'Chiudi pannello paese' : 'Torna alla Mappa'}
+                            className="h-8 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-slate-200 inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
                         >
-                            <span className="text-[9px] uppercase text-slate-400 block truncate">
-                                {hub.primaryIndex.symbol}
-                            </span>
-                            <div className="flex items-baseline justify-between gap-1 mt-0.5">
-                                <strong className="text-xs sm:text-base font-black text-white tabular-nums truncate">
-                                    {hub.primaryIndex.basePrice.toLocaleString('it-IT', {
-                                        maximumFractionDigits: 1
-                                    })}
-                                </strong>
-                                <span
-                                    className={`text-[9px] sm:text-[11px] font-bold tabular-nums ${
-                                        hub.primaryIndex.changePct >= 0
-                                            ? 'text-[#10B981]'
-                                            : 'text-[#DC2626]'
-                                    }`}
-                                >
-                                    {hub.primaryIndex.changePct >= 0 ? '+' : ''}
-                                    {hub.primaryIndex.changePct.toFixed(2)}%
-                                </span>
-                            </div>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => onTickerClick(hub.fxPairLabel)}
-                            className="p-2.5 sm:p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] text-left transition cursor-pointer"
-                        >
-                            <span className="text-[9px] uppercase text-slate-400 block truncate">
-                                VALUTA · {hub.fxPairLabel}
-                            </span>
-                            <div className="flex items-baseline justify-between gap-1 mt-0.5">
-                                <strong className="text-xs sm:text-base font-black text-cyan-300 tabular-nums truncate">
-                                    {hub.fxBaseRate.toLocaleString('it-IT', {
-                                        maximumFractionDigits: 4
-                                    })}
-                                </strong>
-                                <span className="text-[9px] text-slate-400">
-                                    {hub.currencyCode}
-                                </span>
-                            </div>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => onTickerClick(`${hub.iso2}10Y`)}
-                            className="p-2.5 sm:p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] text-left transition cursor-pointer"
-                        >
-                            <span className="text-[9px] uppercase text-slate-400 block truncate">
-                                {hub.iso2} BOND 2Y / 10Y
-                            </span>
-                            <strong className="text-xs sm:text-base font-black text-[#FACC15] tabular-nums block mt-0.5 truncate">
-                                {hub.bondYields.y2.toFixed(2)}% / {hub.bondYields.y10.toFixed(2)}%
-                            </strong>
+                            {isEmbedded ? (
+                                <X className="w-3.5 h-3.5" />
+                            ) : (
+                                <>
+                                    <ArrowLeft className="w-3.5 h-3.5 text-[#10B981]" />
+                                    <span className="text-[11px]">Mappa</span>
+                                </>
+                            )}
                         </button>
                     </div>
+                </div>
 
-                    {/* Row 4: 3 Main Tabs */}
-                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+                {/* Row 2: 4 Clean Institutional Tabs */}
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#070A12]/80 border border-white/10 font-mono">
+                    {[
+                        { id: 'OVERVIEW' as DrawerMainTab, label: 'PANORAMICA & FDI' },
+                        { id: 'MARKETS' as DrawerMainTab, label: 'MERCATI LIVE (1s)' },
+                        { id: 'NEWS' as DrawerMainTab, label: 'NEWS & AI IMPACT' },
+                        { id: 'MACRO' as DrawerMainTab, label: 'MACRO & FONDAMENTALI' }
+                    ].map((tab) => (
                         <button
+                            key={tab.id}
                             type="button"
-                            onClick={() => setActiveTab('MARKETS')}
-                            className={`py-2 px-2 rounded-xl text-[10px] sm:text-xs font-mono font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                activeTab === 'MARKETS'
-                                    ? 'bg-[#10B981] text-[#050A08] shadow-md shadow-emerald-500/20'
-                                    : 'text-slate-400 hover:text-white'
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`py-1.5 px-1 rounded-lg text-[8.5px] sm:text-[9px] font-black tracking-tight text-center leading-tight transition cursor-pointer ${
+                                activeTab === tab.id
+                                    ? 'bg-[#10B981] text-[#050A08] shadow-sm shadow-[#10B981]/30'
+                                    : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
                             }`}
                         >
-                            <Activity className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">Mercati &amp; Broker</span>
+                            {tab.label}
                         </button>
+                    ))}
+                </div>
+            </header>
 
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('NEWS')}
-                            className={`py-2 px-2 rounded-xl text-[10px] sm:text-xs font-mono font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                activeTab === 'NEWS'
-                                    ? 'bg-[#10B981] text-[#050A08] shadow-md shadow-emerald-500/20'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <Newspaper className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">News &amp; AI Impact</span>
-                        </button>
+            {/* ========================================================= */}
+            {/* TAB CONTENT BODY                                          */}
+            {/* ========================================================= */}
+            <main className="flex-1 px-4 py-3.5 space-y-3.5 overflow-x-hidden">
+                <SmoothViewTransition viewKey={`${hub.id}-${activeTab}`}>
+                    {/* TAB 0: PANORAMICA & FDI (ALL-IN-ONE COMMAND SUMMARY) */}
+                    {activeTab === 'OVERVIEW' && (
+                        <div className="space-y-3.5">
+                            {/* Macro Key Indicators Grid */}
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                    <span className="text-[9px] uppercase text-slate-400 block">
+                                        PIL YoY
+                                    </span>
+                                    <strong
+                                        className={`text-sm font-black tabular-nums ${
+                                            macroData.macro.gdpGrowth >= 0
+                                                ? 'text-[#10B981]'
+                                                : 'text-[#EF4444]'
+                                        }`}
+                                    >
+                                        {macroData.macro.gdpGrowth >= 0 ? '+' : ''}
+                                        {macroData.macro.gdpGrowth.toFixed(1)}%
+                                    </strong>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                    <span className="text-[9px] uppercase text-slate-400 block">
+                                        Inflazione CPI
+                                    </span>
+                                    <strong className="text-sm font-black text-amber-300 tabular-nums">
+                                        {macroData.macro.inflationCpi.toFixed(1)}%
+                                    </strong>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                    <span className="text-[9px] uppercase text-slate-400 block">
+                                        Tasso Centrale
+                                    </span>
+                                    <strong className="text-sm font-black text-cyan-300 tabular-nums">
+                                        {macroData.macro.policyRate.toFixed(2)}%
+                                    </strong>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                    <span className="text-[9px] uppercase text-slate-400 block">
+                                        Bond 10Y
+                                    </span>
+                                    <strong className="text-sm font-black text-[#FACC15] tabular-nums">
+                                        {hub.bondYields.y10.toFixed(2)}%
+                                    </strong>
+                                </div>
+                            </div>
 
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('MACRO')}
-                            className={`py-2 px-2 rounded-xl text-[10px] sm:text-xs font-mono font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                                activeTab === 'MACRO'
-                                    ? 'bg-[#10B981] text-[#050A08] shadow-md shadow-emerald-500/20'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <BarChart3 className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">Macro &amp; Flussi FDI</span>
-                        </button>
-                    </div>
-                </header>
+                            {/* FDI Donut Ring + Sectoral Horizontal Bars */}
+                            <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 space-y-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5">
+                                        <LayoutGrid className="w-3.5 h-3.5 text-[#10B981]" />
+                                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-white">
+                                            FLUSSI FDI &amp; ALLOCAZIONE SETTORIALE
+                                        </span>
+                                    </div>
+                                    <span className="text-[10px] font-mono font-bold text-[#10B981] tabular-nums">
+                                        FDI/PIL {macroData.macro.fdiToGdpPct.toFixed(1)}%
+                                    </span>
+                                </div>
 
-                {/* ========================================================= */}
-                {/* TAB CONTENT BODY                                          */}
-                {/* ========================================================= */}
-                <main className="flex-1 px-4 sm:px-6 py-4 space-y-4 overflow-x-hidden">
-                    <SmoothViewTransition viewKey={activeTab}>
+                                <div className="flex items-center gap-4">
+                                    {/* Crisp SVG Donut Ring */}
+                                    <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                                        <svg className="w-full h-full -rotate-90" viewBox="0 0 88 88">
+                                            <circle
+                                                cx="44"
+                                                cy="44"
+                                                r="34"
+                                                fill="transparent"
+                                                stroke="rgba(255,255,255,0.06)"
+                                                strokeWidth="10"
+                                            />
+                                            {fdiDonutSegments.map((seg) => (
+                                                <circle
+                                                    key={seg.sector}
+                                                    cx="44"
+                                                    cy="44"
+                                                    r="34"
+                                                    fill="transparent"
+                                                    stroke={seg.color}
+                                                    strokeWidth="10"
+                                                    strokeDasharray={`${seg.dash} ${seg.circumference}`}
+                                                    strokeDashoffset={-seg.offset}
+                                                />
+                                            ))}
+                                        </svg>
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-center">
+                                            <span className="text-xs font-black text-white tabular-nums">
+                                                ${(macroData.fdiHistory5Y[macroData.fdiHistory5Y.length - 1]?.inflowBn ?? 24).toFixed(0)}B
+                                            </span>
+                                            <span className="text-[8px] text-slate-400 uppercase">
+                                                FDI NET
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Sectoral Horizontal Bars */}
+                                    <div className="flex-1 min-w-0 space-y-2 font-mono">
+                                        {fdiDonutSegments.map((seg) => (
+                                            <div key={seg.sector} className="space-y-0.5">
+                                                <div className="flex items-center justify-between text-[10px]">
+                                                    <span className="text-slate-300 truncate pr-2">
+                                                        {seg.sector}
+                                                    </span>
+                                                    <span className="font-bold text-white tabular-nums shrink-0">
+                                                        {seg.share}%
+                                                    </span>
+                                                </div>
+                                                <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                                                    <div
+                                                        className="h-full rounded-full"
+                                                        style={{
+                                                            width: `${Math.min(100, seg.share * 1.6)}%`,
+                                                            backgroundColor: seg.color
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Compact Markets Table with Green/Red Mini-Sparklines */}
+                            <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-white">
+                                            MERCATI PRINCIPALI ({hub.exchangeCode})
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('MARKETS')}
+                                        className="text-[10px] font-mono font-bold text-[#10B981] hover:underline cursor-pointer"
+                                    >
+                                        Apri Terminal 1s →
+                                    </button>
+                                </div>
+
+                                <div className="divide-y divide-white/[0.06]">
+                                    {previewAssets.map((asset) => {
+                                        const isPos = asset.changePct >= 0;
+                                        const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
+                                        const sparkMin = Math.min(...asset.sparkline);
+                                        const sparkMax = Math.max(...asset.sparkline);
+                                        const sparkSpan = sparkMax - sparkMin || 1;
+                                        const sparkPts = asset.sparkline
+                                            .map((v, idx) => {
+                                                const x = (idx / Math.max(1, asset.sparkline.length - 1)) * 52;
+                                                const y = 18 - ((v - sparkMin) / sparkSpan) * 14 - 2;
+                                                return `${x.toFixed(1)},${y.toFixed(1)}`;
+                                            })
+                                            .join(' ');
+                                        const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
+
+                                        return (
+                                            <div
+                                                key={asset.id}
+                                                onClick={() => setActiveTab('MARKETS')}
+                                                className="py-2 flex items-center justify-between gap-2 hover:bg-white/[0.03] px-1 rounded-lg transition cursor-pointer"
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="text-xs font-mono font-black text-white truncate">
+                                                        {asset.symbol}
+                                                    </div>
+                                                    <div className="text-[10px] text-slate-400 truncate">
+                                                        {asset.name}
+                                                    </div>
+                                                </div>
+
+                                                <svg width="52" height="18" className="shrink-0 overflow-visible">
+                                                    <polyline
+                                                        fill="none"
+                                                        stroke={isPos ? '#10B981' : '#EF4444'}
+                                                        strokeWidth="1.6"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        points={sparkPts}
+                                                    />
+                                                </svg>
+
+                                                <div className="text-right font-mono shrink-0 w-20">
+                                                    <div className="text-xs font-black text-white tabular-nums">
+                                                        {asset.price.toLocaleString('it-IT', {
+                                                            minimumFractionDigits: dec,
+                                                            maximumFractionDigits: dec
+                                                        })}
+                                                    </div>
+                                                    <div
+                                                        className={`text-[10px] font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
+                                                            isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                        }`}
+                                                    >
+                                                        {isPos ? (
+                                                            <TrendingUp className="w-2.5 h-2.5" />
+                                                        ) : (
+                                                            <TrendingDown className="w-2.5 h-2.5" />
+                                                        )}
+                                                        {isPos ? '+' : ''}
+                                                        {asset.changePct.toFixed(2)}%
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    {onToggleWatchlist && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                onToggleWatchlist(asset.symbol, {
+                                                                    symbol: asset.symbol,
+                                                                    name: asset.name,
+                                                                    assetClass: asset.category,
+                                                                    price: asset.price,
+                                                                    currency: asset.unit || hub.currencyCode,
+                                                                    sourceCountry: `${hub.countryName} · ${hub.city}`
+                                                                });
+                                                            }}
+                                                            className={`w-6 h-6 rounded-lg border flex items-center justify-center cursor-pointer ${
+                                                                isStarred
+                                                                    ? 'bg-[#FACC15]/15 border-[#FACC15]/50 text-[#FACC15]'
+                                                                    : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-[#FACC15]'
+                                                            }`}
+                                                        >
+                                                            <Star className={`w-3 h-3 ${isStarred ? 'fill-[#FACC15]' : ''}`} />
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            if (onTradeFromAtlas) {
+                                                                onTradeFromAtlas({
+                                                                    symbol: asset.symbol,
+                                                                    name: asset.name,
+                                                                    assetClass: asset.category,
+                                                                    price: asset.price,
+                                                                    currency: asset.unit || hub.currencyCode,
+                                                                    sourceCountry: `${hub.countryName} · ${hub.city}`
+                                                                });
+                                                            } else {
+                                                                onOpenAssetChart(asset);
+                                                            }
+                                                        }}
+                                                        className="h-6 px-2 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[9px] font-black uppercase cursor-pointer"
+                                                    >
+                                                        Trade
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* NEWS & AI IMPACT (ALICE & CORRADO) PREVIEW BOX */}
+                            <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-amber-400/25 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-amber-200 truncate">
+                                            NEWS &amp; AI IMPACT (ALICE &amp; CORRADO)
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('NEWS')}
+                                        className="text-[10px] font-mono font-bold text-[#10B981] hover:underline shrink-0 cursor-pointer"
+                                    >
+                                        Tutte ({newsItems.length}) →
+                                    </button>
+                                </div>
+
+                                {isLoadingNews ? (
+                                    <div className="py-4 text-center text-[11px] font-mono text-slate-400">
+                                        Analisi AI news {hub.countryName} in corso...
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {newsItems.slice(0, 3).map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5"
+                                            >
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <p className="text-[11px] font-bold text-white leading-snug line-clamp-2">
+                                                        {item.title}
+                                                    </p>
+                                                    <span
+                                                        className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-black shrink-0 ${
+                                                            item.aiImpact.sentiment === 'BULLISH'
+                                                                ? 'bg-[#10B981]/20 text-[#10B981]'
+                                                                : item.aiImpact.sentiment === 'BEARISH'
+                                                                ? 'bg-[#EF4444]/20 text-[#EF4444]'
+                                                                : 'bg-amber-500/20 text-amber-300'
+                                                        }`}
+                                                    >
+                                                        {item.aiImpact.sentiment}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[10px] text-slate-300 leading-relaxed line-clamp-2">
+                                                    {item.aiImpact.operationalImpact}
+                                                </p>
+                                                <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                                                    {item.aiImpact.impactedTickers.slice(0, 3).map((tk) => (
+                                                        <button
+                                                            key={tk}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                const asset = resolveTickerToPreselected(tk);
+                                                                if (onTradeFromAtlas) onTradeFromAtlas(asset);
+                                                                else onTickerClick(tk);
+                                                            }}
+                                                            className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-[#10B981]/20 border border-white/10 text-[9px] font-mono font-bold text-cyan-300 hover:text-[#10B981] cursor-pointer transition"
+                                                        >
+                                                            {tk} ↗
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     {/* TAB 1: ISOLATED 1s LIVE MARKETS & BROKER LEAF */}
                     {activeTab === 'MARKETS' && (
                         <LiveMarketsTable
@@ -692,9 +954,38 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             onTickerClick={onTickerClick}
                         />
                     )}
-                    </SmoothViewTransition>
-                </main>
-                </div>
+                </SmoothViewTransition>
+            </main>
+        </div>
+    );
+
+    if (isEmbedded) {
+        return (
+            <motion.aside
+                key={hub.id}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full h-full bg-[#0B101B]/85 backdrop-blur-2xl border-l border-white/10 shadow-[-12px_0_40px_rgba(0,0,0,0.6)] overflow-y-auto text-white"
+            >
+                {drawerInner}
+            </motion.aside>
+        );
+    }
+
+    return (
+        <div
+            className="fixed inset-0 z-[100] bg-[#030612]/70 backdrop-blur-sm flex justify-end text-white"
+            onClick={onClose}
+        >
+            <motion.div
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full h-full bg-[#070A12]/95 backdrop-blur-2xl overflow-y-auto pb-28 text-white"
+            >
+                {drawerInner}
             </motion.div>
         </div>
     );

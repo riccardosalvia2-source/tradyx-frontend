@@ -38,7 +38,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
 
     return (
         <nav
-            className="fixed bottom-0 left-0 right-0 z-50 bg-[#08090C]/85 backdrop-blur-xl border-t border-white/[0.08] shadow-[0_-8px_32px_0_rgba(0,0,0,0.45)] pb-[env(safe-area-inset-bottom,16px)] h-16 sm:h-20 flex justify-around items-center px-1"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#070B14]/92 backdrop-blur-xl border-t border-white/10 shadow-[0_-8px_32px_0_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom,16px)] h-16 flex justify-around items-center px-1"
             role="navigation"
             aria-label="Mobile Bottom Navigation"
         >
