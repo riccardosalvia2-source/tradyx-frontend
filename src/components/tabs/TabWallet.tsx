@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { PropFirmShieldWidget } from '../PropFirmShieldWidget';
 import { isSupabaseConfigured } from '../../services/authService';
+import { GlowCard } from '../ui/GlowCard';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
 
 interface TabWalletProps {
     authUser: UserAccount | null;
@@ -94,136 +96,159 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
             )}
 
             {/* 1. BOX "DEPOSITO FONDO MENSILE" */}
-            <section className="w-full rounded-2xl glass-panel p-4 sm:p-5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                    <span className="text-xs font-mono font-bold text-white uppercase flex items-center gap-2">
-                        <Coins className="w-4 h-4 text-[#10B981]" />
-                        DEPOSITO FONDO MENSILE ({baseCurrency.symbol})
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                        ALLOCATION ALLOTMENT
-                    </span>
-                </div>
-
-                <form onSubmit={handleSetBudget} className="space-y-3 font-mono">
-                    <div className="space-y-1">
-                        <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                            Importo Budget Mensile ({baseCurrency.code} {baseCurrency.symbol})
-                        </label>
-                        <input
-                            type="number"
-                            step="100"
-                            value={monthlyBudgetInput}
-                            onChange={(e) => setMonthlyBudgetInput(e.target.value)}
-                            placeholder="10000"
-                            className="w-full h-12 px-3.5 rounded-xl glass-subcard text-white text-sm font-bold font-mono focus:border-[#10B981] focus:outline-none transition-colors"
-                            required
-                        />
+            <GlowCard className="p-4 sm:p-5">
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                        <span className="text-xs font-mono font-bold text-white uppercase flex items-center gap-2">
+                            <Coins className="w-4 h-4 text-[#10B981]" />
+                            DEPOSITO FONDO MENSILE ({baseCurrency.symbol})
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400">
+                            ALLOCATION ALLOTMENT
+                        </span>
                     </div>
 
-                    <button
-                        type="submit"
-                        className="w-full min-h-[46px] h-12 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-sans font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] shadow-lg shadow-[#10B981]/20 flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                        <Sliders className="w-4 h-4 text-white" />
-                        <span>IMPOSTA BUDGET ({baseCurrency.code})</span>
-                    </button>
-                </form>
-            </section>
+                    <form onSubmit={handleSetBudget} className="space-y-3 font-mono">
+                        <div className="space-y-1">
+                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
+                                Importo Budget Mensile ({baseCurrency.code} {baseCurrency.symbol})
+                            </label>
+                            <input
+                                type="number"
+                                step="100"
+                                value={monthlyBudgetInput}
+                                onChange={(e) => setMonthlyBudgetInput(e.target.value)}
+                                placeholder="10000"
+                                className="w-full h-12 px-3.5 rounded-xl glass-subcard text-white text-sm font-bold font-mono focus:border-[#10B981] focus:outline-none transition-colors"
+                                required
+                            />
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="w-full min-h-[46px] h-12 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-sans font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] shadow-lg shadow-[#10B981]/20 flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <Sliders className="w-4 h-4 text-white" />
+                            <span>IMPOSTA BUDGET ({baseCurrency.code})</span>
+                        </button>
+                    </form>
+                </div>
+            </GlowCard>
 
             {/* 2. CARD "SALDO RIMANENTE" */}
-            <section className="w-full rounded-2xl glass-panel p-4 sm:p-5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] relative overflow-hidden space-y-3">
-                <div className="space-y-0.5">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
-                        SALDO RIMANENTE
-                    </span>
-                    <div className="text-3xl sm:text-4xl font-sans font-black tracking-tight text-[#10B981] break-words tabular-nums">
-                        {formatMoney(remainingBalance, true)}
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.08] font-mono">
-                    <div className="p-2.5 rounded-xl glass-subcard">
-                        <span className="text-[10px] text-slate-400 uppercase block">PnL Realizzato:</span>
-                        <span
-                            className={`text-sm font-black tabular-nums ${
-                                realizedPnl >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'
-                            }`}
-                        >
-                            {formatMoney(realizedPnl, true)}
+            <GlowCard variant="emerald" className="p-4 sm:p-5">
+                <div className="space-y-3">
+                    <div className="space-y-0.5">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                            SALDO RIMANENTE
                         </span>
+                        <div className="text-3xl sm:text-4xl font-sans font-black tracking-tight break-words tabular-nums">
+                            <AnimatedNumber
+                                value={remainingBalance}
+                                format="currency"
+                                currencySymbol={baseCurrency.symbol}
+                                showSign
+                                colorBySign
+                            />
+                        </div>
                     </div>
 
-                    <div className="p-2.5 rounded-xl glass-subcard">
-                        <span className="text-[10px] text-slate-400 uppercase block">Monthly Limit:</span>
-                        <span className="text-sm font-black text-[#10B981] tabular-nums">
-                            {formatMoney(monthlyBudget, true)}
-                        </span>
-                    </div>
-                </div>
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/[0.08] font-mono">
+                        <div className="p-2.5 rounded-xl glass-subcard">
+                            <span className="text-[10px] text-slate-400 uppercase block">PnL Realizzato:</span>
+                            <span className="text-sm font-black">
+                                <AnimatedNumber
+                                    value={realizedPnl}
+                                    format="currency"
+                                    currencySymbol={baseCurrency.symbol}
+                                    showSign
+                                    colorBySign
+                                />
+                            </span>
+                        </div>
 
-                {/* 3. BARRA "PROTOCOL SATURATION" */}
-                <div className="space-y-1.5 pt-1 font-mono">
-                    <div className="flex justify-between text-[10px] text-slate-400">
-                        <span>PROTOCOL SATURATION</span>
-                        <span className="font-bold text-[#10B981] tabular-nums">{saturationRate}%</span>
+                        <div className="p-2.5 rounded-xl glass-subcard">
+                            <span className="text-[10px] text-slate-400 uppercase block">Monthly Limit:</span>
+                            <span className="text-sm font-black text-[#10B981]">
+                                <AnimatedNumber
+                                    value={monthlyBudget}
+                                    format="currency"
+                                    currencySymbol={baseCurrency.symbol}
+                                />
+                            </span>
+                        </div>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-[#08090C] overflow-hidden border border-white/5">
-                        <div 
-                            className="h-full bg-gradient-to-r from-[#10B981] to-[#2563EB] rounded-full transition-all duration-500"
-                            style={{ width: `${Math.max(2, Number(saturationRate))}%` }}
-                        />
+
+                    {/* 3. BARRA "PROTOCOL SATURATION" */}
+                    <div className="space-y-1.5 pt-1 font-mono">
+                        <div className="flex justify-between text-[10px] text-slate-400">
+                            <span>PROTOCOL SATURATION</span>
+                            <span className="font-bold text-[#10B981]">
+                                <AnimatedNumber value={Number(saturationRate) || 0} format="percent" decimals={1} />
+                            </span>
+                        </div>
+                        <div className="w-full h-2.5 rounded-full bg-[#08090C] overflow-hidden border border-white/5">
+                            <div 
+                                className="h-full bg-gradient-to-r from-[#10B981] to-[#2563EB] rounded-full transition-all duration-500"
+                                style={{ width: `${Math.max(2, Number(saturationRate))}%` }}
+                            />
+                        </div>
                     </div>
                 </div>
-            </section>
+            </GlowCard>
 
             {/* PROP FIRM SHIELD PRESET WIDGET (4% ALERT / 5% DRAWDOWN GUARD) */}
             <PropFirmShieldWidget />
 
             {/* 4. BOX "ACTIVE MONTH ALLOCATIONS" */}
-            <section className="w-full rounded-2xl glass-panel p-4 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                    <span className="text-xs font-mono font-bold text-white uppercase flex items-center gap-2">
-                        <Database className="w-4 h-4 text-[#2563EB]" />
-                        ACTIVE MONTH ALLOCATIONS
-                    </span>
-                    <span className="text-[10px] font-mono text-[#10B981]">
-                        LIVE MONITOR
-                    </span>
-                </div>
-
-                <div className="p-4 rounded-xl glass-subcard text-center font-mono space-y-1">
-                    <span className="text-xs font-bold text-slate-300 block">
-                        Zero protocol allocations
-                    </span>
-                    <span className="text-[10px] text-slate-500 block">
-                        No capital overdraft or margin saturation detected for this cycle.
-                    </span>
-                </div>
-            </section>
-
-            {/* 5. BADGE INFORMATIVO "ENCRYPTED LIQUIDITY" */}
-            <section className="w-full rounded-2xl glass-panel p-4 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#2563EB]/20 border border-[#2563EB]/40 flex items-center justify-center shrink-0">
-                    <Lock className="w-5 h-5 text-[#2563EB]" />
-                </div>
-                <div className="font-mono space-y-0.5">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-extrabold text-white uppercase tracking-wider">
-                            ENCRYPTED LIQUIDITY
+            <GlowCard className="p-4">
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                        <span className="text-xs font-mono font-bold text-white uppercase flex items-center gap-2">
+                            <Database className="w-4 h-4 text-[#2563EB]" />
+                            ACTIVE MONTH ALLOCATIONS
                         </span>
-                        <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40">
-                            AES-256
+                        <span className="text-[10px] font-mono text-[#10B981]">
+                            LIVE MONITOR
                         </span>
                     </div>
-                    <p className="text-[10px] text-slate-400 leading-tight">
-                        Institutional multi-signature vault with cold storage capital governance.
-                    </p>
+
+                    <div className="p-4 rounded-xl glass-subcard text-center font-mono space-y-1">
+                        <span className="text-xs font-bold text-slate-300 block">
+                            Zero protocol allocations
+                        </span>
+                        <span className="text-[10px] text-slate-500 block">
+                            No capital overdraft or margin saturation detected for this cycle.
+                        </span>
+                    </div>
                 </div>
-            </section>
+            </GlowCard>
+
+            {/* 5. BADGE INFORMATIVO "ENCRYPTED LIQUIDITY" */}
+            <GlowCard variant="blue" className="p-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#2563EB]/20 border border-[#2563EB]/40 flex items-center justify-center shrink-0">
+                        <Lock className="w-5 h-5 text-[#2563EB]" />
+                    </div>
+                    <div className="font-mono space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-extrabold text-white uppercase tracking-wider">
+                                ENCRYPTED LIQUIDITY
+                            </span>
+                            <span className="px-1.5 py-0.2 rounded text-[8px] font-black bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40">
+                                AES-256
+                            </span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 leading-tight">
+                            Institutional multi-signature vault with cold storage capital governance.
+                        </p>
+                    </div>
+                </div>
+            </GlowCard>
 
             {/* 6. CARD ACCOUNT & SICUREZZA (DARK FINTECH GLASSMORPHISM + LOGOUT) */}
-            <section className="w-full rounded-2xl bg-[#08090C]/95 backdrop-blur-xl border border-white/10 p-4 sm:p-5 shadow-[0_8px_32px_0_rgba(0,0,0,0.45)] space-y-4">
+            <GlowCard className="p-4 sm:p-5">
+                <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
                     <span className="text-xs font-mono font-bold text-white uppercase flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-[#10B981]" />
@@ -270,7 +295,8 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                     <LogOut className="w-4 h-4" />
                     <span>Esci dall&apos;account (Logout)</span>
                 </button>
-            </section>
+                </div>
+            </GlowCard>
 
         </div>
     );

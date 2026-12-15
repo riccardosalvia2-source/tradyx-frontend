@@ -16,6 +16,7 @@ import { TabWallet } from '../tabs/TabWallet';
 import { TabAICoach } from '../tabs/TabAICoach';
 import { AtlasTerminalView } from '../atlas/AtlasTerminalView';
 import { LogoutConfirmModal, LogoutMode } from '../LogoutConfirmModal';
+import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 import {
     useNeuralTelemetryStore,
     recordNeuralEvent
@@ -150,44 +151,49 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                     </div>
                 )}
 
-                {/* Active Tab Content Screen */}
-                <main className="w-full flex-1 flex flex-col min-h-0">
-                    {activeTab === 'home' && (
-                        <TabHome
-                            authUser={authUser}
-                            setActiveTab={setActiveTab}
-                            onOpenMarketPulse={handleOpenAtlas}
-                            watchlist={watchlist}
-                            onToggleWatchlist={onToggleWatchlist}
-                            onTradeFromAtlas={handleTradeFromAtlas}
-                        />
-                    )}
-                    {activeTab === 'trade' && (
-                        <TabTrade
-                            preselectedTradeAsset={preselectedTradeAsset}
-                            onClearPreselectedAsset={() => onSelectTradeAsset(null)}
-                        />
-                    )}
-                    {activeTab === 'history' && (
-                        <TabHistory onAskTradyxAI={handleAskTradyxAI} />
-                    )}
-                    {activeTab === 'stats' && <TabStats />}
-                    {activeTab === 'wallet' && (
-                        <TabWallet
-                            authUser={authUser}
-                            onLogout={() => setIsLogoutModalOpen(true)}
-                        />
-                    )}
-                    {activeTab === 'coach' && <TabAICoach />}
-                    {activeTab === 'atlas' && (
-                        <AtlasTerminalView
-                            onNavigateToTrade={handleNavigateToTrade}
-                            onTradeFromAtlas={handleTradeFromAtlas}
-                            watchlist={watchlist}
-                            onToggleWatchlist={onToggleWatchlist}
-                            onAskTradyxAI={handleAskTradyxAI}
-                        />
-                    )}
+                {/* Active Tab Content Screen with Fluid SmoothViewTransition */}
+                <main className="w-full flex-1 flex flex-col min-h-0 overflow-x-hidden">
+                    <SmoothViewTransition
+                        viewKey={activeTab}
+                        className="flex-1 flex flex-col min-h-0"
+                    >
+                        {activeTab === 'home' && (
+                            <TabHome
+                                authUser={authUser}
+                                setActiveTab={setActiveTab}
+                                onOpenMarketPulse={handleOpenAtlas}
+                                watchlist={watchlist}
+                                onToggleWatchlist={onToggleWatchlist}
+                                onTradeFromAtlas={handleTradeFromAtlas}
+                            />
+                        )}
+                        {activeTab === 'trade' && (
+                            <TabTrade
+                                preselectedTradeAsset={preselectedTradeAsset}
+                                onClearPreselectedAsset={() => onSelectTradeAsset(null)}
+                            />
+                        )}
+                        {activeTab === 'history' && (
+                            <TabHistory onAskTradyxAI={handleAskTradyxAI} />
+                        )}
+                        {activeTab === 'stats' && <TabStats />}
+                        {activeTab === 'wallet' && (
+                            <TabWallet
+                                authUser={authUser}
+                                onLogout={() => setIsLogoutModalOpen(true)}
+                            />
+                        )}
+                        {activeTab === 'coach' && <TabAICoach />}
+                        {activeTab === 'atlas' && (
+                            <AtlasTerminalView
+                                onNavigateToTrade={handleNavigateToTrade}
+                                onTradeFromAtlas={handleTradeFromAtlas}
+                                watchlist={watchlist}
+                                onToggleWatchlist={onToggleWatchlist}
+                                onAskTradyxAI={handleAskTradyxAI}
+                            />
+                        )}
+                    </SmoothViewTransition>
                 </main>
 
                 {/* Fixed Mobile Bottom Navigation Bar (7 Tabs, untouched) */}

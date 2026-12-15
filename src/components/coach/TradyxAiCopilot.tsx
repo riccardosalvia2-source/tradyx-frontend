@@ -23,8 +23,11 @@ import {
     RotateCcw,
     Cpu,
     CheckCircle2,
-    Terminal
+    Terminal,
+    Crown
 } from 'lucide-react';
+import { GlowCard } from '../ui/GlowCard';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { useTradeStore } from '../../store/useTradeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import {
@@ -519,106 +522,151 @@ export const TradyxAiCopilot: React.FC = () => {
     }, [messages]);
 
     return (
-        <div className="w-full flex flex-col min-h-[calc(100dvh-5rem)] px-3 sm:px-4 pt-2 pb-36 text-white select-none overflow-x-hidden relative">
+        <div className="w-full flex flex-col min-h-[calc(100dvh-5rem)] px-3 sm:px-4 pt-2 pb-44 text-white select-none overflow-x-hidden relative space-y-3">
             {/* =============================================================== */}
             {/* LIVE NEURAL TELEMETRY HEADER                                    */}
             {/* =============================================================== */}
-            <header className="glass-header sticky top-0 z-30 p-3 rounded-2xl shadow-xl space-y-2.5 border border-white/[0.08]">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#10B981]/25 to-[#2563EB]/25 border border-[#10B981]/40 flex items-center justify-center shadow-[0_0_18px_rgba(16,185,129,0.2)] shrink-0">
-                            <BrainCircuit className="w-5 h-5 text-[#10B981]" />
-                        </div>
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-mono font-black tracking-wider uppercase text-cyan-300">
-                                    TRADYX NEURAL CORE
-                                </span>
-                                {liveContext.activeAtlasHub && (
-                                    <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-[9px] font-mono text-cyan-200 inline-flex items-center gap-1">
-                                        <Globe className="w-2.5 h-2.5" />
-                                        {liveContext.activeAtlasHub.iso2}
-                                    </span>
-                                )}
+            <GlowCard variant="emerald" className="sticky top-0 z-30 p-3">
+                <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#10B981]/25 to-[#2563EB]/25 border border-[#10B981]/40 flex items-center justify-center shadow-[0_0_18px_rgba(16,185,129,0.2)] shrink-0">
+                                <BrainCircuit className="w-5 h-5 text-[#10B981]" />
                             </div>
-                            <h1 className="text-xs sm:text-sm font-extrabold text-white truncate">
-                                Copilot Finanziario & Psicologico Omnisciente
-                            </h1>
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-mono font-black tracking-wider uppercase text-cyan-300">
+                                        TRADYX NEURAL CORE
+                                    </span>
+                                    {liveContext.activeAtlasHub && (
+                                        <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-[9px] font-mono text-cyan-200 inline-flex items-center gap-1">
+                                            <Globe className="w-2.5 h-2.5" />
+                                            {liveContext.activeAtlasHub.iso2}
+                                        </span>
+                                    )}
+                                </div>
+                                <h1 className="text-xs sm:text-sm font-extrabold text-white truncate">
+                                    Copilot Finanziario &amp; Psicologico Omnisciente
+                                </h1>
+                            </div>
                         </div>
-                    </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        {messages.length > 0 && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {messages.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setMessages([])}
+                                    title="Nuova conversazione"
+                                    className="p-1.5 rounded-xl glass-subcard text-slate-400 hover:text-white transition cursor-pointer"
+                                >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={() => setMessages([])}
-                                title="Nuova conversazione"
-                                className="p-1.5 rounded-xl glass-subcard text-slate-400 hover:text-white transition cursor-pointer"
-                            >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => void checkServerHealth()}
-                            className={`px-2.5 py-1 rounded-full text-[9px] font-mono font-black border flex items-center gap-1.5 cursor-pointer transition ${
-                                health.status === 'OK'
-                                    ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40'
-                                    : health.status === 'CHECKING'
-                                    ? 'bg-white/[0.06] text-slate-300 border-white/[0.12]'
-                                    : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
-                            }`}
-                        >
-                            <span
-                                className={`w-1.5 h-1.5 rounded-full ${
+                                onClick={() => void checkServerHealth()}
+                                className={`px-2.5 py-1 rounded-full text-[9px] font-mono font-black border flex items-center gap-1.5 cursor-pointer transition ${
                                     health.status === 'OK'
-                                        ? 'bg-[#10B981] animate-pulse'
+                                        ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40'
                                         : health.status === 'CHECKING'
-                                        ? 'bg-slate-400 animate-ping'
-                                        : 'bg-rose-400'
+                                        ? 'bg-white/[0.06] text-slate-300 border-white/[0.12]'
+                                        : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
                                 }`}
-                            />
-                            <span>
-                                {health.status === 'OK'
-                                    ? 'GEMINI NEURAL CORE ATTIVO'
-                                    : health.status === 'CHECKING'
-                                    ? 'CONNESSIONE...'
-                                    : health.status === 'MISSING_KEY'
-                                    ? 'GEMINI KEY MANCANTE'
-                                    : 'DIAGNOSTICA API'}
-                            </span>
-                        </button>
+                            >
+                                <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                        health.status === 'OK'
+                                            ? 'bg-[#10B981] animate-pulse'
+                                            : health.status === 'CHECKING'
+                                            ? 'bg-slate-400 animate-ping'
+                                            : 'bg-rose-400'
+                                    }`}
+                                />
+                                <span>
+                                    {health.status === 'OK'
+                                        ? 'GEMINI NEURAL CORE ATTIVO'
+                                        : health.status === 'CHECKING'
+                                        ? 'CONNESSIONE...'
+                                        : health.status === 'MISSING_KEY'
+                                        ? 'GEMINI KEY MANCANTE'
+                                        : 'DIAGNOSTICA API'}
+                                </span>
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                {/* 3 LIVE SYSTEM TELEMETRY PILLS */}
-                <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
-                    <div className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-between">
-                        <span className="text-slate-400 truncate">Trade Analizzati</span>
-                        <strong className="text-white font-black ml-1">
-                            {liveContext.performanceMetrics.totalTradesAnalyzed}
-                        </strong>
-                    </div>
-                    <div className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-between">
-                        <span className="text-slate-400 truncate">Win Rate</span>
-                        <strong className="text-[#10B981] font-black ml-1">
-                            {liveContext.performanceMetrics.winRatePct}%
-                        </strong>
-                    </div>
-                    <div
-                        className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between ${emotionalPillStyle}`}
-                    >
-                        <span className="opacity-80 truncate">Stato</span>
-                        <strong className="font-black ml-1">
-                            {liveContext.biasTelemetry.emotionalStatusLabel}
-                        </strong>
+                    {/* 3 LIVE SYSTEM TELEMETRY PILLS */}
+                    <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+                        <div className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-between min-w-0">
+                            <span className="text-slate-400 truncate">Trade</span>
+                            <strong className="text-white font-black ml-1">
+                                <AnimatedNumber
+                                    value={liveContext.performanceMetrics.totalTradesAnalyzed}
+                                    format="integer"
+                                />
+                            </strong>
+                        </div>
+                        <div className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-between min-w-0">
+                            <span className="text-slate-400 truncate">Win Rate</span>
+                            <strong className="text-[#10B981] font-black ml-1">
+                                <AnimatedNumber
+                                    value={liveContext.performanceMetrics.winRatePct}
+                                    format="percent"
+                                    decimals={1}
+                                />
+                            </strong>
+                        </div>
+                        <div
+                            className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between min-w-0 ${emotionalPillStyle}`}
+                        >
+                            <span className="opacity-80 truncate">Stato</span>
+                            <strong className="font-black ml-1 truncate">
+                                {liveContext.biasTelemetry.emotionalStatusLabel}
+                            </strong>
+                        </div>
                     </div>
                 </div>
-            </header>
+            </GlowCard>
+
+            {/* =============================================================== */}
+            {/* ANTEPRIMA TRADYX PLUS — AMBER / GOLD LUMINOUS CARD              */}
+            {/* =============================================================== */}
+            <GlowCard
+                variant="amber"
+                className="p-3.5 bg-gradient-to-br from-[#070A12]/95 via-[#141008]/90 to-[#070A12]/95"
+            >
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(245,158,11,0.22)]">
+                            <Crown className="w-4 h-4 text-amber-300" />
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-xs font-mono font-black text-amber-200 tracking-wide uppercase">
+                                    TRADYX PLUS
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-[8px] font-mono font-black text-amber-300 uppercase tracking-wider">
+                                    ANTEPRIMA
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-slate-300 leading-relaxed">
+                                Analisi comportamentale avanzata su ogni pattern emotivo e{' '}
+                                <strong className="text-amber-200 font-semibold">
+                                    report settimanali dedicati con Alice &amp; Corrado
+                                </strong>
+                                .
+                            </p>
+                        </div>
+                    </div>
+                    <span className="px-2 py-1 rounded-lg bg-amber-400/15 border border-amber-300/35 text-[9px] font-mono font-black text-amber-300 uppercase shrink-0">
+                        PRO LAB
+                    </span>
+                </div>
+            </GlowCard>
 
             {/* DIAGNOSTIC BANNER WHEN GEMINI_API_KEY IS MISSING OR UNREACHABLE */}
             {(health.status === 'MISSING_KEY' || health.status === 'ERROR') && (
-                <div className="mt-3 p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-xs space-y-1.5 animate-in fade-in">
+                <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-xs space-y-1.5 animate-in fade-in">
                     <div className="flex items-center gap-2 text-amber-300 font-mono font-black text-[11px]">
                         <Terminal className="w-4 h-4 shrink-0" />
                         <span>
@@ -634,9 +682,10 @@ export const TradyxAiCopilot: React.FC = () => {
             )}
 
             {/* =============================================================== */}
-            {/* CONVERSATIONAL CHAT STREAM                                      */}
+            {/* CONVERSATIONAL CHAT STREAM (OBSIDIAN GLASS CONTAINER)           */}
             {/* =============================================================== */}
-            <div className="flex-1 w-full space-y-4 py-4">
+            <GlowCard as="div" className="flex-1 p-3 sm:p-4">
+                <div className="w-full space-y-4">
                 {messages.length === 0 && (
                     <div className="py-5 flex flex-col items-center text-center space-y-5 animate-in fade-in">
                         <div className="relative">
@@ -865,7 +914,8 @@ export const TradyxAiCopilot: React.FC = () => {
                 )}
 
                 <div ref={messagesEndRef} />
-            </div>
+                </div>
+            </GlowCard>
 
             {/* =============================================================== */}
             {/* FIXED CHAT COMPOSER BAR                                         */}

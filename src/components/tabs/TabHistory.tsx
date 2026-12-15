@@ -33,6 +33,9 @@ import {
     Radio
 } from 'lucide-react';
 import { StoryCardModal } from '../StoryCardModal';
+import { GlowCard } from '../ui/GlowCard';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 
 interface SwipeableTradeCardProps {
     trade: Trade;
@@ -119,10 +122,10 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                         onSelect(trade);
                     }
                 }}
-                className={`w-full rounded-2xl p-3.5 sm:p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col space-y-2.5 relative z-10 bg-[#111318]/95 backdrop-blur-md border shadow-lg ${
+                className={`w-full rounded-2xl p-3.5 sm:p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col space-y-2.5 relative z-10 bg-[#070A12]/90 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.6)] ${
                     isOpen
                         ? 'border-[#10B981]/35 hover:border-[#10B981]/60'
-                        : 'border-white/[0.08] hover:border-white/20'
+                        : 'border-white/10 hover:border-white/20'
                 }`}
             >
                 {/* Top Row: Asset Pair, Direction, OPEN/ATLAS Badges, Live/Realized PnL */}
@@ -337,8 +340,18 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
         emptyTrash,
         permanentDeleteTrade
     } = useTradeStore();
-    const { formatMoney } = useSettingsStore();
+    const { baseCurrency, formatMoney } = useSettingsStore();
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
+    const totalHistoryPnl = useMemo(
+        () => safeTrades.reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0),
+        [safeTrades]
+    );
+    const historyWinRate = useMemo(() => {
+        const closed = safeTrades.filter((t) => t.status !== 'OPEN');
+        if (closed.length === 0) return 0;
+        const wins = closed.filter((t) => (Number(t?.pnl) || 0) > 0).length;
+        return Number(((wins / closed.length) * 100).toFixed(1));
+    }, [safeTrades]);
 
     const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active');
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -590,32 +603,75 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                 </div>
             </header>
 
+            {/* Obsidian Glass Journal Overview Strip */}
+            {activeTab === 'active' && (
+                <GlowCard variant={totalHistoryPnl >= 0 ? 'emerald' : 'crimson'} className="p-3.5">
+                    <div className="grid grid-cols-3 gap-2 font-mono items-center">
+                        <div className="min-w-0">
+                            <span className="text-[9px] uppercase text-slate-400 font-bold block">
+                                PnL Storico
+                            </span>
+                            <div className="text-sm sm:text-base font-black truncate">
+                                <AnimatedNumber
+                                    value={totalHistoryPnl}
+                                    format="currency"
+                                    currencySymbol={baseCurrency.symbol}
+                                    showSign
+                                    colorBySign
+                                />
+                            </div>
+                        </div>
+                        <div className="text-center min-w-0">
+                            <span className="text-[9px] uppercase text-slate-400 font-bold block">
+                                Win Rate
+                            </span>
+                            <div className="text-sm sm:text-base font-black text-[#10B981]">
+                                <AnimatedNumber value={historyWinRate} format="percent" decimals={1} />
+                            </div>
+                        </div>
+                        <div className="text-right min-w-0">
+                            <span className="text-[9px] uppercase text-slate-400 font-bold block">
+                                Operazioni
+                            </span>
+                            <div className="text-sm sm:text-base font-black text-white">
+                                <AnimatedNumber value={safeTrades.length} format="integer" />
+                            </div>
+                        </div>
+                    </div>
+                </GlowCard>
+            )}
+
             {/* Open Positions Live Summary Strip */}
             {activeTab === 'active' && hasOpenTrades && (
-                <div className="w-full p-3 rounded-2xl bg-[#10B981]/[0.08] border border-[#10B981]/30 flex items-center justify-between gap-2 font-mono">
-                    <div className="flex items-center gap-2 min-w-0">
-                        <Radio className="w-4 h-4 text-[#10B981] animate-pulse shrink-0" />
-                        <div className="min-w-0">
-                            <span className="text-[10px] uppercase font-black text-[#10B981] block">
-                                {openTrades.length}{' '}
-                                {openTrades.length === 1 ? 'POSIZIONE APERTA LIVE' : 'POSIZIONI APERTE LIVE'}
-                            </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
-                                Floating PnL aggiornato ogni secondo
+                <GlowCard variant="emerald" className="p-3">
+                    <div className="flex items-center justify-between gap-2 font-mono">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <Radio className="w-4 h-4 text-[#10B981] animate-pulse shrink-0" />
+                            <div className="min-w-0">
+                                <span className="text-[10px] uppercase font-black text-[#10B981] block">
+                                    <AnimatedNumber value={openTrades.length} format="integer" />{' '}
+                                    {openTrades.length === 1 ? 'POSIZIONE APERTA LIVE' : 'POSIZIONI APERTE LIVE'}
+                                </span>
+                                <span className="text-[10px] text-slate-400 block truncate">
+                                    Floating PnL aggiornato ogni secondo
+                                </span>
+                            </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                            <span className="text-[9px] uppercase text-slate-400 block">Floating P&amp;L</span>
+                            <span className="text-sm font-black">
+                                <AnimatedNumber
+                                    value={totalFloatingPnl}
+                                    format="currency"
+                                    currencySymbol={baseCurrency.symbol}
+                                    showSign
+                                    colorBySign
+                                    duration={0.25}
+                                />
                             </span>
                         </div>
                     </div>
-                    <div className="text-right shrink-0">
-                        <span className="text-[9px] uppercase text-slate-400 block">Floating P&amp;L</span>
-                        <span
-                            className={`text-sm font-black tabular-nums ${
-                                totalFloatingPnl >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'
-                            }`}
-                        >
-                            {formatMoney(totalFloatingPnl, true)}
-                        </span>
-                    </div>
-                </div>
+                </GlowCard>
             )}
 
             {/* Feedback notification toast */}
@@ -653,34 +709,39 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
             {/* SEZIONE 1: STORICO ATTIVO */}
             {activeTab === 'active' && (
-                <div className="space-y-2.5">
-                    <AnimatePresence mode="popLayout">
-                        {filteredTrades.map((trade) => (
-                            <SwipeableTradeCard
-                                key={trade.id}
-                                trade={trade}
-                                livePrice={livePricesByTradeId[trade.id]}
-                                onSelect={setSelectedTrade}
-                                onDelete={deleteTrade}
-                                onRequestClose={handleOpenCloseModal}
-                                onAskAI={onAskTradyxAI ? handleAskAIForTrade : undefined}
-                                formatMoney={formatMoney}
-                                formatTimestamp={formatTimestamp}
-                            />
-                        ))}
-                    </AnimatePresence>
+                <SmoothViewTransition viewKey="history-active">
+                    <div className="space-y-2.5">
+                        <AnimatePresence mode="popLayout">
+                            {filteredTrades.map((trade) => (
+                                <SwipeableTradeCard
+                                    key={trade.id}
+                                    trade={trade}
+                                    livePrice={livePricesByTradeId[trade.id]}
+                                    onSelect={setSelectedTrade}
+                                    onDelete={deleteTrade}
+                                    onRequestClose={handleOpenCloseModal}
+                                    onAskAI={onAskTradyxAI ? handleAskAIForTrade : undefined}
+                                    formatMoney={formatMoney}
+                                    formatTimestamp={formatTimestamp}
+                                />
+                            ))}
+                        </AnimatePresence>
 
-                    {filteredTrades.length === 0 && (
-                        <div className="w-full p-8 text-center rounded-2xl glass-panel text-[#9CA3AF] font-mono text-xs">
-                            Nessun trade trovato per &quot;{searchQuery}&quot;
-                        </div>
-                    )}
-                </div>
+                        {filteredTrades.length === 0 && (
+                            <GlowCard className="p-8 text-center">
+                                <span className="text-[#9CA3AF] font-mono text-xs">
+                                    Nessun trade trovato per &quot;{searchQuery}&quot;
+                                </span>
+                            </GlowCard>
+                        )}
+                    </div>
+                </SmoothViewTransition>
             )}
 
             {/* SEZIONE 2: CESTINO / RECUPERO ELIMINATI DI RECENTE */}
             {activeTab === 'trash' && (
-                <div className="space-y-3 font-mono">
+                <SmoothViewTransition viewKey="history-trash">
+                    <div className="space-y-3 font-mono">
                     <div className="p-3 rounded-xl glass-panel border border-rose-500/20 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2 text-rose-300">
                             <Trash2 className="w-4 h-4" />
@@ -779,6 +840,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         )}
                     </div>
                 </div>
+                </SmoothViewTransition>
             )}
 
             {/* ============================================================================ */}
