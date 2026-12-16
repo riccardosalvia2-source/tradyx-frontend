@@ -172,12 +172,12 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                 onOpenLogout={() => setIsLogoutModalOpen(true)}
             />
 
-            {/* Main Viewport Container: Full-Bleed for ATLAS; Generous Centered Obsidian Shell for Other Tabs */}
+            {/* Main Viewport Container: Full-Bleed for ATLAS; Generous 1440px Obsidian Shell for Other Tabs */}
             <div
                 className={
                     isAtlasView
                         ? 'w-full flex-1 bg-[#03060E] text-white overflow-hidden relative z-10 flex flex-col'
-                        : 'w-full max-w-lg md:max-w-4xl lg:max-w-5xl mx-auto flex-1 text-white overflow-x-hidden relative z-10 flex flex-col md:py-4'
+                        : 'w-full max-w-[1440px] mx-auto flex-1 text-white overflow-x-hidden relative z-10 flex flex-col md:py-2'
                 }
             >
                 {/* Mobile-Only Top-Right Quick Access Pill ("Profilo / Esci") on HOME, WALLET, STATS, COACH */}

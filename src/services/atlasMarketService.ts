@@ -140,49 +140,149 @@ export function buildGlobalBaselineAssets(): AtlasLiveAsset[] {
     return raw.map(enrichBrokerFields);
 }
 
+const EXTRA_COUNTRY_INSTRUMENTS: Record<
+    string,
+    Array<{
+        symbol: string;
+        name: string;
+        category: 'INDICES' | 'STOCKS' | 'FOREX' | 'BONDS' | 'ETF';
+        price: number;
+        changePct: number;
+        unit?: string;
+        decimals?: number;
+    }>
+> = {
+    DK: [
+        { symbol: 'OMXC25', name: 'OMX Copenhagen 25 Index', category: 'INDICES', price: 1842.6, changePct: 0.68, decimals: 2 },
+        { symbol: 'NOVO-B', name: 'Novo Nordisk A/S • Pharma', category: 'STOCKS', price: 748.5, changePct: 1.42, unit: 'kr', decimals: 2 },
+        { symbol: 'DSV', name: 'DSV A/S • Global Logistics', category: 'STOCKS', price: 1468.0, changePct: 0.94, unit: 'kr', decimals: 2 },
+        { symbol: 'VWS', name: 'Vestas Wind Systems • Renewables', category: 'STOCKS', price: 112.4, changePct: 1.85, unit: 'kr', decimals: 2 },
+        { symbol: 'MAERSK-B', name: 'A.P. Møller-Mærsk • Shipping', category: 'STOCKS', price: 11840.0, changePct: -0.46, unit: 'kr', decimals: 1 },
+        { symbol: 'ORSTED', name: 'Ørsted A/S • Offshore Wind', category: 'STOCKS', price: 374.2, changePct: 0.72, unit: 'kr', decimals: 2 },
+        { symbol: 'CARL-B', name: 'Carlsberg A/S • Consumer', category: 'STOCKS', price: 762.0, changePct: 0.31, unit: 'kr', decimals: 2 },
+        { symbol: 'EUR/DKK', name: 'Euro / Corona Danese', category: 'FOREX', price: 7.4582, changePct: 0.02, decimals: 4 },
+        { symbol: 'USD/DKK', name: 'Dollaro USA / Corona Danese', category: 'FOREX', price: 6.9145, changePct: -0.14, decimals: 4 },
+        { symbol: 'DGB10Y', name: 'Denmark Gov Bond 10Y (DGB)', category: 'BONDS', price: 2.31, changePct: -0.18, unit: '%', decimals: 2 },
+        { symbol: 'EDEN', name: 'iShares MSCI Denmark ETF', category: 'ETF', price: 118.4, changePct: 0.79, unit: '$', decimals: 2 }
+    ],
+    IT: [
+        { symbol: 'FTSEMIB', name: 'FTSE MIB 40 (Borsa Italiana)', category: 'INDICES', price: 34280.5, changePct: 0.78, decimals: 1 },
+        { symbol: 'UCG.MI', name: 'UniCredit S.p.A. • Banking', category: 'STOCKS', price: 41.25, changePct: 1.48, unit: '€', decimals: 2 },
+        { symbol: 'ISP.MI', name: 'Intesa Sanpaolo • Banking', category: 'STOCKS', price: 3.92, changePct: 1.12, unit: '€', decimals: 3 },
+        { symbol: 'RACE.MI', name: 'Ferrari N.V. • Luxury Auto', category: 'STOCKS', price: 428.5, changePct: 0.91, unit: '€', decimals: 2 },
+        { symbol: 'ENEL.MI', name: 'Enel S.p.A. • Energy & Utilities', category: 'STOCKS', price: 7.14, changePct: 0.42, unit: '€', decimals: 3 },
+        { symbol: 'ENI.MI', name: 'Eni S.p.A. • Energy', category: 'STOCKS', price: 13.86, changePct: -0.28, unit: '€', decimals: 2 },
+        { symbol: 'LDO.MI', name: 'Leonardo S.p.A. • Defense', category: 'STOCKS', price: 25.4, changePct: 1.96, unit: '€', decimals: 2 },
+        { symbol: 'BTP10Y', name: 'Italia BTP 10Y Yield', category: 'BONDS', price: 3.58, changePct: -0.61, unit: '%', decimals: 2 },
+        { symbol: 'EWI', name: 'iShares MSCI Italy ETF', category: 'ETF', price: 39.85, changePct: 0.84, unit: '$', decimals: 2 }
+    ],
+    US: [
+        { symbol: 'SPX', name: 'S&P 500 Index (NYSE/NASDAQ)', category: 'INDICES', price: 5985.4, changePct: 0.64, decimals: 2 },
+        { symbol: 'NDX', name: 'NASDAQ 100 Tech Index', category: 'INDICES', price: 21080.5, changePct: 0.92, decimals: 2 },
+        { symbol: 'NVDA', name: 'NVIDIA Corp. • AI Semiconductors', category: 'STOCKS', price: 142.8, changePct: 2.34, unit: '$', decimals: 2 },
+        { symbol: 'AAPL', name: 'Apple Inc. • Consumer Tech', category: 'STOCKS', price: 231.5, changePct: 0.72, unit: '$', decimals: 2 },
+        { symbol: 'MSFT', name: 'Microsoft Corp. • Cloud & AI', category: 'STOCKS', price: 438.2, changePct: 1.05, unit: '$', decimals: 2 },
+        { symbol: 'TSLA', name: 'Tesla Inc. • EV & Robotics', category: 'STOCKS', price: 342.1, changePct: 3.18, unit: '$', decimals: 2 },
+        { symbol: 'AMZN', name: 'Amazon.com Inc. • Cloud & Retail', category: 'STOCKS', price: 212.4, changePct: 1.18, unit: '$', decimals: 2 },
+        { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust', category: 'ETF', price: 596.4, changePct: 0.62, unit: '$', decimals: 2 },
+        { symbol: 'QQQ', name: 'Invesco QQQ Trust (NDX)', category: 'ETF', price: 512.8, changePct: 0.94, unit: '$', decimals: 2 }
+    ],
+    DE: [
+        { symbol: 'DAX', name: 'DAX 40 Performance Index', category: 'INDICES', price: 19460.8, changePct: 0.53, decimals: 1 },
+        { symbol: 'SAP', name: 'SAP SE • Enterprise Software', category: 'STOCKS', price: 238.5, changePct: 1.21, unit: '€', decimals: 2 },
+        { symbol: 'SIE.DE', name: 'Siemens AG • Industrial Tech', category: 'STOCKS', price: 186.4, changePct: 0.78, unit: '€', decimals: 2 },
+        { symbol: 'ALV.DE', name: 'Allianz SE • Insurance', category: 'STOCKS', price: 294.8, changePct: 0.45, unit: '€', decimals: 2 },
+        { symbol: 'RHM.DE', name: 'Rheinmetall AG • Defense', category: 'STOCKS', price: 618.0, changePct: 2.15, unit: '€', decimals: 2 },
+        { symbol: 'DE10Y', name: 'Germania Bund 10Y Yield', category: 'BONDS', price: 2.34, changePct: -0.22, unit: '%', decimals: 2 },
+        { symbol: 'EWG', name: 'iShares MSCI Germany ETF', category: 'ETF', price: 33.4, changePct: 0.58, unit: '$', decimals: 2 }
+    ],
+    GB: [
+        { symbol: 'UKX', name: 'FTSE 100 London Index', category: 'INDICES', price: 8265.3, changePct: 0.29, decimals: 1 },
+        { symbol: 'AZN.L', name: 'AstraZeneca plc • Pharma', category: 'STOCKS', price: 108.4, changePct: 0.88, unit: '£', decimals: 2 },
+        { symbol: 'SHEL.L', name: 'Shell plc • Energy', category: 'STOCKS', price: 25.9, changePct: -0.31, unit: '£', decimals: 2 },
+        { symbol: 'HSBA.L', name: 'HSBC Holdings • Banking', category: 'STOCKS', price: 7.42, changePct: 0.94, unit: '£', decimals: 2 },
+        { symbol: 'RR.L', name: 'Rolls-Royce Holdings • Aerospace', category: 'STOCKS', price: 5.78, changePct: 1.72, unit: '£', decimals: 2 },
+        { symbol: 'EWU', name: 'iShares MSCI United Kingdom ETF', category: 'ETF', price: 36.2, changePct: 0.34, unit: '$', decimals: 2 }
+    ],
+    JP: [
+        { symbol: 'N225', name: 'Nikkei 225 Tokyo Index', category: 'INDICES', price: 39480.0, changePct: 1.12, decimals: 1 },
+        { symbol: '7203.T', name: 'Toyota Motor Corp. • Auto', category: 'STOCKS', price: 2715.0, changePct: 0.86, unit: '¥', decimals: 1 },
+        { symbol: '6758.T', name: 'Sony Group Corp. • Tech & Media', category: 'STOCKS', price: 3140.0, changePct: 1.44, unit: '¥', decimals: 1 },
+        { symbol: '8035.T', name: 'Tokyo Electron • Semiconductors', category: 'STOCKS', price: 24380.0, changePct: 1.92, unit: '¥', decimals: 1 },
+        { symbol: 'EWJ', name: 'iShares MSCI Japan ETF', category: 'ETF', price: 70.4, changePct: 1.04, unit: '$', decimals: 2 }
+    ]
+};
+
 /**
- * Generates country-specific market instruments (primary index, local blue chips,
- * local FX pair, and 2Y / 5Y / 10Y sovereign bond yields) for the selected hub.
+ * Generates dynamic, country-specific local live market assets across ALL categories
+ * (Indices, Stocks, Forex, Sovereign Bonds 2Y/5Y/10Y/30Y, Country ETF) for any hub.
  */
 export function buildCountryLocalAssets(hub: GlobalHub): AtlasLiveAsset[] {
     const localAssets: AtlasLiveAsset[] = [];
+    const seenSymbols = new Set<string>();
 
-    // 1. Primary National Index
-    localAssets.push(
-        enrichBrokerFields({
-            id: `loc-idx-${hub.id}`,
-            symbol: hub.primaryIndex.symbol,
-            name: `${hub.primaryIndex.name} (${hub.city})`,
-            category: 'INDICES',
+    const pushUnique = (
+        item: Omit<
+            AtlasLiveAsset,
+            'prevPrice' | 'bid' | 'ask' | 'dayLow' | 'dayHigh' | 'changePts' | 'flash' | 'sparkline'
+        >
+    ) => {
+        const key = item.symbol.toUpperCase();
+        if (seenSymbols.has(key)) return;
+        seenSymbols.add(key);
+        localAssets.push(enrichBrokerFields(item));
+    };
+
+    // 1. Curated high-liquidity local instruments if defined for this ISO2 country
+    const curated = EXTRA_COUNTRY_INSTRUMENTS[hub.iso2.toUpperCase()] || [];
+    curated.forEach((c) => {
+        pushUnique({
+            id: `loc-cur-${hub.id}-${c.symbol}`,
+            symbol: c.symbol,
+            name: c.name,
+            category: c.category,
             countryId: hub.id,
             isLocalToCountry: true,
-            price: hub.primaryIndex.basePrice,
-            changePct: hub.primaryIndex.changePct,
-            decimals: hub.primaryIndex.basePrice > 500 ? 1 : 2,
+            price: c.price,
+            changePct: c.changePct,
+            unit: c.unit,
+            decimals: c.decimals ?? (c.price < 10 ? 4 : 2),
             source: 'live_engine'
-        })
-    );
-
-    // 2. Top National Blue Chips
-    hub.topStocks.forEach((stk, idx) => {
-        const pct = Number((((idx % 2 === 0 ? 1 : -0.6) * (0.45 + idx * 0.31))).toFixed(2));
-        localAssets.push(
-            enrichBrokerFields({
-                id: `loc-stk-${hub.id}-${stk.symbol}`,
-                symbol: stk.symbol,
-                name: `${stk.name} • ${stk.sector}`,
-                category: 'STOCKS',
-                countryId: hub.id,
-                isLocalToCountry: true,
-                price: stk.basePrice,
-                changePct: pct,
-                decimals: stk.basePrice < 10 ? 3 : 2,
-                source: 'live_engine'
-            })
-        );
+        });
     });
 
-    // 3. Local Currency Pair
+    // 2. Primary National Index
+    pushUnique({
+        id: `loc-idx-${hub.id}`,
+        symbol: hub.primaryIndex.symbol,
+        name: `${hub.primaryIndex.name} (${hub.city})`,
+        category: 'INDICES',
+        countryId: hub.id,
+        isLocalToCountry: true,
+        price: hub.primaryIndex.basePrice,
+        changePct: hub.primaryIndex.changePct,
+        decimals: hub.primaryIndex.basePrice > 500 ? 1 : 2,
+        source: 'live_engine'
+    });
+
+    // 3. Top National Blue Chips
+    hub.topStocks.forEach((stk, idx) => {
+        const pct = Number((((idx % 2 === 0 ? 1 : -0.6) * (0.45 + idx * 0.31))).toFixed(2));
+        pushUnique({
+            id: `loc-stk-${hub.id}-${stk.symbol}`,
+            symbol: stk.symbol,
+            name: `${stk.name} • ${stk.sector}`,
+            category: 'STOCKS',
+            countryId: hub.id,
+            isLocalToCountry: true,
+            price: stk.basePrice,
+            changePct: pct,
+            decimals: stk.basePrice < 10 ? 3 : 2,
+            source: 'live_engine'
+        });
+    });
+
+    // 4. Local Currency Pair + EUR cross if non-EUR/USD
     const liveRate = cachedFxRates[hub.currencyCode];
     const effectiveFx =
         liveRate && hub.fxPairLabel.startsWith('USD/')
@@ -191,43 +291,72 @@ export function buildCountryLocalAssets(hub: GlobalHub): AtlasLiveAsset[] {
             ? Number((1 / liveRate).toFixed(4))
             : hub.fxBaseRate;
 
-    localAssets.push(
-        enrichBrokerFields({
-            id: `loc-fx-${hub.id}`,
-            symbol: hub.fxPairLabel,
-            name: `Cambio Valuta Locale (${hub.currencyCode})`,
+    pushUnique({
+        id: `loc-fx-${hub.id}`,
+        symbol: hub.fxPairLabel,
+        name: `Cambio Valuta Locale (${hub.currencyCode})`,
+        category: 'FOREX',
+        countryId: hub.id,
+        isLocalToCountry: true,
+        price: effectiveFx,
+        changePct: 0.12,
+        decimals: effectiveFx < 10 ? 4 : 2,
+        source: liveRate ? 'fx_api' : 'live_engine'
+    });
+
+    if (hub.currencyCode !== 'EUR' && hub.currencyCode !== 'USD') {
+        const eurCross = Number((effectiveFx * 1.0785).toFixed(effectiveFx < 10 ? 4 : 2));
+        pushUnique({
+            id: `loc-fx-eur-${hub.id}`,
+            symbol: `EUR/${hub.currencyCode}`,
+            name: `Euro / ${hub.currencyCode} Cross`,
             category: 'FOREX',
             countryId: hub.id,
             isLocalToCountry: true,
-            price: effectiveFx,
-            changePct: 0.12,
-            decimals: effectiveFx < 10 ? 4 : 2,
-            source: liveRate ? 'fx_api' : 'live_engine'
-        })
-    );
+            price: eurCross,
+            changePct: 0.08,
+            decimals: eurCross < 10 ? 4 : 2,
+            source: 'live_engine'
+        });
+    }
 
-    // 4. Sovereign Yields 2Y, 5Y, 10Y
+    // 5. Sovereign Yields 2Y, 5Y, 10Y, 30Y
+    const y30 = Number((hub.bondYields.y10 + 0.38).toFixed(2));
     const yieldEntries: Array<{ tenor: string; val: number }> = [
         { tenor: '2Y', val: hub.bondYields.y2 },
         { tenor: '5Y', val: hub.bondYields.y5 },
-        { tenor: '10Y', val: hub.bondYields.y10 }
+        { tenor: '10Y', val: hub.bondYields.y10 },
+        { tenor: '30Y', val: y30 }
     ];
     yieldEntries.forEach(({ tenor, val }) => {
-        localAssets.push(
-            enrichBrokerFields({
-                id: `loc-bnd-${hub.id}-${tenor}`,
-                symbol: `${hub.iso2}${tenor}`,
-                name: `Titolo di Stato ${hub.countryName} ${tenor}`,
-                category: 'BONDS',
-                countryId: hub.id,
-                isLocalToCountry: true,
-                price: val,
-                changePct: Number(((Math.random() - 0.5) * 0.8).toFixed(2)),
-                unit: '%',
-                decimals: 2,
-                source: 'live_engine'
-            })
-        );
+        pushUnique({
+            id: `loc-bnd-${hub.id}-${tenor}`,
+            symbol: `${hub.iso2}${tenor}`,
+            name: `Titolo di Stato ${hub.countryName} ${tenor}`,
+            category: 'BONDS',
+            countryId: hub.id,
+            isLocalToCountry: true,
+            price: val,
+            changePct: Number(((Math.random() - 0.5) * 0.6).toFixed(2)),
+            unit: '%',
+            decimals: 2,
+            source: 'live_engine'
+        });
+    });
+
+    // 6. Country Benchmark ETF
+    pushUnique({
+        id: `loc-etf-${hub.id}`,
+        symbol: `MSCI-${hub.iso2}`,
+        name: `MSCI ${hub.countryName} Benchmark ETF`,
+        category: 'ETF',
+        countryId: hub.id,
+        isLocalToCountry: true,
+        price: Number((42 + (hub.primaryIndex.basePrice % 65)).toFixed(2)),
+        changePct: hub.primaryIndex.changePct,
+        unit: '$',
+        decimals: 2,
+        source: 'live_engine'
     });
 
     return localAssets;

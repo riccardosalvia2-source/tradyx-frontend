@@ -549,7 +549,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
     }, [closingTrade, exitPriceDraft]);
 
     return (
-        <div className="w-full flex flex-col space-y-4 px-3 sm:px-4 pt-2 pb-28 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
             {/* Top Sticky Glass Header */}
             <header className="glass-header sticky top-0 z-30 px-3 py-2.5 rounded-2xl flex items-center justify-between shadow-xl">
                 <div className="flex items-center gap-2.5">
@@ -710,7 +710,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             {/* SEZIONE 1: STORICO ATTIVO */}
             {activeTab === 'active' && (
                 <SmoothViewTransition viewKey="history-active">
-                    <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
                         <AnimatePresence mode="popLayout">
                             {filteredTrades.map((trade) => (
                                 <SwipeableTradeCard

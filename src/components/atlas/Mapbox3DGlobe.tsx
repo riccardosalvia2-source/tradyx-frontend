@@ -9,7 +9,7 @@
 // - Full vector sharpness from zoom 1.3 to 12, ResizeObserver & clean cleanup
 // ============================================================================
 
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo, useState } from 'react';
 import {
     Map as MapLibreMap,
     GeoJSONSource,
@@ -92,6 +92,15 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
         const containerRef = useRef<HTMLDivElement | null>(null);
         const mapRef = useRef<MapLibreMap | null>(null);
         const isStyleLoadedRef = useRef<boolean>(false);
+        const [hoveredTooltip, setHoveredTooltip] = useState<{
+            id: string;
+            city: string;
+            countryName: string;
+            flag: string;
+            symbol: string;
+            x: number;
+            y: number;
+        } | null>(null);
 
         const hubsByIdRef = useRef<Map<string, GlobalHub>>(new Map());
         const onSelectHubRef = useRef(onSelectHub);
@@ -148,20 +157,20 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
                 try {
                     map.setSky({
-                        'sky-color': '#03060E',
-                        'sky-horizon-blend': 0.55,
+                        'sky-color': '#050B18',
+                        'sky-horizon-blend': 0.65,
                         'horizon-color': '#38BDF8',
-                        'horizon-fog-blend': 0.48,
-                        'fog-color': '#0E2447',
-                        'fog-ground-blend': 0.2,
+                        'horizon-fog-blend': 0.58,
+                        'fog-color': '#143366',
+                        'fog-ground-blend': 0.28,
                         'atmosphere-blend': [
                             'interpolate',
                             ['linear'],
                             ['zoom'],
                             0,
-                            0.92,
+                            0.98,
                             5,
-                            0.5,
+                            0.55,
                             7,
                             0
                         ]
@@ -170,7 +179,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     /* sky fallback */
                 }
 
-                // 1b. NASA VIIRS Black Marble High-Res Earth-at-Night Urban Lights Layer
+                // 1b. NASA VIIRS Black Marble High-Res Earth-at-Night Urban Lights Layer (Brighter Blue-Gold Marble)
                 try {
                     if (!map.getSource('nasa-night-lights')) {
                         map.addSource('nasa-night-lights', {
@@ -191,11 +200,11 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 type: 'raster',
                                 source: 'nasa-night-lights',
                                 paint: {
-                                    'raster-opacity': 0.72,
-                                    'raster-contrast': 0.24,
-                                    'raster-saturation': 0.32,
-                                    'raster-brightness-min': 0.02,
-                                    'raster-brightness-max': 0.96
+                                    'raster-opacity': 0.88,
+                                    'raster-contrast': 0.18,
+                                    'raster-saturation': 0.45,
+                                    'raster-brightness-min': 0.09,
+                                    'raster-brightness-max': 1.0
                                 }
                             },
                             firstBorderLayer
@@ -205,13 +214,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     // Graceful vector-only fallback if raster source unavailable
                 }
 
-                // 2. Customize Carto Dark Matter Vector Layers for Night-Earth from Space
+                // 2. Customize Carto Dark Matter Vector Layers for Brighter Night-Earth Blue-Gold Marble
                 const styleLayers = map.getStyle()?.layers || [];
                 for (const layer of styleLayers) {
                     const id = layer.id;
                     try {
                         if (layer.type === 'background') {
-                            map.setPaintProperty(id, 'background-color', '#12213D');
+                            map.setPaintProperty(id, 'background-color', '#132238');
                         } else if (
                             (id === 'landcover' ||
                                 id === 'landuse' ||
@@ -220,37 +229,38 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 id === 'park_nature_reserve') &&
                             layer.type === 'fill'
                         ) {
-                            map.setPaintProperty(id, 'fill-color', '#12213D');
+                            map.setPaintProperty(id, 'fill-color', '#132238');
                         } else if (
                             (id === 'water' || id === 'water_shadow') &&
                             layer.type === 'fill'
                         ) {
-                            map.setPaintProperty(id, 'fill-color', '#050914');
+                            map.setPaintProperty(id, 'fill-color', '#0A1628');
                         } else if (id === 'waterway' && layer.type === 'line') {
-                            map.setPaintProperty(id, 'line-color', '#09142A');
+                            map.setPaintProperty(id, 'line-color', '#102442');
                         } else if (id === 'boundary_country_inner' && layer.type === 'line') {
                             map.setPaintProperty(id, 'line-color', '#38BDF8');
-                            map.setPaintProperty(id, 'line-opacity', 0.35);
+                            map.setPaintProperty(id, 'line-opacity', 0.55);
+                            map.setPaintProperty(id, 'line-width', 1.15);
                         } else if (id === 'boundary_country_outline' && layer.type === 'line') {
-                            map.setPaintProperty(id, 'line-color', '#081226');
-                            map.setPaintProperty(id, 'line-opacity', 0.45);
+                            map.setPaintProperty(id, 'line-color', '#0C1E3A');
+                            map.setPaintProperty(id, 'line-opacity', 0.5);
                         } else if (
                             (id === 'boundary_state' || id === 'boundary_county') &&
                             layer.type === 'line'
                         ) {
-                            map.setPaintProperty(id, 'line-color', 'rgba(148, 163, 184, 0.16)');
+                            map.setPaintProperty(id, 'line-color', 'rgba(148, 163, 184, 0.22)');
                         } else if (
                             (id === 'building' || id === 'building-top') &&
                             layer.type === 'fill'
                         ) {
-                            map.setPaintProperty(id, 'fill-color', '#1B2E52');
+                            map.setPaintProperty(id, 'fill-color', '#1E355C');
                         }
                     } catch {
                         // Skip layers with incompatible paint expressions
                     }
                 }
 
-                // 3. GPU-Native GeoJSON Source + 3 Golden City-Light Layers (ZERO DOM Markers)
+                // 3. GPU-Native Multi-Layer Realistic City Lights (White-Gold Core + Warm Radial Aura + Hover Ring)
                 if (!map.getSource('hubs-source')) {
                     map.addSource('hubs-source', {
                         type: 'geojson',
@@ -258,52 +268,129 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     });
                 }
 
-                // Layer 1: Warm Golden Outer Glow
+                // Layer 1: Wide Soft Warm Amber Urban Aura (#F59E0B / 30%)
+                if (!map.getLayer('hubs-aura')) {
+                    map.addLayer({
+                        id: 'hubs-aura',
+                        type: 'circle',
+                        source: 'hubs-source',
+                        paint: {
+                            'circle-color': '#F59E0B',
+                            'circle-blur': 1.45,
+                            'circle-opacity': 0.30,
+                            'circle-radius': [
+                                'interpolate',
+                                ['linear'],
+                                ['zoom'],
+                                1.4,
+                                10,
+                                4.5,
+                                16,
+                                9,
+                                22
+                            ]
+                        }
+                    });
+                }
+
+                // Layer 2: Inner Golden Glow
                 if (!map.getLayer('hubs-glow')) {
                     map.addLayer({
                         id: 'hubs-glow',
                         type: 'circle',
                         source: 'hubs-source',
                         paint: {
-                            'circle-color': '#F59E0B',
-                            'circle-blur': 1,
-                            'circle-opacity': 0.35,
+                            'circle-color': '#FBBF24',
+                            'circle-blur': 0.75,
+                            'circle-opacity': 0.55,
                             'circle-radius': [
                                 'interpolate',
                                 ['linear'],
                                 ['zoom'],
-                                1.5,
-                                7,
-                                5,
-                                12,
+                                1.4,
+                                4.8,
+                                4.5,
+                                7.5,
                                 9,
-                                17
+                                10.5
                             ]
                         }
                     });
                 }
 
-                // Layer 2: Crisp Yellow-Gold City Core (3px -> 6.5px)
+                // Layer 3: Crisp Warm White-Gold Pinpoint Core (#FEF08A, 4-5px diameter)
                 if (!map.getLayer('hubs-core')) {
                     map.addLayer({
                         id: 'hubs-core',
                         type: 'circle',
                         source: 'hubs-source',
                         paint: {
-                            'circle-color': '#FDE047',
+                            'circle-color': '#FEF08A',
                             'circle-radius': [
                                 'interpolate',
                                 ['linear'],
                                 ['zoom'],
-                                1.5,
-                                3,
-                                5,
+                                1.4,
+                                2.3,
                                 4.5,
+                                3.1,
                                 9,
-                                6.5
+                                4.2
                             ],
-                            'circle-stroke-width': 1,
-                            'circle-stroke-color': '#FEF08A'
+                            'circle-stroke-width': 0.8,
+                            'circle-stroke-color': '#FFFBEB',
+                            'circle-stroke-opacity': 0.9
+                        }
+                    });
+                }
+
+                // Layer 4: Thin Hover Highlight Ring (visible ONLY on hovered city)
+                if (!map.getLayer('hubs-hover-ring')) {
+                    map.addLayer({
+                        id: 'hubs-hover-ring',
+                        type: 'circle',
+                        source: 'hubs-source',
+                        filter: ['==', ['get', 'id'], '__none__'],
+                        paint: {
+                            'circle-color': 'rgba(254, 240, 138, 0.14)',
+                            'circle-radius': [
+                                'interpolate',
+                                ['linear'],
+                                ['zoom'],
+                                1.4,
+                                9.5,
+                                5,
+                                13,
+                                9,
+                                16
+                            ],
+                            'circle-stroke-width': 1.4,
+                            'circle-stroke-color': '#FEF08A',
+                            'circle-stroke-opacity': 0.95
+                        }
+                    });
+                }
+
+                // Layer 5: Generous Invisible Hit Target for Smooth Click & Hover
+                if (!map.getLayer('hubs-hit')) {
+                    map.addLayer({
+                        id: 'hubs-hit',
+                        type: 'circle',
+                        source: 'hubs-source',
+                        paint: {
+                            'circle-color': '#FFFFFF',
+                            'circle-opacity': 0.001,
+                            'circle-radius': [
+                                'interpolate',
+                                ['linear'],
+                                ['zoom'],
+                                1.4,
+                                11,
+                                5,
+                                15,
+                                9,
+                                19
+                            ]
                         }
                     });
                 }
@@ -374,7 +461,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 }
             });
 
-            // Guaranteed GPU Click Handling on hubs-core and hubs-glow
+            // Guaranteed GPU Click & Smooth Hover Ring + Tooltip Handling
             const handleLayerClick = (e: MapLayerMouseEvent) => {
                 const feat = e.features?.[0] as
                     | { properties?: Record<string, unknown> }
@@ -383,23 +470,53 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 if (!hubId) return;
                 const found = hubsByIdRef.current.get(String(hubId));
                 if (found) {
+                    setHoveredTooltip(null);
                     onSelectHubRef.current(found);
                 }
             };
 
-            const setPointer = () => {
+            const handleLayerHover = (e: MapLayerMouseEvent) => {
                 map.getCanvas().style.cursor = 'pointer';
-            };
-            const setGrab = () => {
-                map.getCanvas().style.cursor = 'grab';
+                const feat = e.features?.[0] as
+                    | { properties?: Record<string, unknown> }
+                    | undefined;
+                const props = feat?.properties;
+                if (!props?.id) return;
+                const id = String(props.id);
+                try {
+                    if (map.getLayer('hubs-hover-ring')) {
+                        map.setFilter('hubs-hover-ring', ['==', ['get', 'id'], id]);
+                    }
+                } catch {
+                    // ignore filter race
+                }
+                setHoveredTooltip({
+                    id,
+                    city: String(props.city || ''),
+                    countryName: String(props.countryName || ''),
+                    flag: String(props.flag || ''),
+                    symbol: String(props.symbol || ''),
+                    x: e.point.x,
+                    y: e.point.y
+                });
             };
 
+            const handleLayerLeave = () => {
+                map.getCanvas().style.cursor = 'grab';
+                try {
+                    if (map.getLayer('hubs-hover-ring')) {
+                        map.setFilter('hubs-hover-ring', ['==', ['get', 'id'], '__none__']);
+                    }
+                } catch {
+                    // ignore filter race
+                }
+                setHoveredTooltip(null);
+            };
+
+            map.on('click', 'hubs-hit', handleLayerClick);
             map.on('click', 'hubs-core', handleLayerClick);
-            map.on('click', 'hubs-glow', handleLayerClick);
-            map.on('mouseenter', 'hubs-core', setPointer);
-            map.on('mouseenter', 'hubs-glow', setPointer);
-            map.on('mouseleave', 'hubs-core', setGrab);
-            map.on('mouseleave', 'hubs-glow', setGrab);
+            map.on('mousemove', 'hubs-hit', handleLayerHover);
+            map.on('mouseleave', 'hubs-hit', handleLayerLeave);
 
             // ResizeObserver keeps WebGL canvas razor-sharp on viewport changes
             const ro = new ResizeObserver(() => {
@@ -496,18 +613,39 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Subtle Blue-Gold Atmospheric Rim Halo Behind the 3D Sphere */}
+                {/* Bright Blue-Gold Atmospheric Rim Halo Behind the 3D Sphere */}
                 <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 z-[1]"
                     style={{
                         background:
-                            'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.11) 0%, rgba(250,204,21,0.04) 36%, transparent 66%)'
+                            'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.20) 0%, rgba(250,204,21,0.08) 38%, transparent 68%)'
                     }}
                 />
 
                 {/* MapLibre GL JS 3D WebGL Canvas */}
                 <div ref={containerRef} className="relative z-10 w-full h-full" />
+
+                {/* Clean City Hover Tooltip (Città • Paese) */}
+                {hoveredTooltip && (
+                    <div
+                        className="pointer-events-none absolute z-40 px-3 py-1.5 rounded-xl bg-[#0B101B]/95 backdrop-blur-xl border border-[#FEF08A]/45 shadow-[0_8px_24px_rgba(0,0,0,0.65)] flex items-center gap-2 font-mono whitespace-nowrap"
+                        style={{
+                            left: Math.max(12, hoveredTooltip.x + 14),
+                            top: Math.max(12, hoveredTooltip.y - 38)
+                        }}
+                    >
+                        <span className="text-sm leading-none">{hoveredTooltip.flag}</span>
+                        <span className="text-[11px] font-black text-white">
+                            {hoveredTooltip.city} • {hoveredTooltip.countryName}
+                        </span>
+                        {hoveredTooltip.symbol && (
+                            <span className="text-[9px] font-bold text-[#FEF08A] bg-[#F59E0B]/20 px-1.5 py-0.5 rounded">
+                                {hoveredTooltip.symbol}
+                            </span>
+                        )}
+                    </div>
+                )}
 
                 {/* Minimalist Bottom-Left Zoom (+ / -) & Reset Global View Controls */}
                 <div className="absolute left-3.5 bottom-20 md:bottom-5 z-30 flex items-center gap-1.5">

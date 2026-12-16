@@ -522,11 +522,14 @@ export const TradyxAiCopilot: React.FC = () => {
     }, [messages]);
 
     return (
-        <div className="w-full flex flex-col min-h-[calc(100dvh-5rem)] px-3 sm:px-4 pt-2 pb-44 text-white select-none overflow-x-hidden relative space-y-3">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col min-h-[calc(100dvh-5.75rem)] px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start flex-1">
+                {/* LEFT COLUMN (4 COLS DESKTOP): TELEMETRY HEADER + TRADYX PLUS PREVIEW */}
+                <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-24">
             {/* =============================================================== */}
             {/* LIVE NEURAL TELEMETRY HEADER                                    */}
             {/* =============================================================== */}
-            <GlowCard variant="emerald" className="sticky top-0 z-30 p-3">
+            <GlowCard variant="emerald" className="p-4">
                 <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -682,9 +685,11 @@ export const TradyxAiCopilot: React.FC = () => {
             )}
 
             {/* =============================================================== */}
-            {/* CONVERSATIONAL CHAT STREAM (OBSIDIAN GLASS CONTAINER)           */}
+            {/* CONVERSATIONAL CHAT STREAM (RIGHT 8 COLS DESKTOP)               */}
             {/* =============================================================== */}
-            <GlowCard as="div" className="flex-1 p-3 sm:p-4">
+            </div>
+            <div className="lg:col-span-8 flex flex-col min-h-[480px]">
+            <GlowCard as="div" className="flex-1 p-4 sm:p-5 min-h-[480px]">
                 <div className="w-full space-y-4">
                 {messages.length === 0 && (
                     <div className="py-5 flex flex-col items-center text-center space-y-5 animate-in fade-in">
@@ -916,6 +921,8 @@ export const TradyxAiCopilot: React.FC = () => {
                 <div ref={messagesEndRef} />
                 </div>
             </GlowCard>
+            </div>
+            </div>
 
             {/* =============================================================== */}
             {/* FIXED CHAT COMPOSER BAR                                         */}
@@ -926,7 +933,7 @@ export const TradyxAiCopilot: React.FC = () => {
                         e.preventDefault();
                         void sendMessage();
                     }}
-                    className="w-full max-w-lg md:max-w-4xl lg:max-w-5xl mx-auto flex items-center gap-2 px-1"
+                    className="w-full max-w-[1440px] mx-auto flex items-center gap-2 px-2 sm:px-4"
                 >
                     <input
                         type="text"

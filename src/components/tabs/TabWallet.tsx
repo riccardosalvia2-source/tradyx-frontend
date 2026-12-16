@@ -64,7 +64,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
     };
 
     return (
-        <div className="w-full flex flex-col space-y-4 px-3 sm:px-4 pt-2 pb-28 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
             
             {/* Top Compact Section Header */}
             <header className="w-full flex items-center justify-between py-2.5 px-3 rounded-2xl glass-header">
@@ -95,6 +95,9 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                 </div>
             )}
 
+            {/* 2-Column Balanced Wallet Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7 flex flex-col gap-5">
             {/* 1. BOX "DEPOSITO FONDO MENSILE" */}
             <GlowCard className="p-4 sm:p-5">
                 <div className="space-y-3">
@@ -197,6 +200,9 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                 </div>
             </GlowCard>
 
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col gap-5">
             {/* PROP FIRM SHIELD PRESET WIDGET (4% ALERT / 5% DRAWDOWN GUARD) */}
             <PropFirmShieldWidget />
 
@@ -297,6 +303,8 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                 </button>
                 </div>
             </GlowCard>
+            </div>
+            </div>
 
         </div>
     );

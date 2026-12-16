@@ -509,111 +509,168 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
     const progressPercent = ((currentStepIndex + 1) / QUIZ_STEPS.length) * 100;
 
     // ========================================================================
-    // RENDER: STEP 0 — HERO WELCOME SCREEN
+    // RENDER: STEP 0 — OBSIDIAN GLASS PUBLIC HERO WELCOME SCREEN
     // ========================================================================
     if (stage === 'WELCOME') {
         return (
-            <div className="w-full min-h-[100dvh] bg-[#08090C] text-white relative overflow-hidden flex flex-col justify-between">
-                <AmbientQuasarOrb variant="ambient" />
+            <div className="w-full min-h-[100dvh] bg-[#050810] text-white relative overflow-hidden flex flex-col">
+                {/* Subtle Orbital Blue-Gold Horizon Glow */}
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none fixed inset-0 z-0"
+                    style={{
+                        background:
+                            'radial-gradient(ellipse 75% 55% at 50% -10%, rgba(56, 189, 248, 0.14) 0%, rgba(16, 185, 129, 0.08) 38%, transparent 72%), radial-gradient(circle 420px at 82% 72%, rgba(245, 158, 11, 0.07) 0%, transparent 70%)'
+                    }}
+                />
 
-                <div className="w-full max-w-md mx-auto min-h-[100dvh] flex flex-col justify-between px-5 pt-[max(env(safe-area-inset-top,20px),24px)] pb-[max(env(safe-area-inset-bottom,20px),24px)] relative z-10">
-                    {/* Top Brand Badge */}
-                    <motion.header
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.45 }}
-                        className="flex flex-col items-center text-center pt-2"
-                    >
-                        <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-xl shadow-lg">
-                            <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-[0_0_10px_#10B981] animate-pulse" />
-                            <span className="text-sm font-black tracking-[0.22em] text-white font-sans">
+                {/* Minimal Top Header: TRADYX Left + Accedi Right */}
+                <header className="relative z-20 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pt-[max(env(safe-area-inset-top,18px),20px)] pb-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#10B981]/25 via-[#0B101B] to-[#38BDF8]/25 border border-[#10B981]/45 flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.2)]">
+                            <span className="font-sans font-black text-base text-[#10B981]">T</span>
+                        </div>
+                        <div className="leading-tight">
+                            <span className="text-sm sm:text-base font-black tracking-[0.18em] text-white block">
                                 TRADYX
                             </span>
+                            <span className="text-[9px] font-mono font-bold tracking-[0.18em] text-slate-400 uppercase block">
+                                OBSIDIAN QUANT TERMINAL
+                            </span>
                         </div>
-                        <span className="mt-2.5 text-[10px] font-mono font-bold tracking-[0.24em] text-[#10B981]/90 uppercase">
-                            NEURO-BEHAVIORAL TRADING OS
-                        </span>
-                    </motion.header>
+                    </div>
 
-                    {/* Center Hero Copy & Visual Telemetry */}
-                    <motion.main
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.55, delay: 0.1 }}
-                        className="my-auto py-8 flex flex-col items-center text-center space-y-6"
+                    <button
+                        type="button"
+                        onClick={() => {
+                            triggerHaptic('click');
+                            onGoToLogin();
+                        }}
+                        className="h-10 px-4 sm:px-5 rounded-xl bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/10 hover:border-[#10B981]/50 text-xs font-mono font-bold text-slate-200 hover:text-white backdrop-blur-xl transition cursor-pointer active:scale-95"
                     >
-                        {/* Minimalist Neuro-Telemetry Pill */}
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono text-emerald-300">
-                            <BrainCircuit className="w-3.5 h-3.5 text-[#10B981]" />
-                            <span>Diagnosi Neuro-Finanziaria • 60 secondi</span>
-                        </div>
+                        Accedi
+                    </button>
+                </header>
 
-                        <div className="space-y-4">
-                            <h1 className="text-[28px] sm:text-[32px] font-black leading-[1.14] tracking-tight text-white">
-                                Il 90% dei trader perde per colpa della{' '}
-                                <span className="text-[#10B981]">propria mente</span>, non dei grafici.
-                            </h1>
-
-                            <p className="text-sm sm:text-[15px] text-slate-400 leading-relaxed max-w-[340px] mx-auto">
-                                Scopri i tuoi punti ciechi emotivi, blocca il revenge trading e proteggi il tuo capitale in 60 secondi.
-                            </p>
-                        </div>
-
-                        {/* Subtle Behavioral Pillar Chips */}
-                        <div className="grid grid-cols-3 gap-2 w-full pt-2">
-                            {[
-                                { label: 'Ulysses OS', sub: 'Anti-Tilt' },
-                                { label: 'Prop Shield', sub: 'Drawdown 5%' },
-                                { label: 'Voice AI', sub: 'Zero Friction' }
-                            ].map((item) => (
-                                <div
-                                    key={item.label}
-                                    className="px-2.5 py-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] backdrop-blur-md text-center"
-                                >
-                                    <div className="text-[11px] font-bold text-slate-100 font-mono">
-                                        {item.label}
-                                    </div>
-                                    <div className="text-[10px] text-emerald-400/80 font-mono mt-0.5">
-                                        {item.sub}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </motion.main>
-
-                    {/* Bottom Primary CTA & Secondary Login Link */}
-                    <motion.footer
+                {/* Main Institutional Hero Body */}
+                <main className="relative z-10 flex-1 w-full max-w-[1280px] mx-auto px-5 sm:px-8 py-8 sm:py-12 flex flex-col justify-center items-center text-center space-y-10">
+                    <motion.div
                         initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5, delay: 0.2 }}
-                        className="space-y-4 pb-1"
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                        className="max-w-3xl mx-auto space-y-5"
                     >
-                        <button
-                            type="button"
-                            onClick={handleStartQuiz}
-                            className="group relative w-full min-h-[56px] px-6 py-4 rounded-2xl bg-[#10B981] hover:bg-emerald-400 active:scale-[0.98] text-[#050A08] font-black text-[15px] tracking-tight shadow-[0_0_35px_rgba(16,185,129,0.32)] transition-all flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
-                        >
-                            <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                            <span>Analizza il tuo Profilo Trader →</span>
-                        </button>
+                        <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black leading-[1.08] tracking-tight text-white">
+                            Macro globale, esecuzione lucida e{' '}
+                            <span className="bg-gradient-to-r from-[#10B981] via-cyan-300 to-[#FACC15] bg-clip-text text-transparent">
+                                disciplina istituzionale
+                            </span>
+                            .
+                        </h1>
 
-                        <div className="text-center">
+                        <p className="text-sm sm:text-base lg:text-lg text-slate-400 leading-relaxed max-w-2xl mx-auto">
+                            Un unico sistema operativo per monitorare 105+ economie in tempo reale su ATLAS, tracciare ogni operazione con precisione quantitativa e proteggere il tuo capitale dai bias emotivi.
+                        </p>
+
+                        {/* Primary & Secondary Clean CTAs */}
+                        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <button
+                                type="button"
+                                onClick={handleStartQuiz}
+                                className="group relative w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-[#10B981] hover:bg-emerald-400 active:scale-[0.98] text-[#050A08] font-black text-sm tracking-tight shadow-[0_0_32px_rgba(16,185,129,0.28)] transition-all inline-flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
+                            >
+                                <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                                <span>Inizia Ora</span>
+                                <ArrowRight className="w-4 h-4" />
+                            </button>
+
                             <button
                                 type="button"
                                 onClick={() => {
                                     triggerHaptic('click');
                                     onGoToLogin();
                                 }}
-                                className="text-xs text-slate-400 hover:text-white transition py-2 px-3 cursor-pointer"
+                                className="w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/15 hover:border-white/25 text-white font-bold text-sm backdrop-blur-xl transition-all inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                             >
-                                Hai già un account?{' '}
-                                <span className="text-[#10B981] font-bold underline underline-offset-4">
-                                    Accedi
-                                </span>
+                                <span>Accedi al Terminale</span>
                             </button>
                         </div>
-                    </motion.footer>
-                </div>
+                    </motion.div>
+
+                    {/* 3 Side-by-Side Smoked Glass Feature Preview Cards */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                        className="w-full grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 text-left"
+                    >
+                        {/* Card 1: ATLAS Global Macro */}
+                        <div className="p-6 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 hover:border-[#10B981]/40 shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors space-y-3.5">
+                            <div className="flex items-center justify-between">
+                                <div className="w-10 h-10 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 flex items-center justify-center">
+                                    <Globe2 className="w-5 h-5 text-[#10B981]" />
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                                    • LIVE 1s
+                                </span>
+                            </div>
+                            <div className="space-y-1.5">
+                                <h2 className="text-base font-extrabold text-white tracking-tight">
+                                    ATLAS Global Macro
+                                </h2>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    Globo 3D orbitale con 105+ paesi, quotazioni live al secondo, flussi FDI, curve rendimenti sovrani e ordini rapidi integrati.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Card 2: Trading Journal & Analytics */}
+                        <div className="p-6 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 hover:border-cyan-400/40 shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors space-y-3.5">
+                            <div className="flex items-center justify-between">
+                                <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center">
+                                    <CandlestickChart className="w-5 h-5 text-cyan-300" />
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                                    QUANT VAULT
+                                </span>
+                            </div>
+                            <div className="space-y-1.5">
+                                <h2 className="text-base font-extrabold text-white tracking-tight">
+                                    Trading Journal &amp; Analytics
+                                </h2>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    PnL flottante live, Profit Factor, Equity Flow, Heatmap mensile, gestione rischio Prop Firm Shield e chiusura posizioni 1-tap.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Card 3: Alice & Corrado Behavioral AI */}
+                        <div className="p-6 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-amber-400/25 hover:border-amber-300/50 shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors space-y-3.5">
+                            <div className="flex items-center justify-between">
+                                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center">
+                                    <BrainCircuit className="w-5 h-5 text-amber-300" />
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                                    TRADYX PLUS
+                                </span>
+                            </div>
+                            <div className="space-y-1.5">
+                                <h2 className="text-base font-extrabold text-white tracking-tight">
+                                    Alice &amp; Corrado Behavioral AI
+                                </h2>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                    Copilot neuro-comportamentale che rileva revenge trading e oversizing in tempo reale, con news AI e report settimanali dedicati.
+                                </p>
+                            </div>
+                        </div>
+                    </motion.div>
+                </main>
+
+                <footer className="relative z-10 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pb-[max(env(safe-area-inset-bottom,16px),20px)] text-center">
+                    <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
+                        TRADYX OS • INSTITUTIONAL MACRO &amp; BEHAVIORAL TRADING ARCHITECTURE
+                    </span>
+                </footer>
             </div>
         );
     }

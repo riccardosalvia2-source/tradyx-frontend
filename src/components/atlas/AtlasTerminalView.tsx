@@ -27,6 +27,7 @@ import { GlobeView } from './GlobeView';
 import { TopGlobalTickerBar } from './TopGlobalTickerBar';
 import { CountryDrawer } from './CountryDrawer';
 import { TradingViewChartModal } from '../TradingViewChartModal';
+import { AtlasInlineTradeModal } from './AtlasInlineTradeModal';
 import { useNeuralTelemetryStore } from '../../services/tradyxNeuralContext';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 
@@ -99,6 +100,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [isMobileSearchOpen, setIsMobileSearchOpen] = useState<boolean>(false);
     const [chartAsset, setChartAsset] = useState<WatchlistAsset | null>(null);
+    const [inlineTradeAsset, setInlineTradeAsset] = useState<AtlasLiveAsset | null>(null);
 
     useEffect(() => {
         const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
@@ -449,6 +451,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                             layoutMode="embedded"
                             onClose={handleCloseHub}
                             onOpenAssetChart={handleOpenAssetChart}
+                            onOpenInlineTrade={(asset) => setInlineTradeAsset(asset)}
                             onTickerClick={handleTickerClick}
                             onTradeFromAtlas={(asset) => {
                                 if (onTradeFromAtlas) onTradeFromAtlas(asset);
@@ -467,6 +470,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                         layoutMode="overlay"
                         onClose={handleCloseHub}
                         onOpenAssetChart={handleOpenAssetChart}
+                        onOpenInlineTrade={(asset) => setInlineTradeAsset(asset)}
                         onTickerClick={handleTickerClick}
                         onTradeFromAtlas={(asset) => {
                             setSelectedHub(null);
@@ -479,6 +483,19 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                     />
                 )}
             </div>
+
+            {/* INLINE ATLAS OPERATIONAL TRADE MODAL (CHART + LONG/SHORT + ORDER FORM WITHOUT LEAVING ATLAS) */}
+            {inlineTradeAsset && (
+                <AtlasInlineTradeModal
+                    asset={inlineTradeAsset}
+                    countryLabel={
+                        selectedHub
+                            ? `${selectedHub.countryName} · ${selectedHub.city}`
+                            : 'ATLAS Global'
+                    }
+                    onClose={() => setInlineTradeAsset(null)}
+                />
+            )}
 
             {/* FULLSCREEN INTERACTIVE 1s BROKER CHART & RAPID ORDER MODAL */}
             {chartAsset && (

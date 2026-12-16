@@ -53,6 +53,7 @@ interface CountryDrilldownDrawerProps {
     hub: GlobalHub;
     onClose: () => void;
     onOpenAssetChart: (asset: AtlasLiveAsset) => void;
+    onOpenInlineTrade?: (asset: AtlasLiveAsset) => void;
     onTickerClick: (tickerSymbol: string) => void;
     onTradeFromAtlas?: (asset: PreselectedTradeAsset) => void;
     watchlist?: string[];
@@ -65,6 +66,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
     hub,
     onClose,
     onOpenAssetChart,
+    onOpenInlineTrade,
     onTickerClick,
     onTradeFromAtlas,
     watchlist = [],
@@ -546,7 +548,9 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                         type="button"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
-                                                            if (onTradeFromAtlas) {
+                                                            if (onOpenInlineTrade) {
+                                                                onOpenInlineTrade(asset);
+                                                            } else if (onTradeFromAtlas) {
                                                                 onTradeFromAtlas({
                                                                     symbol: asset.symbol,
                                                                     name: asset.name,
@@ -624,9 +628,38 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                             key={tk}
                                                             type="button"
                                                             onClick={() => {
-                                                                const asset = resolveTickerToPreselected(tk);
-                                                                if (onTradeFromAtlas) onTradeFromAtlas(asset);
-                                                                else onTickerClick(tk);
+                                                                const resolved = resolveTickerToPreselected(tk);
+                                                                if (onOpenInlineTrade) {
+                                                                    const localMatch = previewAssets.find(
+                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
+                                                                    ) || STATIC_GLOBAL_ASSETS.find(
+                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
+                                                                    );
+                                                                    onOpenInlineTrade(
+                                                                        localMatch || {
+                                                                            id: `news-${resolved.symbol}`,
+                                                                            symbol: resolved.symbol,
+                                                                            name: resolved.name,
+                                                                            category: 'STOCKS',
+                                                                            price: resolved.price ?? 100,
+                                                                            prevPrice: resolved.price ?? 100,
+                                                                            bid: (resolved.price ?? 100) * 0.9995,
+                                                                            ask: (resolved.price ?? 100) * 1.0005,
+                                                                            dayLow: (resolved.price ?? 100) * 0.985,
+                                                                            dayHigh: (resolved.price ?? 100) * 1.015,
+                                                                            changePct: 0.45,
+                                                                            changePts: 0.45,
+                                                                            flash: null,
+                                                                            decimals: (resolved.price ?? 100) < 5 ? 4 : 2,
+                                                                            sparkline: [99, 99.4, 99.8, 100],
+                                                                            source: 'live_engine'
+                                                                        }
+                                                                    );
+                                                                } else if (onTradeFromAtlas) {
+                                                                    onTradeFromAtlas(resolved);
+                                                                } else {
+                                                                    onTickerClick(tk);
+                                                                }
                                                             }}
                                                             className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-[#10B981]/20 border border-white/10 text-[9px] font-mono font-bold text-cyan-300 hover:text-[#10B981] cursor-pointer transition"
                                                         >
@@ -647,6 +680,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                         <LiveMarketsTable
                             hub={hub}
                             onOpenAssetChart={onOpenAssetChart}
+                            onOpenInlineTrade={onOpenInlineTrade}
                             onTradeFromAtlas={onTradeFromAtlas}
                             watchlist={watchlist}
                             onToggleWatchlist={onToggleWatchlist}
@@ -706,86 +740,80 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                     </span>
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                <div className="flex flex-col gap-3 w-full min-w-0">
                                     {filteredNews.map((news) => {
                                         const displaySent =
                                             news.aiImpact.sentiment === 'NEUTRAL'
-                                                ? 'VOLATILITÀ'
+                                                ? 'NEUTRAL'
                                                 : news.aiImpact.sentiment;
                                         const sentClasses =
                                             displaySent === 'BULLISH'
                                                 ? 'bg-emerald-500/15 text-[#10B981] border-emerald-500/40'
                                                 : displaySent === 'BEARISH'
-                                                ? 'bg-rose-500/15 text-rose-400 border-rose-500/40'
+                                                ? 'bg-rose-500/15 text-[#EF4444] border-rose-500/40'
                                                 : 'bg-amber-500/15 text-amber-300 border-amber-500/40';
                                         const isReasoningOpen = !!expandedNewsReasoning[news.id];
 
                                         return (
                                             <article
                                                 key={news.id}
-                                                className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex flex-col justify-between space-y-3"
+                                                className="w-full min-w-0 p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col gap-2.5"
                                             >
-                                                <div className="space-y-2.5">
-                                                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                                            <span className="px-2 py-0.5 rounded bg-white/[0.07] text-slate-200 font-bold uppercase">
-                                                                {news.category}
-                                                            </span>
-                                                            <span className="text-slate-300 font-semibold">
-                                                                {news.source}
-                                                            </span>
-                                                            {news.isLiveFeed && (
-                                                                <span className="text-[#10B981] font-bold">
-                                                                    · LIVE
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        <span className="shrink-0">
+                                                {/* Row 1: Source + Time + Sentiment Badge */}
+                                                <div className="w-full min-w-0 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                                                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.07] text-slate-200 font-bold uppercase shrink-0">
+                                                            {news.source}
+                                                        </span>
+                                                        <span className="text-slate-400 shrink-0">
                                                             {news.timeAgo}
                                                         </span>
                                                     </div>
-
-                                                    <a
-                                                        href={news.url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="group flex items-start justify-between gap-2 text-xs sm:text-sm font-extrabold text-white hover:text-[#10B981] leading-snug transition"
+                                                    <span
+                                                        className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black border shrink-0 ${sentClasses}`}
                                                     >
-                                                        <span>{news.title}</span>
-                                                        <ExternalLink className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#10B981] shrink-0 mt-0.5" />
-                                                    </a>
+                                                        {displaySent}
+                                                    </span>
                                                 </div>
 
-                                                {/* Dedicated AI MARKET IMPACT Box (Causal Chain + Mechanism + Horizon) */}
-                                                <div className="p-3 rounded-xl bg-[#05080F]/90 border border-white/[0.07] space-y-2">
+                                                {/* Row 2: Complete Readable Headline (break-words whitespace-normal) */}
+                                                <a
+                                                    href={news.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="group w-full min-w-0 flex items-start justify-between gap-2 text-xs sm:text-[13px] font-extrabold text-white hover:text-[#10B981] leading-snug transition"
+                                                >
+                                                    <span className="break-words whitespace-normal min-w-0">
+                                                        {news.title}
+                                                    </span>
+                                                    <ExternalLink className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#10B981] shrink-0 mt-0.5" />
+                                                </a>
+
+                                                {/* Row 3: Alice & Corrado AI Summary Box + Clickable Asset Pills */}
+                                                <div className="w-full min-w-0 p-3 rounded-xl bg-[#050810]/90 border border-white/[0.08] space-y-2">
                                                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                                                        <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black text-cyan-300 uppercase">
+                                                        <span className="inline-flex items-center gap-1.5 text-[9.5px] font-mono font-black text-amber-200 uppercase">
                                                             <Zap className="w-3 h-3 text-[#10B981]" />
-                                                            <span>AI MARKET IMPACT</span>
+                                                            <span>AI IMPACT · ALICE &amp; CORRADO</span>
                                                         </span>
-                                                        <div className="flex items-center gap-1.5">
-                                                            {news.aiImpact.horizon && (
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-white/[0.06] text-slate-300 border border-white/[0.1]">
-                                                                    <Clock className="w-2.5 h-2.5 text-cyan-400" />
-                                                                    {news.aiImpact.horizon}
-                                                                </span>
-                                                            )}
-                                                            <span
-                                                                className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black border ${sentClasses}`}
-                                                            >
-                                                                {displaySent}
+                                                        {news.aiImpact.horizon && (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-white/[0.06] text-slate-300 border border-white/[0.1]">
+                                                                <Clock className="w-2.5 h-2.5 text-cyan-400" />
+                                                                {news.aiImpact.horizon}
                                                             </span>
-                                                        </div>
+                                                        )}
                                                     </div>
 
                                                     {news.aiImpact.transmissionMechanism && (
-                                                        <div className="flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-500/[0.07] border border-cyan-500/20 text-[10px] font-mono text-cyan-200 leading-snug">
+                                                        <div className="w-full min-w-0 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-500/[0.07] border border-cyan-500/20 text-[10px] font-mono text-cyan-200 leading-snug">
                                                             <GitBranch className="w-3 h-3 text-cyan-400 shrink-0 mt-0.5" />
-                                                            <span>{news.aiImpact.transmissionMechanism}</span>
+                                                            <span className="break-words whitespace-normal min-w-0">
+                                                                {news.aiImpact.transmissionMechanism}
+                                                            </span>
                                                         </div>
                                                     )}
 
-                                                    <p className="text-[11px] text-slate-300 leading-relaxed">
+                                                    <p className="w-full min-w-0 text-[11px] text-slate-300 leading-relaxed break-words whitespace-normal">
                                                         {news.aiImpact.operationalImpact}
                                                     </p>
 
@@ -872,16 +900,44 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                     )}
                                                                 </div>
                                                                 <div className="flex items-center gap-1.5">
-                                                                    {onTradeFromAtlas && (
+                                                                    {(onOpenInlineTrade || onTradeFromAtlas) && (
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => {
                                                                                 setSelectedNewsTickerPopover(null);
-                                                                                onTradeFromAtlas(resolved);
+                                                                                if (onOpenInlineTrade) {
+                                                                                    const localMatch = buildCountryLocalAssets(hub).find(
+                                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
+                                                                                    ) || STATIC_GLOBAL_ASSETS.find(
+                                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
+                                                                                    );
+                                                                                    onOpenInlineTrade(
+                                                                                        localMatch || {
+                                                                                            id: `news-pop-${resolved.symbol}`,
+                                                                                            symbol: resolved.symbol,
+                                                                                            name: resolved.name,
+                                                                                            category: 'STOCKS',
+                                                                                            price: resolved.price ?? 100,
+                                                                                            prevPrice: resolved.price ?? 100,
+                                                                                            bid: (resolved.price ?? 100) * 0.9995,
+                                                                                            ask: (resolved.price ?? 100) * 1.0005,
+                                                                                            dayLow: (resolved.price ?? 100) * 0.985,
+                                                                                            dayHigh: (resolved.price ?? 100) * 1.015,
+                                                                                            changePct: 0.45,
+                                                                                            changePts: 0.45,
+                                                                                            flash: null,
+                                                                                            decimals: (resolved.price ?? 100) < 5 ? 4 : 2,
+                                                                                            sparkline: [99, 99.4, 99.8, 100],
+                                                                                            source: 'live_engine'
+                                                                                        }
+                                                                                    );
+                                                                                } else if (onTradeFromAtlas) {
+                                                                                    onTradeFromAtlas(resolved);
+                                                                                }
                                                                             }}
                                                                             className="px-2.5 py-1 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black inline-flex items-center gap-1 cursor-pointer active:scale-95"
                                                                         >
-                                                                            <span>Apri in Trade</span>
+                                                                            <span>Trade</span>
                                                                             <ArrowUpRight className="w-3 h-3" />
                                                                         </button>
                                                                     )}

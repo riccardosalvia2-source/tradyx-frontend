@@ -30,6 +30,7 @@ import { AtlasBrokerChartPanel } from './AtlasBrokerChartPanel';
 interface LiveMarketsTableProps {
     hub: GlobalHub;
     onOpenAssetChart: (asset: AtlasLiveAsset) => void;
+    onOpenInlineTrade?: (asset: AtlasLiveAsset) => void;
     onTradeFromAtlas?: (asset: PreselectedTradeAsset) => void;
     watchlist?: string[];
     onToggleWatchlist?: (symbol: string, meta?: Partial<PreselectedTradeAsset>) => boolean;
@@ -80,7 +81,7 @@ const MiniSparkline: React.FC<{ data: number[]; isPositive: boolean }> = React.m
 MiniSparkline.displayName = 'MiniSparkline';
 
 export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
-    ({ hub, onOpenAssetChart, onTradeFromAtlas, watchlist = [], onToggleWatchlist }) => {
+    ({ hub, onOpenAssetChart, onOpenInlineTrade, onTradeFromAtlas, watchlist = [], onToggleWatchlist }) => {
         const [assetCategory, setAssetCategory] = useState<AtlasAssetCategory>('COUNTRY');
         const [assetSearch, setAssetSearch] = useState<string>('');
         const [isLiveRunning, setIsLiveRunning] = useState<boolean>(true);
@@ -205,10 +206,21 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
         }, [isLiveRunning]);
 
         const displayedAssets = useMemo(() => {
-            const pool =
-                assetCategory === 'COUNTRY'
-                    ? localAssets
-                    : globalAssets.filter((a) => a.category === assetCategory);
+            let pool: AtlasLiveAsset[];
+            if (assetCategory === 'COUNTRY') {
+                pool = localAssets;
+            } else {
+                const countryMatches = localAssets.filter((a) => a.category === assetCategory);
+                const seen = new Set(countryMatches.map((a) => a.symbol.toUpperCase()));
+                const globalMatches = globalAssets.filter(
+                    (a) => a.category === assetCategory && !seen.has(a.symbol.toUpperCase())
+                );
+                // Prioritize country-specific instruments first, then fill with top global benchmarks if category is global (Commodities/Crypto/etc.)
+                pool =
+                    countryMatches.length >= 3
+                        ? [...countryMatches, ...globalMatches.slice(0, 4)]
+                        : [...countryMatches, ...globalMatches];
+            }
 
             const q = assetSearch.trim().toLowerCase();
             if (!q) return pool;
@@ -272,6 +284,10 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
 
         const handleTradeClick = (e: React.MouseEvent, asset: AtlasLiveAsset) => {
             e.stopPropagation();
+            if (onOpenInlineTrade) {
+                onOpenInlineTrade(asset);
+                return;
+            }
             if (!onTradeFromAtlas) {
                 onOpenAssetChart(asset);
                 return;
@@ -406,9 +422,18 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                     : undefined
                             }
                             onOpenFullscreenChart={onOpenAssetChart}
-                            onTradeDirection={(preselected) => {
-                                if (onTradeFromAtlas) {
-                                    onTradeFromAtlas(preselected);
+                            onTradeDirection={() => {
+                                if (onOpenInlineTrade) {
+                                    onOpenInlineTrade(selectedChartAsset);
+                                } else if (onTradeFromAtlas) {
+                                    onTradeFromAtlas({
+                                        symbol: selectedChartAsset.symbol,
+                                        name: selectedChartAsset.name,
+                                        assetClass: selectedChartAsset.category,
+                                        price: selectedChartAsset.price,
+                                        currency: selectedChartAsset.unit || hub.currencyCode,
+                                        sourceCountry: `${hub.countryName} · ${hub.city}`
+                                    });
                                 } else {
                                     onOpenAssetChart(selectedChartAsset);
                                 }
