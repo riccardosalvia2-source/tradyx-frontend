@@ -90,19 +90,19 @@ function buildLocalOrbitalGlobeStyle(
 ): StyleSpecification {
     return {
         version: 8,
-        name: 'Tradyx Neutral Daylight Orbital 3D Globe',
+        name: 'Tradyx Earth Orbital 3D Globe',
         projection: { type: 'globe' },
         sky: {
-            'sky-color': '#0B0F17',
-            'sky-horizon-blend': 0.35,
+            'sky-color': '#090D14',
+            'sky-horizon-blend': 0.32,
             'horizon-color': '#CBD5E1',
-            'horizon-fog-blend': 0.12,
-            'fog-color': '#080C12',
+            'horizon-fog-blend': 0.18,
+            'fog-color': '#94A3B8',
             'fog-ground-blend': 0,
-            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.55, 4, 0.25, 6.5, 0]
+            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.72, 4.5, 0.35, 7, 0]
         },
         sources: {
-            'earth-orbital': {
+            'earth-orbital-surface': {
                 type: 'image',
                 url: LOCAL_EARTH_TEXTURE_URL,
                 coordinates: [
@@ -122,7 +122,7 @@ function buildLocalOrbitalGlobeStyle(
             }
         },
         layers: [
-            // 1. Neutral Dark Charcoal-Slate Ocean Backdrop (#080C12, ZERO blue wash)
+            // 1. Neutral Ultra-Dark Charcoal Ocean Backdrop (#080C12, zero blue tint)
             {
                 id: 'ocean-backdrop',
                 type: 'background',
@@ -130,11 +130,11 @@ function buildLocalOrbitalGlobeStyle(
                     'background-color': '#080C12'
                 }
             },
-            // 2. Local Desaturated Warm-Stone Daylight Relief + Subtle Golden City Lights (Zero API Key)
+            // 2. Local Calibrated Daylight-Toned Topographic Earth + Subtle Golden City Lights
             {
-                id: 'earth-orbital-layer',
+                id: 'earth-orbital-surface-layer',
                 type: 'raster',
-                source: 'earth-orbital',
+                source: 'earth-orbital-surface',
                 paint: {
                     'raster-opacity': 1,
                     'raster-contrast': 0.04,
@@ -151,8 +151,8 @@ function buildLocalOrbitalGlobeStyle(
                 type: 'line',
                 source: 'countries-borders',
                 paint: {
-                    'line-color': 'rgba(248, 250, 252, 0.20)',
-                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.4, 0.65, 5, 1.0]
+                    'line-color': 'rgba(255, 255, 255, 0.16)',
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.4, 0.6, 5, 1.0]
                 }
             },
             // 4. Soft Diffused Warm Amber Urban Aura
@@ -572,7 +572,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 className={`${isHidden ? 'hidden' : 'block'} relative w-full h-full overflow-hidden`}
                 style={{
                     background:
-                        'radial-gradient(ellipse at 50% 48%, #151922 0%, #0C1017 62%, #080B10 100%)'
+                        'radial-gradient(ellipse at 50% 48%, #151A24 0%, #0C1018 62%, #080B12 100%)'
                 }}
             >
                 {/* Deep Space Starfield Backdrop */}
@@ -592,17 +592,17 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Subtle Outer Rim-Only Atmospheric Glow Behind Sphere (Zero Blue Wash Over Land) */}
+                {/* Soft Neutral White-Ice Outer Rim Glow Strictly Behind the Sphere Edge */}
                 <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 z-[1]"
                     style={{
                         background:
-                            'radial-gradient(circle at 50% 48%, transparent 32%, rgba(226,232,240,0.08) 44%, rgba(186,230,253,0.11) 50%, transparent 64%)'
+                            'radial-gradient(circle at 50% 48%, rgba(226,232,240,0.12) 0%, rgba(186,230,253,0.06) 36%, transparent 64%)'
                     }}
                 />
 
-                {/* Smoothly Faded-In MapLibre 3D WebGL Canvas (Local Neutral Daylight Orbital Earth) */}
+                {/* Smoothly Faded-In MapLibre 3D WebGL Canvas (Local NASA Earth at Night) */}
                 <div
                     ref={containerRef}
                     className={`relative z-10 w-full h-full transition-opacity duration-500 ${
