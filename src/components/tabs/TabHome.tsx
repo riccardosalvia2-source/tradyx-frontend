@@ -130,12 +130,11 @@ export const TabHome: React.FC<TabHomeProps> = ({
     const displayInitial = displayName ? displayName.charAt(0).toUpperCase() : 'T';
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             
-            {/* 1. TOP ROW (BENTO 12-COL): WELCOME + BALANCE/KPI AFFIANCATI */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left 5 cols: Welcome Header + ATLAS Launcher */}
-                <div className="lg:col-span-5 flex flex-col gap-5">
+            {/* 1. WELCOME + ATLAS + BALANCE/KPI (LAYOUT VERTICALE PULITO) */}
+            <div className="w-full min-w-0 flex flex-col gap-4">
+                <div className="w-full min-w-0 flex flex-col gap-4">
                     <header className="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl glass-header">
                         <div className="flex items-center gap-3 min-w-0">
                             <button
@@ -229,8 +228,8 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     </GlowCard>
                 </div>
 
-                {/* Right 7 cols: Main Available Balance & Key KPIs */}
-                <div className="lg:col-span-7">
+                {/* Main Available Balance & Key KPIs */}
+                <div className="w-full min-w-0">
                     <GlowCard variant="emerald" className="p-5 sm:p-6">
                 <div className="absolute top-0 right-0 w-44 h-44 bg-[#10B981]/5 blur-[60px] rounded-full pointer-events-none" />
                 <div className="absolute bottom-0 left-0 w-36 h-36 bg-[#2563EB]/10 blur-[50px] rounded-full pointer-events-none" />
@@ -339,10 +338,10 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 </div>
             </div>
 
-            {/* 2. MIDDLE ROW (BENTO 12-COL): PERFORMANCE FLOW (8 COLS) + MONTHLY ALLOCATION & WATCHLIST (4 COLS) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left 8 cols: Performance Flow Institutional Chart */}
-                <GlowCard className="lg:col-span-8 p-5 sm:p-6">
+            {/* 2. PERFORMANCE FLOW + MONTHLY ALLOCATION & WATCHLIST (VERTICALE ARIOSO) */}
+            <div className="w-full min-w-0 flex flex-col gap-4">
+                {/* Performance Flow Institutional Chart */}
+                <GlowCard className="w-full min-w-0 p-5 sm:p-6">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-white">
@@ -413,8 +412,8 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     </div>
                 </GlowCard>
 
-                {/* Right 4 cols: Monthly Allocation + Watchlist Live */}
-                <div className="lg:col-span-4 flex flex-col gap-5">
+                {/* Monthly Allocation + Watchlist Live */}
+                <div className="w-full min-w-0 flex flex-col gap-4">
                     <GlowCard className="p-5">
                         <div className="space-y-3">
                             <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
@@ -580,10 +579,10 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 </div>
             </div>
 
-            {/* 3. BOTTOM ROW (BENTO 12-COL): ULTIME OPERAZIONI (7 COLS) + AI INSIGHT & QUICK ACTIONS (5 COLS) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left 7 cols: Ultime Operazioni */}
-                <GlowCard className="lg:col-span-7 p-5">
+            {/* 3. ULTIME OPERAZIONI + AI INSIGHT & QUICK ACTIONS */}
+            <div className="w-full min-w-0 flex flex-col gap-4">
+                {/* Ultime Operazioni */}
+                <GlowCard className="w-full min-w-0 p-5">
                     <div className="space-y-3">
                         <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                             <span className="text-xs font-mono font-black text-white uppercase tracking-wider">
@@ -647,9 +646,9 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     </div>
                 </GlowCard>
 
-                {/* Right 5 cols: Behavioral AI Insight & Quick Actions */}
-                <div className="lg:col-span-5 flex flex-col gap-3.5 justify-between">
-                    <GlowCard variant="amber" className="p-4 flex-1">
+                {/* Behavioral AI Insight & Quick Actions */}
+                <div className="w-full min-w-0 flex flex-col gap-4">
+                    <GlowCard variant="amber" className="p-5">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-mono font-black uppercase tracking-wider text-amber-200 flex items-center gap-1.5">

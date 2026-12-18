@@ -59,6 +59,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
     formatTimestamp
 }) => {
     const [isRevealed, setIsRevealed] = useState<boolean>(false);
+    const [isDragging, setIsDragging] = useState<boolean>(false);
     const isOpen =
         trade.status === 'OPEN' ||
         (!trade.exit_price && Math.abs(Number(trade.pnl) || 0) < 1e-9 && (trade.entry_price ?? 0) > 0);
@@ -86,8 +87,14 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
             }}
             className="relative w-full rounded-2xl overflow-hidden select-none"
         >
-            {/* Background rosso sottostante con pulsante "ELIMINA" (stile iOS nativo) */}
-            <div className="absolute inset-y-0 right-0 w-24 bg-[#DC2626] rounded-r-2xl flex items-center justify-center z-0">
+            {/* Background rosso sottostante visibile SOLO durante swipe / reveal (zero bleeding a riposo) */}
+            <div
+                className={`absolute inset-y-0 right-0 w-24 bg-[#DC2626] rounded-r-2xl flex items-center justify-center z-0 transition-opacity duration-150 ${
+                    isDragging || isRevealed
+                        ? 'opacity-100 pointer-events-auto'
+                        : 'opacity-0 pointer-events-none'
+                }`}
+            >
                 <button
                     type="button"
                     onClick={(e) => {
@@ -101,14 +108,16 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                 </button>
             </div>
 
-            {/* Card frontale trascinabile */}
+            {/* Card frontale trascinabile — sfondo neutro scuro, SOLO bordo verde/rosso */}
             <motion.div
                 drag="x"
                 dragConstraints={{ left: -96, right: 0 }}
                 dragElastic={0.15}
                 animate={{ x: isRevealed ? -96 : 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                onDragStart={() => setIsDragging(true)}
                 onDragEnd={(_, info) => {
+                    setIsDragging(false);
                     if (info.offset.x < -35 || info.velocity.x < -250) {
                         setIsRevealed(true);
                     } else {
@@ -122,10 +131,10 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                         onSelect(trade);
                     }
                 }}
-                className={`w-full rounded-2xl p-3.5 sm:p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col space-y-2.5 relative z-10 bg-[#101726]/82 backdrop-blur-xl border shadow-[0_10px_32px_rgba(0,0,0,0.45)] ${
-                    isOpen
-                        ? 'border-[#10B981]/45 hover:border-[#10B981]/70'
-                        : 'border-white/15 hover:border-white/25'
+                className={`w-full min-w-0 rounded-2xl p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col gap-3 relative z-10 bg-[#0F172A]/85 backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.42)] ${
+                    isProfit
+                        ? 'border border-emerald-500/60 hover:border-emerald-400/80'
+                        : 'border border-rose-500/60 hover:border-rose-400/80'
                 }`}
             >
                 {/* Top Row: Asset Pair, Direction, OPEN/ATLAS Badges, Live/Realized PnL */}
@@ -549,9 +558,9 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
     }, [closingTrade, exitPriceDraft]);
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
-            {/* Top Sticky Glass Header */}
-            <header className="glass-header sticky top-0 z-30 px-3 py-2.5 rounded-2xl flex items-center justify-between shadow-xl">
+        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
+            {/* Top Glass Header */}
+            <header className="glass-header px-4 py-3 rounded-2xl flex items-center justify-between shadow-xl">
                 <div className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl glass-subcard border border-[#10B981]/40 flex items-center justify-center shadow-md shrink-0">
                         <span className="font-sans font-black text-base text-[#10B981]">T</span>
@@ -707,10 +716,10 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                 )}
             </div>
 
-            {/* SEZIONE 1: STORICO ATTIVO */}
+            {/* SEZIONE 1: STORICO ATTIVO (Singola colonna verticale pulita) */}
             {activeTab === 'active' && (
                 <SmoothViewTransition viewKey="history-active">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+                    <div className="grid grid-cols-1 gap-4 w-full min-w-0">
                         <AnimatePresence mode="popLayout">
                             {filteredTrades.map((trade) => (
                                 <SwipeableTradeCard

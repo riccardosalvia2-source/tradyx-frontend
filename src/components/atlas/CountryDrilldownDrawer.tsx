@@ -331,10 +331,10 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 <SmoothViewTransition viewKey={`${hub.id}-${activeTab}`}>
                     {/* TAB 0: PANORAMICA & FDI (ALL-IN-ONE COMMAND SUMMARY) */}
                     {activeTab === 'OVERVIEW' && (
-                        <div className="space-y-3.5">
-                            {/* Macro Key Indicators Grid */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
-                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                        <div className="w-full min-w-0 flex flex-col gap-4">
+                            {/* Macro Key Indicators Grid (Spacious 2x2) */}
+                            <div className="grid grid-cols-2 gap-2.5 font-mono">
+                                <div className="p-3 rounded-xl bg-[#0F172A]/82 backdrop-blur-xl border border-white/15">
                                     <span className="text-[9px] uppercase text-slate-400 block">
                                         PIL YoY
                                     </span>
@@ -349,7 +349,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.gdpGrowth.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                <div className="p-3 rounded-xl bg-[#0F172A]/82 backdrop-blur-xl border border-white/15">
                                     <span className="text-[9px] uppercase text-slate-400 block">
                                         Inflazione CPI
                                     </span>
@@ -357,7 +357,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.inflationCpi.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                <div className="p-3 rounded-xl bg-[#0F172A]/82 backdrop-blur-xl border border-white/15">
                                     <span className="text-[9px] uppercase text-slate-400 block">
                                         Tasso Centrale
                                     </span>
@@ -365,7 +365,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.policyRate.toFixed(2)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10">
+                                <div className="p-3 rounded-xl bg-[#0F172A]/82 backdrop-blur-xl border border-white/15">
                                     <span className="text-[9px] uppercase text-slate-400 block">
                                         Bond 10Y
                                     </span>
@@ -376,7 +376,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             </div>
 
                             {/* FDI Donut Ring + Sectoral Horizontal Bars */}
-                            <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 space-y-3">
+                            <div className="p-3.5 rounded-2xl bg-[#0F172A]/82 backdrop-blur-xl border border-white/15 space-y-3">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-1.5">
                                         <LayoutGrid className="w-3.5 h-3.5 text-[#10B981]" />
@@ -453,7 +453,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             </div>
 
                             {/* Compact Markets Table with Green/Red Mini-Sparklines */}
-                            <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 space-y-2.5">
+                            <div className="p-3.5 rounded-2xl bg-[#0F172A]/82 backdrop-blur-xl border border-white/15 space-y-2.5">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
@@ -501,16 +501,18 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     </div>
                                                 </div>
 
-                                                <svg width="52" height="18" className="shrink-0 overflow-visible">
-                                                    <polyline
-                                                        fill="none"
-                                                        stroke={isPos ? '#10B981' : '#EF4444'}
-                                                        strokeWidth="1.6"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        points={sparkPts}
-                                                    />
-                                                </svg>
+                                                <div className="w-14 h-5 shrink-0 overflow-hidden flex items-center justify-center">
+                                                    <svg width="52" height="18" viewBox="0 0 52 18" className="w-14 h-5 block overflow-hidden">
+                                                        <polyline
+                                                            fill="none"
+                                                            stroke={isPos ? '#10B981' : '#EF4444'}
+                                                            strokeWidth="1.6"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            points={sparkPts}
+                                                        />
+                                                    </svg>
+                                                </div>
 
                                                 <div className="text-right font-mono shrink-0 w-20">
                                                     <div className="text-xs font-black text-white tabular-nums">

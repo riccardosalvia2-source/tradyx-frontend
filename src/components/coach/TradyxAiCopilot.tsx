@@ -522,10 +522,10 @@ export const TradyxAiCopilot: React.FC = () => {
     }, [messages]);
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* LEFT COLUMN (4 COLS DESKTOP): TELEMETRY HEADER + TRADYX PLUS PREVIEW */}
-                <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-24">
+        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
+            <div className="w-full min-w-0 flex flex-col gap-4">
+                {/* TELEMETRY HEADER + TRADYX PLUS PREVIEW */}
+                <div className="w-full min-w-0 flex flex-col gap-4">
             {/* =============================================================== */}
             {/* LIVE NEURAL TELEMETRY HEADER                                    */}
             {/* =============================================================== */}
@@ -684,12 +684,10 @@ export const TradyxAiCopilot: React.FC = () => {
                 </div>
             )}
 
-            {/* =============================================================== */}
-            {/* CONVERSATIONAL CHAT STREAM (RIGHT 8 COLS DESKTOP)               */}
-            {/* =============================================================== */}
+            {/* CONVERSATIONAL CHAT STREAM */}
             </div>
-            <div className="lg:col-span-8 flex flex-col min-h-[480px]">
-            <GlowCard as="div" className="flex-1 p-4 sm:p-5 min-h-[480px]">
+            <div className="w-full min-w-0 flex flex-col">
+            <GlowCard as="div" className="w-full min-w-0 p-4 sm:p-5">
                 <div className="w-full space-y-4">
                 {messages.length === 0 && (
                     <div className="py-5 flex flex-col items-center text-center space-y-5 animate-in fade-in">
@@ -933,7 +931,7 @@ export const TradyxAiCopilot: React.FC = () => {
                         e.preventDefault();
                         void sendMessage();
                     }}
-                    className="w-full max-w-[1440px] mx-auto flex items-center gap-2 px-2 sm:px-4"
+                    className="w-full max-w-3xl mx-auto flex items-center gap-2 px-2 sm:px-4"
                 >
                     <input
                         type="text"

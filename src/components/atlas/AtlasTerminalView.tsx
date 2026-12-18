@@ -13,7 +13,8 @@ import {
     MapPin,
     ChevronRight,
     PanelLeftClose,
-    PanelLeftOpen
+    PanelLeftOpen,
+    PanelRightOpen
 } from 'lucide-react';
 import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT, getExchangeStatus } from '../../data/globalHubs';
 import { GlobalHub, AtlasLiveAsset } from '../../types/atlas';
@@ -89,10 +90,12 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
 
     const [selectedHub, setSelectedHub] = useState<GlobalHub | null>(() => {
         if (externalSelectedHub) return externalSelectedHub;
-        if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
-            return getDefaultItalyHub();
-        }
-        return null;
+        return getDefaultItalyHub();
+    });
+
+    const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(() => {
+        if (externalSelectedHub) return true;
+        return typeof window !== 'undefined' ? window.innerWidth >= 1024 : false;
     });
 
     const [isDirectoryOpen, setIsDirectoryOpen] = useState<boolean>(true);
@@ -112,6 +115,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
     useEffect(() => {
         if (externalSelectedHub) {
             setSelectedHub(externalSelectedHub);
+            setIsDrawerOpen(true);
             useNeuralTelemetryStore.getState().setActiveAtlasHub(externalSelectedHub);
         }
     }, [externalSelectedHub]);
@@ -141,13 +145,14 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
 
     const handleSelectHub = useCallback((hub: GlobalHub) => {
         setSelectedHub(hub);
+        setIsDrawerOpen(true);
         setIsMobileSearchOpen(false);
         useNeuralTelemetryStore.getState().setActiveAtlasHub(hub);
     }, []);
 
     const handleCloseHub = useCallback(() => {
-        setSelectedHub(null);
-        useNeuralTelemetryStore.getState().setActiveAtlasHub(null);
+        // Keep selectedHub preserved so the user can reopen the right panel with 1 click
+        setIsDrawerOpen(false);
     }, []);
 
     const handleOpenAssetChart = useCallback((asset: AtlasLiveAsset) => {
@@ -196,7 +201,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
         [selectedHub]
     );
 
-    const hideGlobeOnMobileOverlay = !isDesktop && selectedHub !== null;
+    const hideGlobeOnMobileOverlay = !isDesktop && isDrawerOpen && selectedHub !== null;
 
     return (
         <div
@@ -360,8 +365,23 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                         isHidden={hideGlobeOnMobileOverlay}
                     />
 
+                    {/* Reopen Right Country Panel Button (Visible whenever drawer is closed & a hub is selected) */}
+                    {!isDrawerOpen && selectedHub && (
+                        <button
+                            type="button"
+                            onClick={() => setIsDrawerOpen(true)}
+                            className="absolute right-3.5 top-28 lg:top-3.5 z-30 bg-[#0F172A]/90 hover:bg-[#1E293B] border border-white/20 hover:border-[#10B981]/60 backdrop-blur-md px-3.5 py-2 rounded-xl text-xs font-mono font-bold text-white inline-flex items-center gap-2 shadow-[0_8px_28px_rgba(0,0,0,0.55)] cursor-pointer transition active:scale-95"
+                            title={`Riapri pannello ${selectedHub.countryName} (${selectedHub.city})`}
+                        >
+                            <PanelRightOpen className="w-4 h-4 text-[#10B981] shrink-0" />
+                            <span className="truncate max-w-[200px]">
+                                Apri Pannello • {selectedHub.city}
+                            </span>
+                        </button>
+                    )}
+
                     {/* Mobile-Only Floating Search & Group Pills (Hidden whenever Country Drawer is open) */}
-                    {!isDesktop && !selectedHub && (
+                    {!isDesktop && !isDrawerOpen && (
                         <div className="absolute top-3 left-3 right-3 z-30 space-y-2 pointer-events-auto">
                             <div className="relative flex items-center gap-2">
                                 <div className="relative flex-1">
@@ -444,8 +464,8 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                 </div>
 
                 {/* COLUMN 3 (RIGHT — DESKTOP EMBEDDED) OR MOBILE FULLSCREEN OVERLAY */}
-                {selectedHub && isDesktop && (
-                    <div className="w-[400px] xl:w-[445px] shrink-0 h-full z-20">
+                {selectedHub && isDrawerOpen && isDesktop && (
+                    <div className="w-[410px] xl:w-[450px] shrink-0 h-full z-20">
                         <CountryDrawer
                             hub={selectedHub}
                             layoutMode="embedded"
@@ -464,7 +484,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                     </div>
                 )}
 
-                {selectedHub && !isDesktop && (
+                {selectedHub && isDrawerOpen && !isDesktop && (
                     <CountryDrawer
                         hub={selectedHub}
                         layoutMode="overlay"
@@ -473,7 +493,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                         onOpenInlineTrade={(asset) => setInlineTradeAsset(asset)}
                         onTickerClick={handleTickerClick}
                         onTradeFromAtlas={(asset) => {
-                            setSelectedHub(null);
+                            setIsDrawerOpen(false);
                             if (onTradeFromAtlas) onTradeFromAtlas(asset);
                             else if (onNavigateToTrade) onNavigateToTrade(asset.symbol);
                         }}

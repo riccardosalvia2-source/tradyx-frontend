@@ -158,7 +158,7 @@ export const TabStats: React.FC = () => {
     const areaFill = `${pathLine} L ${points[points.length - 1].x} ${chartH} L ${points[0].x} ${chartH} Z`;
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             
             {/* Top Section Header */}
             <header className="glass-header px-4 py-3 rounded-2xl flex items-center justify-between shadow-xl">
@@ -229,9 +229,9 @@ export const TabStats: React.FC = () => {
                 </div>
             )}
 
-            {/* ROW 1: 2-Column Top KPI Grid (Net Profit + Win/Loss Ratio) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-7">
+            {/* ROW 1: Vertical KPI Stack (Net Profit + Win/Loss Ratio) */}
+            <div className="w-full min-w-0 flex flex-col gap-4">
+            <div className="w-full min-w-0">
             {/* 1. CARD "NET PROFIT" CON METRICHE ISTITUZIONALI */}
             <GlowCard variant={totalPnl >= 0 ? 'emerald' : 'crimson'} className="p-5 sm:p-6">
                 <div className="space-y-3">
@@ -281,7 +281,7 @@ export const TabStats: React.FC = () => {
             </GlowCard>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="w-full min-w-0">
             {/* 2. CIAMBELLA GRAFICA "WIN / LOSS RATIO" */}
             <GlowCard className="p-5">
                 <div className="space-y-3">
@@ -382,10 +382,10 @@ export const TabStats: React.FC = () => {
             </div>
             </div>
 
-            {/* ROW 2: Equity Performance (7 cols) + Performance Heatmap (5 cols) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* ROW 2: Equity Performance + Performance Heatmap (Verticale Pulito) */}
+            <div className="w-full min-w-0 flex flex-col gap-4">
             {/* 3. GRAFICO "EQUITY PERFORMANCE" */}
-            <GlowCard className="lg:col-span-7 p-5">
+            <GlowCard className="w-full min-w-0 p-5">
                 <div className="space-y-3">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-mono font-bold text-white uppercase">
@@ -485,7 +485,7 @@ export const TabStats: React.FC = () => {
             </GlowCard>
 
             {/* 4. PERFORMANCE HEATMAP */}
-            <GlowCard className="lg:col-span-5 p-5">
+            <GlowCard className="w-full min-w-0 p-5">
                 <div className="space-y-3">
                 <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                     <span className="text-xs font-mono font-bold text-white uppercase flex items-center gap-1.5">
@@ -553,8 +553,8 @@ export const TabStats: React.FC = () => {
             </GlowCard>
             </div>
 
-            {/* ROW 3: 3-Column Metrics Grid (Hourly + Drawdown + Impact of Errors) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+            {/* ROW 3: Vertical Metrics Stack (Hourly + Drawdown + Impact of Errors) */}
+            <div className="w-full min-w-0 flex flex-col gap-4">
             {/* 5. ISTOGRAMMA "HOURLY DISTRIBUTION" */}
             <GlowCard className="p-5">
                 <div className="space-y-3">
@@ -689,7 +689,7 @@ export const TabStats: React.FC = () => {
                     </span>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 font-mono">
+                <div className="grid grid-cols-1 gap-4 font-mono">
                     {/* BIAS 1: LOSS AVERSION / DISPOSITION EFFECT */}
                     <div className={`p-4 rounded-xl border space-y-2 text-left ${
                         dispositionEffect.detected 

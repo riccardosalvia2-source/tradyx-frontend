@@ -53,23 +53,29 @@ const MiniSparkline: React.FC<{ data: number[]; isPositive: boolean }> = React.m
         const min = Math.min(...data);
         const max = Math.max(...data);
         const range = max - min || 1;
-        const width = 62;
-        const height = 22;
+        const width = 80;
+        const height = 28;
 
         const points = data
             .map((v, i) => {
-                const px = (i / (data.length - 1)) * width;
-                const py = height - ((v - min) / range) * (height - 4) - 2;
+                const px = 2 + (i / (data.length - 1)) * (width - 4);
+                const py = height - 3 - ((v - min) / range) * (height - 6);
                 return `${px.toFixed(1)},${py.toFixed(1)}`;
             })
             .join(' ');
 
         return (
-            <svg width={width} height={height} className="overflow-visible shrink-0">
+            <svg
+                width={width}
+                height={height}
+                viewBox={`0 0 ${width} ${height}`}
+                preserveAspectRatio="none"
+                className="w-20 h-7 block overflow-hidden shrink-0"
+            >
                 <polyline
                     fill="none"
                     stroke={isPositive ? '#10B981' : '#EF4444'}
-                    strokeWidth="1.7"
+                    strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     points={points}
@@ -458,61 +464,51 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     )}
                 </div>
 
-                {/* Broker-Grade Terminal Table (Obsidian Glass + Star & Trade Quick Actions) */}
-                <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#070A12]/85 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.55)]">
-                    <div className="grid grid-cols-12 gap-2 px-3 py-2.5 bg-white/[0.04] border-b border-white/[0.08] text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                        <div className="col-span-5 sm:col-span-4">STRUMENTO</div>
-                        <div className="col-span-4 sm:col-span-3 text-right">LAST · VAR. 24H</div>
-                        <div className="hidden sm:block sm:col-span-2 text-center">
-                            MIN / MAX GIORNO
-                        </div>
-                        <div className="hidden sm:block sm:col-span-1 text-right">TREND</div>
-                        <div className="col-span-3 sm:col-span-2 text-right">AZIONI</div>
-                    </div>
+                {/* Broker-Grade Vertical Asset Cards (Zero Overlap on Any Drawer Width) */}
+                <div className="w-full min-w-0 flex flex-col gap-2.5">
+                    {displayedAssets.map((asset) => {
+                        const isPos = asset.changePct >= 0;
+                        const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
+                        const rangeSpan = Math.max(0.0001, asset.dayHigh - asset.dayLow);
+                        const posPct = Math.max(
+                            4,
+                            Math.min(96, ((asset.price - asset.dayLow) / rangeSpan) * 100)
+                        );
+                        const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
+                        const isSelectedInChart = selectedChartAssetId === asset.id;
+                        const cardStateClass = isSelectedInChart
+                            ? 'bg-[#10B981]/[0.11] border-[#10B981]/60'
+                            : asset.flash === 'up'
+                            ? 'bg-emerald-500/[0.10] border-emerald-500/45'
+                            : asset.flash === 'down'
+                            ? 'bg-rose-500/[0.10] border-rose-500/45'
+                            : 'bg-[#0F172A]/85 border-white/15 hover:border-white/25';
 
-                    <div className="divide-y divide-white/[0.06]">
-                        {displayedAssets.map((asset) => {
-                            const isPos = asset.changePct >= 0;
-                            const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
-                            const rangeSpan = Math.max(0.0001, asset.dayHigh - asset.dayLow);
-                            const posPct = Math.max(
-                                4,
-                                Math.min(96, ((asset.price - asset.dayLow) / rangeSpan) * 100)
-                            );
-                            const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
-                            const isSelectedInChart = selectedChartAssetId === asset.id;
-                            const rowFlash =
-                                isSelectedInChart
-                                    ? 'bg-[#10B981]/[0.10] border-l-2 border-l-[#10B981]'
-                                    : asset.flash === 'up'
-                                    ? 'bg-emerald-500/[0.12]'
-                                    : asset.flash === 'down'
-                                    ? 'bg-rose-500/[0.12]'
-                                    : 'hover:bg-white/[0.04]';
-
-                            return (
-                                <div
-                                    key={asset.id}
-                                    onClick={() => handleSelectAssetForChart(asset)}
-                                    className={`grid grid-cols-12 gap-1.5 sm:gap-2 items-center px-3 py-2.5 sm:py-3 transition-colors duration-300 cursor-pointer ${rowFlash}`}
-                                >
-                                    <div className="col-span-5 sm:col-span-4 min-w-0">
-                                        <div className="flex items-center gap-1.5">
+                        return (
+                            <div
+                                key={asset.id}
+                                onClick={() => handleSelectAssetForChart(asset)}
+                                className={`w-full min-w-0 flex flex-col gap-2.5 p-3.5 rounded-xl border backdrop-blur-xl transition-colors duration-200 cursor-pointer overflow-hidden ${cardStateClass}`}
+                            >
+                                {/* Row 1: Ticker + Name | Price + %24h | TRADE + Star */}
+                                <div className="w-full min-w-0 flex items-center justify-between gap-2.5">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 min-w-0">
                                             <span className="text-xs font-black font-mono text-white truncate">
                                                 {asset.symbol}
                                             </span>
-                                            <span className="hidden xs:inline-block px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.07] text-slate-400 shrink-0">
+                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.08] text-slate-300 shrink-0">
                                                 {asset.category}
                                             </span>
                                         </div>
-                                        <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
                                             {asset.name}
                                         </p>
                                     </div>
 
-                                    <div className="col-span-4 sm:col-span-3 text-right font-mono">
+                                    <div className="text-right font-mono tabular-nums shrink-0">
                                         <div
-                                            className={`text-xs font-black tabular-nums transition-colors duration-200 ${
+                                            className={`text-xs font-black transition-colors duration-200 ${
                                                 asset.flash === 'up'
                                                     ? 'text-[#10B981]'
                                                     : asset.flash === 'down'
@@ -523,7 +519,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                             {formatNum(asset.price, dec, asset.unit)}
                                         </div>
                                         <div
-                                            className={`text-[10px] font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
+                                            className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
                                                 isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
                                             }`}
                                         >
@@ -539,36 +535,17 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         </div>
                                     </div>
 
-                                    <div className="hidden sm:flex sm:col-span-2 flex-col gap-1 px-1 font-mono">
-                                        <div className="w-full h-1.5 rounded-full bg-white/[0.08] relative">
-                                            <div
-                                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#FDE047] shadow-[0_0_6px_#FDE047]"
-                                                style={{ left: `calc(${posPct}% - 4px)` }}
-                                            />
-                                        </div>
-                                        <div className="flex justify-between text-[8px] text-slate-500 tabular-nums">
-                                            <span>
-                                                {asset.dayLow.toLocaleString('it-IT', {
-                                                    maximumFractionDigits: dec > 2 ? 3 : 1
-                                                })}
-                                            </span>
-                                            <span>
-                                                {asset.dayHigh.toLocaleString('it-IT', {
-                                                    maximumFractionDigits: dec > 2 ? 3 : 1
-                                                })}
-                                            </span>
-                                        </div>
-                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => handleTradeClick(e, asset)}
+                                            className="h-8 px-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black uppercase inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95 shadow-sm shadow-[#10B981]/25"
+                                            title={`Apri ${asset.symbol} in TRADE`}
+                                        >
+                                            <span>Trade</span>
+                                            <ArrowUpRight className="w-3 h-3 shrink-0" />
+                                        </button>
 
-                                    <div className="hidden sm:flex sm:col-span-1 justify-end">
-                                        <MiniSparkline
-                                            data={asset.sparkline}
-                                            isPositive={isPos}
-                                        />
-                                    </div>
-
-                                    {/* Quick Actions: Watchlist Star + Direct Trade Button */}
-                                    <div className="col-span-3 sm:col-span-2 flex items-center justify-end gap-1.5">
                                         <button
                                             type="button"
                                             onClick={(e) => handleStarClick(e, asset)}
@@ -582,10 +559,10 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                                     ? 'Rimuovi dalla Watchlist'
                                                     : 'Salva in Watchlist'
                                             }
-                                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center shrink-0 transition cursor-pointer active:scale-90 ${
+                                            className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition cursor-pointer active:scale-90 ${
                                                 isStarred
-                                                    ? 'bg-[#FACC15]/15 border-[#FACC15]/50 text-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.2)]'
-                                                    : 'bg-white/[0.04] border-white/[0.1] text-slate-400 hover:text-[#FACC15] hover:border-[#FACC15]/40'
+                                                    ? 'bg-[#FACC15]/15 border-[#FACC15]/55 text-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.2)]'
+                                                    : 'bg-white/[0.05] border-white/15 text-slate-300 hover:text-[#FACC15] hover:border-[#FACC15]/45'
                                             }`}
                                         >
                                             <Star
@@ -594,27 +571,58 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                                 }`}
                                             />
                                         </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={(e) => handleTradeClick(e, asset)}
-                                            className="h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black uppercase inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95 shadow-sm shadow-[#10B981]/25"
-                                            title={`Apri ${asset.symbol} in TRADE`}
-                                        >
-                                            <span>Trade</span>
-                                            <ArrowUpRight className="w-3 h-3 hidden xs:inline" />
-                                        </button>
                                     </div>
                                 </div>
-                            );
-                        })}
 
-                        {displayedAssets.length === 0 && (
-                            <div className="p-6 text-center text-xs font-mono text-slate-400">
-                                Nessuno strumento trovato per &quot;{assetSearch}&quot;.
+                                {/* Row 2: Dedicated Day Range Min/Max Bar (Left) + Bounded Sparkline (Right) */}
+                                <div className="w-full min-w-0 flex items-center justify-between gap-3 pt-2 border-t border-white/[0.08] overflow-hidden">
+                                    <div className="flex-1 min-w-[100px] flex flex-col gap-1 font-mono">
+                                        <div className="flex items-center justify-between gap-2 text-[9px] text-slate-400 tabular-nums">
+                                            <span className="truncate">
+                                                Min{' '}
+                                                <strong className="text-slate-200">
+                                                    {asset.dayLow.toLocaleString('it-IT', {
+                                                        maximumFractionDigits: dec > 2 ? 3 : 1
+                                                    })}
+                                                </strong>
+                                            </span>
+                                            <span className="truncate">
+                                                Max{' '}
+                                                <strong className="text-slate-200">
+                                                    {asset.dayHigh.toLocaleString('it-IT', {
+                                                        maximumFractionDigits: dec > 2 ? 3 : 1
+                                                    })}
+                                                </strong>
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-1.5 rounded-full bg-white/[0.1] relative">
+                                            <div
+                                                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400/50 to-[#10B981]/60"
+                                                style={{ width: `${posPct}%` }}
+                                            />
+                                            <div
+                                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#FDE047] shadow-[0_0_6px_#FDE047]"
+                                                style={{ left: `calc(${posPct}% - 4px)` }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="w-20 h-7 shrink-0 overflow-hidden flex items-center justify-end rounded-md bg-white/[0.03] px-0.5">
+                                        <MiniSparkline
+                                            data={asset.sparkline}
+                                            isPositive={isPos}
+                                        />
+                                    </div>
+                                </div>
                             </div>
-                        )}
-                    </div>
+                        );
+                    })}
+
+                    {displayedAssets.length === 0 && (
+                        <div className="p-6 rounded-xl bg-[#0F172A]/80 border border-white/15 text-center text-xs font-mono text-slate-400">
+                            Nessuno strumento trovato per &quot;{assetSearch}&quot;.
+                        </div>
+                    )}
                 </div>
 
                 <div className="flex items-center text-[10px] font-mono text-slate-500 px-1">
