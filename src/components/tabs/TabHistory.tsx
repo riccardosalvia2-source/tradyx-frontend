@@ -131,7 +131,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                         onSelect(trade);
                     }
                 }}
-                className={`w-full min-w-0 rounded-2xl p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col gap-3 relative z-10 bg-[#0F172A]/85 backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.42)] ${
+                className={`w-full min-w-0 rounded-2xl p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col gap-3 relative z-10 bg-[#161F30]/80 backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.34)] ${
                     isProfit
                         ? 'border border-emerald-500/60 hover:border-emerald-400/80'
                         : 'border border-rose-500/60 hover:border-rose-400/80'

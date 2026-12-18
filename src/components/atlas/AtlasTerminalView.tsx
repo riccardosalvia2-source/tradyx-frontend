@@ -209,7 +209,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                 hideInternalTicker
                     ? 'h-[calc(100dvh-2.25rem)] md:h-[calc(100dvh-5.75rem)]'
                     : 'h-[100dvh]'
-            } bg-[#050C1B] overflow-hidden select-none flex flex-col`}
+            } bg-[#0D131F] overflow-hidden select-none flex flex-col`}
         >
             {/* Optional standalone ticker bar if AtlasTerminalView is mounted outside MobileAppLayout */}
             {!hideInternalTicker && !hideGlobeOnMobileOverlay && (
@@ -223,12 +223,12 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                 {/* COLUMN 1 (LEFT — DESKTOP): COLLAPSIBLE OBSIDIAN GLASS ATLAS DIRECTORY */}
                 {isDesktop && isDirectoryOpen && (
                     <aside className="w-[268px] xl:w-[292px] shrink-0 h-full p-3 pr-0 z-20 flex flex-col">
-                        <div className="w-full h-full rounded-2xl bg-[#0F172A]/80 backdrop-blur-xl border border-white/15 shadow-[0_10px_34px_rgba(0,0,0,0.48)] flex flex-col overflow-hidden">
+                        <div className="w-full h-full rounded-2xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15 shadow-[0_10px_32px_rgba(0,0,0,0.38)] flex flex-col overflow-hidden">
                             {/* Directory Header */}
                             <div className="p-3 border-b border-white/15 space-y-2.5">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 min-w-0">
-                                        <Globe className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                                        <Globe className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
                                         <span className="text-[11px] font-mono font-black tracking-wider text-white truncate">
                                             ATLAS DIRECTORY
                                         </span>
@@ -247,7 +247,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                                 </div>
 
                                 {/* Filter Pills: Tutti | G10 | Emergenti */}
-                                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0A1120]/85 border border-white/12 font-mono">
+                                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900/60 border border-white/15 font-mono">
                                     {DIRECTORY_FILTERS.map((f) => (
                                         <button
                                             key={f.id}
@@ -255,8 +255,8 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                                             onClick={() => setDirectoryFilter(f.id)}
                                             className={`py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
                                                 directoryFilter === f.id
-                                                    ? 'bg-[#10B981] text-[#050A08] font-black'
-                                                    : 'text-slate-400 hover:text-white'
+                                                    ? 'bg-[#F59E0B] text-[#0B0F19] font-black'
+                                                    : 'text-slate-300 hover:text-white'
                                             }`}
                                         >
                                             {f.label}
@@ -298,8 +298,8 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                                             onClick={() => handleSelectHub(hub)}
                                             className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition cursor-pointer ${
                                                 isActive
-                                                    ? 'bg-[#10B981]/15 border border-[#10B981]/45'
-                                                    : 'border border-transparent hover:bg-white/[0.05]'
+                                                    ? 'bg-[#F59E0B]/15 border border-[#F59E0B]/50'
+                                                    : 'border border-transparent hover:bg-white/[0.06]'
                                             }`}
                                         >
                                             <div className="flex items-center gap-2 min-w-0">
@@ -349,9 +349,9 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                     <button
                         type="button"
                         onClick={() => setIsDirectoryOpen(true)}
-                        className="absolute left-3.5 top-3.5 z-30 h-9 px-3 rounded-xl bg-[#0F172A]/88 hover:bg-[#16213A] border border-white/15 hover:border-[#10B981]/55 text-[10px] font-mono font-bold text-slate-100 hover:text-white inline-flex items-center gap-1.5 backdrop-blur-xl shadow-xl cursor-pointer transition"
+                        className="absolute left-3.5 top-3.5 z-30 h-9 px-3 rounded-xl bg-[#161F30]/88 hover:bg-[#1E293B] border border-white/20 hover:border-[#F59E0B]/60 text-[10px] font-mono font-bold text-slate-100 hover:text-white inline-flex items-center gap-1.5 backdrop-blur-xl shadow-xl cursor-pointer transition"
                     >
-                        <PanelLeftOpen className="w-3.5 h-3.5 text-[#10B981]" />
+                        <PanelLeftOpen className="w-3.5 h-3.5 text-[#FACC15]" />
                         <span>ATLAS DIRECTORY ({UNIQUE_COUNTRIES_COUNT})</span>
                     </button>
                 )}
@@ -370,10 +370,10 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsDrawerOpen(true)}
-                            className="absolute right-3.5 top-28 lg:top-3.5 z-30 bg-[#0F172A]/90 hover:bg-[#1E293B] border border-white/20 hover:border-[#10B981]/60 backdrop-blur-md px-3.5 py-2 rounded-xl text-xs font-mono font-bold text-white inline-flex items-center gap-2 shadow-[0_8px_28px_rgba(0,0,0,0.55)] cursor-pointer transition active:scale-95"
+                            className="absolute right-3.5 top-28 lg:top-3.5 z-30 bg-[#161F30]/90 hover:bg-[#1E293B] border border-white/20 hover:border-[#F59E0B]/65 backdrop-blur-md px-3.5 py-2 rounded-xl text-xs font-mono font-bold text-white inline-flex items-center gap-2 shadow-[0_8px_28px_rgba(0,0,0,0.45)] cursor-pointer transition active:scale-95"
                             title={`Riapri pannello ${selectedHub.countryName} (${selectedHub.city})`}
                         >
-                            <PanelRightOpen className="w-4 h-4 text-[#10B981] shrink-0" />
+                            <PanelRightOpen className="w-4 h-4 text-[#FACC15] shrink-0" />
                             <span className="truncate max-w-[200px]">
                                 Apri Pannello • {selectedHub.city}
                             </span>

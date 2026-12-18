@@ -104,7 +104,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
             <TopGlobalTickerBar onSelectAsset={onTickerBarAssetClick} />
 
             {/* TIER 2: Institutional Obsidian Glass Desktop Navbar (>= 768px) */}
-            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#0C1322]/90 backdrop-blur-2xl border-b border-white/15 items-center justify-between gap-4 shadow-[0_8px_30px_rgba(0,0,0,0.42)]">
+            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#141D2E]/88 backdrop-blur-2xl border-b border-white/15 items-center justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.34)]">
                 {/* Left: TRADYX Logo + Subtitle */}
                 <button
                     type="button"
@@ -139,6 +139,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                 >
                     {NAV_LINKS.map((link) => {
                         const isActive = activeTab === link.id;
+                        const isAtlasLink = link.id === 'atlas';
                         return (
                             <button
                                 key={link.id}
@@ -149,13 +150,21 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                 }}
                                 className={`relative h-full px-2.5 lg:px-3.5 inline-flex items-center text-[11px] font-mono tracking-wider transition-colors cursor-pointer ${
                                     isActive
-                                        ? 'text-[#10B981] font-black'
+                                        ? isAtlasLink
+                                            ? 'text-[#FACC15] font-black'
+                                            : 'text-[#F59E0B] font-black'
                                         : 'text-slate-300 hover:text-white font-semibold'
                                 }`}
                             >
                                 <span>{link.label}</span>
                                 {isActive && (
-                                    <span className="absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_10px_#10B981]" />
+                                    <span
+                                        className={`absolute bottom-0 inset-x-2 h-[2px] rounded-full ${
+                                            isAtlasLink
+                                                ? 'bg-[#FACC15] shadow-[0_0_10px_#FACC15]'
+                                                : 'bg-[#F59E0B] shadow-[0_0_10px_#F59E0B]'
+                                        }`}
+                                    />
                                 )}
                             </button>
                         );
@@ -175,7 +184,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                 setIsSearchOpen(true);
                             }}
                             placeholder={`Cerca paese, città o asset (${UNIQUE_COUNTRIES_COUNT}+ paesi)...`}
-                            className="w-full h-9 pl-8 pr-7 rounded-xl bg-[#101726]/90 border border-white/15 focus:border-[#10B981]/75 text-[11px] text-white placeholder-slate-400 outline-none transition font-sans"
+                            className="w-full h-9 pl-8 pr-7 rounded-xl bg-[#161F30]/90 border border-white/15 focus:border-[#F59E0B]/75 text-[11px] text-white placeholder-slate-300/75 outline-none transition font-sans"
                         />
                         {searchQuery && (
                             <button

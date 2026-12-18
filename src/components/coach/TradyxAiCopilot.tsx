@@ -925,7 +925,7 @@ export const TradyxAiCopilot: React.FC = () => {
             {/* =============================================================== */}
             {/* FIXED CHAT COMPOSER BAR                                         */}
             {/* =============================================================== */}
-            <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-40 bg-[#0C1322]/92 backdrop-blur-2xl border-t border-white/15 p-2.5 shadow-[0_-8px_32px_0_rgba(0,0,0,0.45)]">
+            <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-40 bg-[#141D2E]/92 backdrop-blur-2xl border-t border-white/15 p-2.5 shadow-[0_-8px_28px_0_rgba(0,0,0,0.36)]">
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();

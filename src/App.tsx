@@ -301,7 +301,7 @@ export const App: React.FC = () => {
     // Failsafe loading screen: only shown on cold unauthenticated startup
     if (isInitializing) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080E1C] text-white min-h-[100dvh] w-full">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D131F] text-white min-h-[100dvh] w-full">
                 <div className="flex flex-col items-center gap-4 p-6 text-center">
                     <div className="relative w-14 h-14 flex items-center justify-center">
                         <div className="absolute inset-0 rounded-full border-2 border-[#10B981]/20 animate-ping" />
@@ -322,7 +322,7 @@ export const App: React.FC = () => {
 
     return (
         <ErrorBoundary>
-            <div className="min-h-[100dvh] w-full bg-[#080E1C] text-slate-100 relative">
+            <div className="min-h-[100dvh] w-full bg-[#0D131F] text-slate-100 relative">
                 {authUser ? (
                     <MobileAppLayout
                         authUser={authUser}
