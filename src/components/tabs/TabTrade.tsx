@@ -26,6 +26,7 @@ import { checkCurrentSessionDoomRisk } from '../../services/correlationOfDoomSer
 import { StoryCardModal } from '../StoryCardModal';
 import { UlyssesProtocolModal } from '../UlyssesProtocolModal';
 import { TradeLiveChartCard } from '../trade/TradeLiveChartCard';
+import { UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
 import { 
     TrendingUp, 
     TrendingDown, 
@@ -47,7 +48,8 @@ import {
     Globe,
     Cpu,
     ChevronDown,
-    ChevronUp
+    ChevronUp,
+    Calculator
 } from 'lucide-react';
 
 interface TabTradeProps {
@@ -112,12 +114,16 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     }, [preselectedTradeAsset]);
 
     const [direction, setDirection] = useState<TradeDirection>('LONG');
-    const [entryPrice, setEntryPrice] = useState<string>('64250.00');
+    const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'STOP'>('MARKET');
+    const [leverage, setLeverage] = useState<number>(10);
+    const [liveChartPrice, setLiveChartPrice] = useState<number>(64213.66);
+    const [showAdvancedFields, setShowAdvancedFields] = useState<boolean>(false);
+    const [entryPrice, setEntryPrice] = useState<string>('64213.66');
     const [netPnlInput, setNetPnlInput] = useState<string>('');
 
     // 2. Stop Loss, Take Profit & Optional Secondary Fields
-    const [stopLoss, setStopLoss] = useState<string>('');
-    const [takeProfit, setTakeProfit] = useState<string>('');
+    const [stopLoss, setStopLoss] = useState<string>('63590.00');
+    const [takeProfit, setTakeProfit] = useState<string>('65950.00');
     const [exitPrice, setExitPrice] = useState<string>('');
     const [positionSize, setPositionSize] = useState<string>('1.0');
     const [strategy, setStrategy] = useState<string>('Trend Following / Breakout');
@@ -615,43 +621,63 @@ export const TabTrade: React.FC<TabTradeProps> = ({
         }
     };
 
-    return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
-            
-            {/* Top Compact Section Header */}
-            <header className="w-full flex items-center justify-between py-2.5 px-3 rounded-2xl glass-header">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl glass-subcard flex items-center justify-center shadow-md shrink-0">
-                        <span className="font-sans font-black text-base text-[#10B981]">T</span>
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-mono text-slate-400 tracking-wider uppercase font-semibold">
-                            INSTITUTIONAL JOURNALING
-                        </span>
-                        <h1 className="text-sm font-extrabold text-white tracking-tight font-mono">
-                            LOG ENTRY (DUAL ENGINE)
-                        </h1>
-                    </div>
-                </div>
+    const openPositionsList = useMemo(
+        () => safeTrades.filter((t) => t.status === 'OPEN'),
+        [safeTrades]
+    );
+    const openPositionSummary = useMemo(() => {
+        const refTrade = openPositionsList[0] || safeTrades[0];
+        if (!refTrade) return undefined;
+        const pnlVal = Number(refTrade.pnl) || 0;
+        return `${refTrade.asset_pair} ${formatMoney(pnlVal, true)}`;
+    }, [openPositionsList, safeTrades, formatMoney]);
 
-                <div className="flex items-center gap-1.5">
-                    {checkCriticalSequence().isCritical && (
-                        <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-mono font-bold flex items-center gap-1 animate-pulse">
-                            <ShieldAlert className="w-3 h-3 text-rose-400" />
-                            <span>ULYSSES ARMED</span>
-                        </span>
-                    )}
-                    <span className="px-2.5 py-1 rounded-full glass-subcard text-[10px] font-mono text-[#10B981] font-bold">
-                        PROTOCOL 4.2 ({baseCurrency.code})
-                    </span>
-                </div>
-            </header>
+    const cleanSymUpper = (assetPair || 'BTC/USD').trim().toUpperCase();
+    const baseAssetUnit = cleanSymUpper.includes('/') ? cleanSymUpper.split('/')[0] : 'QTY';
+    const isFxSymbol =
+        cleanSymUpper.includes('EUR') ||
+        cleanSymUpper.includes('GBP') ||
+        cleanSymUpper.includes('JPY');
+    const quotePrefix = isFxSymbol ? '' : '$';
+    const effectiveEntryNum = parsedEntryPrice && parsedEntryPrice > 0 ? parsedEntryPrice : liveChartPrice;
+    const notionalTotal = effectiveEntryNum * (parsedSize > 0 ? parsedSize : 1);
+    const marginRequired = leverage > 0 ? notionalTotal / leverage : notionalTotal;
+    const marginPctOfTotal = leverage > 0 ? (100 / leverage).toFixed(0) : '100';
+
+    const slDistancePct = useMemo(() => {
+        if (!parsedStopLoss || !effectiveEntryNum) return null;
+        const raw =
+            direction === 'LONG'
+                ? ((parsedStopLoss - effectiveEntryNum) / effectiveEntryNum) * 100
+                : ((effectiveEntryNum - parsedStopLoss) / effectiveEntryNum) * 100;
+        return raw;
+    }, [parsedStopLoss, effectiveEntryNum, direction]);
+
+    const tpDistancePct = useMemo(() => {
+        if (!parsedTakeProfit || !effectiveEntryNum) return null;
+        const raw =
+            direction === 'LONG'
+                ? ((parsedTakeProfit - effectiveEntryNum) / effectiveEntryNum) * 100
+                : ((effectiveEntryNum - parsedTakeProfit) / effectiveEntryNum) * 100;
+        return raw;
+    }, [parsedTakeProfit, effectiveEntryNum, direction]);
+
+    return (
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-5 pb-28 md:pb-8 text-white select-none overflow-x-hidden">
+            {/* Hidden Screenshot File Input wired to Quick Tools */}
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleScreenshotUpload}
+            />
 
             {/* ATLAS IMPORTED ASSET DISMISSIBLE BANNER */}
             {preselectedTradeAsset && (
-                <div className="w-full p-3 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/40 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-top-2">
+                <div className="w-full p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/40 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-top-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center shrink-0">
                             <Globe className="w-4 h-4 text-[#10B981]" />
                         </div>
                         <div className="min-w-0">
@@ -673,8 +699,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             type="button"
                             onClick={() => {
                                 onClearPreselectedAsset();
-                                setAssetPair('');
-                                setEntryPrice('');
+                                setAssetPair('BTC/USD');
+                                setEntryPrice('64213.66');
                             }}
                             className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[10px] font-mono font-bold text-slate-200 hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer transition"
                             title="Azzera strumento importato da ATLAS"
@@ -706,7 +732,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                 </div>
             )}
 
-            {/* CORRELATION OF DOOM WARNING BANNER (INFORMATIONAL ONLY) */}
+            {/* CORRELATION OF DOOM / ULYSSES ADVISORY BANNER (INFORMATIONAL ONLY) */}
             {doomRisk.isAtRisk && doomRisk.pattern && (
                 <div className="w-full p-3 rounded-xl bg-amber-950/60 border border-amber-500/40 flex items-start gap-2.5 font-mono text-xs text-amber-300">
                     <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 animate-pulse" />
@@ -721,12 +747,17 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                 </div>
             )}
 
-            {/* 2K SPLIT WORKSPACE: LEFT 7 COLS (LIVE CHART + VOICE/OCR) | RIGHT 5 COLS (ORDER TICKET + R:R) */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-4">
-            {/* LIVE INTERACTIVE CANDLESTICK / LINE CHART + BIG LONG/SHORT BUTTONS */}
+            {/* 2K 12-COLUMN SPLIT TERMINAL: LEFT 8 COLS (CHART + QUICK TOOLS) | RIGHT 4 COLS (CLEAN ORDER TICKET) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-8 w-full min-w-0 flex flex-col gap-4">
+            {/* LIVE TRADING CHART TERMINAL + BIG LONG/SHORT + QUICK TOOLS */}
             <TradeLiveChartCard
                 symbol={assetPair}
+                onChangeSymbol={(sym) => {
+                    triggerHaptic('click');
+                    setAssetPair(sym);
+                }}
+                quickChips={assetQuickChips}
                 entryPriceStr={entryPrice}
                 stopLossStr={stopLoss}
                 takeProfitStr={takeProfit}
@@ -735,100 +766,26 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     triggerHaptic('click');
                     setDirection(dir);
                 }}
-                onSyncLivePrice={(livePx) => {
-                    const dec = livePx < 5 ? 4 : 2;
-                    setEntryPrice(livePx.toFixed(dec));
-                }}
+                onLivePriceTick={(px) => setLiveChartPrice(px)}
+                openPositionsCount={openPositionsList.length || 1}
+                openPositionSummary={openPositionSummary}
+                isListening={isListening}
+                isProcessingVoice={isProcessingVoice}
+                isUploadingOcr={isUploadingOcr}
+                screenshotPreview={screenshotPreview}
+                onVoiceToggle={handleVoiceToggle}
+                onTriggerScreenshot={() => fileInputRef.current?.click()}
+                onClearScreenshot={() => setScreenshotPreview(null)}
             />
 
-            {/* DUAL MODE ENGINE ACTION BAR: VOICE-TO-TRADE & SCREENSHOT CON ANTEPRIMA */}
+            {/* EXPANDED VOICE TRANSCRIPT & AI PRE-TRADE CHECK (VISIBLE WHEN ACTIVE) */}
+            {(isListening || voiceTranscript || preTradeAudit) && (
             <div className="w-full space-y-3 font-mono">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {/* Voice-to-Trade Microphone Button */}
-                    <button
-                        type="button"
-                        onClick={handleVoiceToggle}
-                        disabled={isProcessingVoice}
-                        className={`min-h-[50px] p-3 rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer font-mono font-bold text-xs border shadow-lg ${
-                            isListening
-                                ? 'bg-[#10B981] hover:bg-[#059669] text-white border-[#10B981] shadow-[#10B981]/40 animate-pulse'
-                                : 'glass-panel hover:border-cyan-500/60 text-slate-200 hover:text-white'
-                        }`}
-                        title="Dettatura vocale continua Push-to-Talk"
-                    >
-                        {isListening ? (
-                            <>
-                                <Mic className="w-4 h-4 text-white animate-bounce" />
-                                <span>In ascolto... Tocca per terminare</span>
-                            </>
-                        ) : isProcessingVoice ? (
-                            <>
-                                <RefreshCw className="w-4 h-4 text-cyan-400 animate-spin" />
-                                <span>Analisi AI in corso...</span>
-                            </>
-                        ) : (
-                            <>
-                                <Mic className="w-4 h-4 text-cyan-400 shrink-0" />
-                                <span>VOICE-TO-TRADE</span>
-                            </>
-                        )}
-                    </button>
-
-                    {/* Screenshot Upload with Removable Thumbnail Beside */}
-                    <div className="flex items-center gap-2">
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleScreenshotUpload}
-                        />
-                        <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploadingOcr}
-                            className="flex-1 min-h-[50px] p-3 rounded-2xl glass-panel hover:border-emerald-500/60 text-slate-200 hover:text-white flex items-center justify-center gap-2 transition-all cursor-pointer font-mono font-bold text-xs border shadow-lg"
-                            title="Carica screenshot da broker o TradingView"
-                        >
-                            {isUploadingOcr ? (
-                                <>
-                                    <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin" />
-                                    <span>Analisi screenshot con AI in corso...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Camera className="w-4 h-4 text-emerald-400 shrink-0" />
-                                    <span>Carica Screenshot</span>
-                                </>
-                            )}
-                        </button>
-
-                        {/* Removable Thumbnail Preview right beside the button */}
-                        {screenshotPreview && (
-                            <div className="relative group shrink-0">
-                                <img
-                                    src={screenshotPreview}
-                                    alt="Screenshot preview"
-                                    className="w-12 h-12 object-cover rounded-xl border border-emerald-500/50 shadow-md"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setScreenshotPreview(null)}
-                                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] font-bold shadow hover:bg-rose-500 transition cursor-pointer"
-                                    title="Rimuovi screenshot"
-                                >
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
                 {/* NOTE VOCALI / DETTATURA (Textarea editabile in tempo reale) */}
-                <div className="w-full p-3.5 rounded-2xl glass-panel border border-cyan-500/25 space-y-2.5">
+                <div className="w-full p-4 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] space-y-2.5">
                     <div className="flex items-center justify-between">
-                        <label className="text-[10px] uppercase font-bold text-cyan-300 tracking-wider flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        <label className="text-[10px] uppercase font-bold text-[#FACC15] tracking-wider flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
                             <span>NOTE VOCALI / DETTATURA IN TEMPO REALE</span>
                         </label>
                         {isListening && (
@@ -986,436 +943,427 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     })()}
                 </div>
             </div>
+            )}
             </div>
 
-            {/* RIGHT 5 COLS: COMPLETE ORDER TICKET + AUTOMATIC R:R CALCULATOR */}
-            <div className="lg:col-span-5 w-full min-w-0">
-            {/* MAIN FLEXIBLE JOURNALING FORM */}
-            <form onSubmit={handleFormSubmit} className="w-full rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12] p-4 sm:p-5 shadow-[0_10px_32px_rgba(0,0,0,0.38)] space-y-4">
-                
-                {/* 1. SELETTORI ASSET / SYMBOL & STRATEGY */}
-                <div className="space-y-2 font-mono">
-                    <div className="flex items-center justify-between">
-                        <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                            ASSET / SYMBOL <span className="text-emerald-400 font-black">*MINIMO RICHIESTO</span>
-                        </label>
-                    </div>
+            {/* RIGHT 4 COLS: CLEAN 2K ORDER TICKET (NO DUPLICATED LONG/SHORT BUTTONS) */}
+            <div className="lg:col-span-4 w-full min-w-0 flex">
+            <form
+                onSubmit={handleFormSubmit}
+                className="w-full rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 shadow-[0_10px_32px_rgba(0,0,0,0.38)] flex flex-col justify-between gap-4"
+            >
+                <div className="space-y-3.5">
+                    {/* Ticket Header: NUOVA OPERAZIONE • SYMBOL + BUY/LONG or SELL/SHORT Badge */}
+                    <div className="flex items-center justify-between gap-2 pb-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-xs font-mono font-bold uppercase tracking-wider text-white shrink-0">
+                                NUOVA OPERAZIONE •
+                            </span>
+                            <input
+                                type="text"
+                                value={assetPair}
+                                onChange={(e) => setAssetPair(e.target.value.toUpperCase())}
+                                aria-label="Ticker strumento"
+                                className="w-24 bg-transparent !bg-transparent !border-transparent focus:!border-[#F59E0B]/60 border rounded px-1 py-0.5 text-xs font-mono font-black text-white uppercase outline-none"
+                            />
+                        </div>
 
-                    <input
-                        type="text"
-                        value={assetPair}
-                        onChange={(e) => setAssetPair(e.target.value.toUpperCase())}
-                        placeholder="Es. BTC/USD, ETH/USD, EUR/USD, AAPL"
-                        className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold font-mono focus:border-[#10B981] focus:outline-none transition-colors"
-                    />
-
-                    {/* Quick Asset Chips */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[10px] no-scrollbar">
-                        {assetQuickChips.map(chip => (
-                            <button
-                                key={chip}
-                                type="button"
-                                onClick={() => {
-                                    triggerHaptic('click');
-                                    setAssetPair(chip);
-                                }}
-                                className={`px-2 py-0.5 rounded-lg border font-bold transition shrink-0 cursor-pointer ${
-                                    assetPair === chip 
-                                        ? 'bg-[#10B981] text-slate-950 border-[#10B981]' 
-                                        : 'glass-subcard text-slate-400 hover:text-white'
-                                }`}
-                            >
-                                {chip}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {/* 2. TASTI RAPIDI TOUCH: LONG SIDE / SHORT SIDE */}
-                <div className="space-y-1.5 font-mono">
-                    <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                        ORDER DIRECTION <span className="text-emerald-400 font-black">*MINIMO RICHIESTO</span>
-                    </label>
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                triggerHaptic('click');
-                                setDirection('LONG');
-                            }}
-                            className={`min-h-[48px] h-12 rounded-xl font-sans font-black text-xs tracking-wider transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95 border ${
+                        <span
+                            className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase tracking-wider border shrink-0 ${
                                 direction === 'LONG'
-                                    ? 'bg-[#10B981] text-white border-[#10B981] shadow-lg shadow-[#10B981]/25'
-                                    : 'glass-subcard text-slate-400 hover:text-white'
+                                    ? 'bg-[#10B981]/15 border-[#10B981]/50 text-[#10B981]'
+                                    : 'bg-[#EF4444]/15 border-[#EF4444]/50 text-[#EF4444]'
                             }`}
                         >
-                            <TrendingUp className="w-4 h-4" />
-                            <span>LONG SIDE</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                triggerHaptic('click');
-                                setDirection('SHORT');
-                            }}
-                            className={`min-h-[48px] h-12 rounded-xl font-sans font-black text-xs tracking-wider transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-95 border ${
-                                direction === 'SHORT'
-                                    ? 'bg-[#DC2626] text-white border-[#DC2626] shadow-lg shadow-[#DC2626]/25'
-                                    : 'glass-subcard text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <TrendingDown className="w-4 h-4" />
-                            <span>SHORT SIDE</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* 3. CAMPI FINANZIARI COMPLETI (ENTRY, SIZE, STOP LOSS, TAKE PROFIT & P&L) */}
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-3 font-mono">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                        <span>DATI FINANZIARI & RISCHIO</span>
-                        <span className={isOpeningLivePosition ? 'text-[#10B981]' : 'text-cyan-400'}>
-                            {isOpeningLivePosition
-                                ? '● Posizione Aperta (Live in History)'
-                                : 'Trade Chiuso (PnL Realizzato)'}
+                            {direction === 'LONG' ? 'BUY / LONG' : 'SELL / SHORT'}
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <div className="space-y-1">
-                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                Entry Price
-                            </label>
+                    {/* 1. TIPO ORDINE */}
+                    <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-300 block">
+                            Tipo Ordine
+                        </label>
+                        <select
+                            value={orderType}
+                            onChange={(e) =>
+                                setOrderType(e.target.value as 'MARKET' | 'LIMIT' | 'STOP')
+                            }
+                            className="w-full h-10 px-3 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-medium text-white focus:border-[#F59E0B]/70 focus:outline-none transition"
+                        >
+                            <option value="MARKET">A mercato (Market)</option>
+                            <option value="LIMIT">Limite (Limit)</option>
+                            <option value="STOP">Stop Entry (Breakout)</option>
+                        </select>
+                    </div>
+
+                    {/* 2. PREZZO ENTRATA + EMBEDDED LIVE 1s SYNC PILL */}
+                    <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-300 block">
+                            Prezzo Entrata
+                        </label>
+                        <div className="relative flex items-center">
                             <input
                                 type="text"
                                 inputMode="decimal"
                                 value={entryPrice}
                                 onChange={(e) => setEntryPrice(e.target.value)}
-                                className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="Es. 1,0850 o 142.80"
+                                placeholder="64,213.66"
+                                className="w-full h-10 pl-3 pr-20 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-sm font-mono font-bold text-white tabular-nums focus:border-[#10B981] focus:outline-none transition"
                             />
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const dec = liveChartPrice < 5 ? 4 : 2;
+                                    setEntryPrice(liveChartPrice.toFixed(dec));
+                                }}
+                                title="Sincronizza con prezzo live 1s"
+                                className="absolute right-2 px-2 py-0.5 rounded-full bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/45 text-[9px] font-mono font-black text-[#10B981] inline-flex items-center gap-1 cursor-pointer transition"
+                            >
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                <span>LIVE 1s</span>
+                            </button>
                         </div>
+                    </div>
 
+                    {/* 3. QUANTITÀ + LEVA */}
+                    <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                Quantità / Size
+                            <label className="text-[11px] font-medium text-slate-300 block">
+                                Quantità
                             </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={positionSize}
-                                onChange={(e) => setPositionSize(e.target.value)}
-                                className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="Es. 1.0 o 100"
-                            />
+                            <div className="relative flex items-center">
+                                <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={positionSize}
+                                    onChange={(e) => setPositionSize(e.target.value)}
+                                    placeholder="1.00"
+                                    className="w-full h-10 pl-3 pr-11 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-sm font-mono font-bold text-white tabular-nums focus:border-[#F59E0B]/70 focus:outline-none transition"
+                                />
+                                <span className="absolute right-2.5 text-[10px] font-mono font-bold text-slate-400 pointer-events-none">
+                                    {baseAssetUnit}
+                                </span>
+                            </div>
+                            <span className="text-[10px] font-mono text-slate-400 tabular-nums block">
+                                ({quotePrefix}
+                                {notionalTotal.toLocaleString('en-US', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                })}
+                                )
+                            </span>
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-[10px] text-rose-400 uppercase font-semibold block">
+                            <label className="text-[11px] font-medium text-slate-300 block">
+                                Leva
+                            </label>
+                            <select
+                                value={leverage}
+                                onChange={(e) => setLeverage(Number(e.target.value))}
+                                className="w-full h-10 px-2.5 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white focus:border-[#F59E0B]/70 focus:outline-none transition"
+                            >
+                                <option value={1}>1x • Spot</option>
+                                <option value={5}>5x • Conservative</option>
+                                <option value={10}>10x • Controlled</option>
+                                <option value={20}>20x • Active</option>
+                                <option value={30}>30x • Institutional</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {/* 4. STOP LOSS (SL) + TAKE PROFIT (TP) WITH INLINE % DISTANCE */}
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-slate-300 block">
                                 Stop Loss (SL)
                             </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={stopLoss}
-                                onChange={(e) => setStopLoss(e.target.value)}
-                                className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-rose-400 focus:outline-none transition-colors tabular-nums"
-                                placeholder="Prezzo SL (opz.)"
-                            />
+                            <div className="relative flex items-center">
+                                <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={stopLoss}
+                                    onChange={(e) => setStopLoss(e.target.value)}
+                                    placeholder="63,590.00"
+                                    className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white tabular-nums focus:border-[#EF4444] focus:outline-none transition"
+                                />
+                                {slDistancePct !== null && (
+                                    <span className="absolute right-2 text-[10px] font-mono font-bold text-[#EF4444] tabular-nums pointer-events-none">
+                                        ({slDistancePct > 0 ? '+' : ''}
+                                        {slDistancePct.toFixed(2)}%)
+                                    </span>
+                                )}
+                            </div>
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-[10px] text-emerald-400 uppercase font-semibold block">
+                            <label className="text-[11px] font-medium text-slate-300 block">
                                 Take Profit (TP)
                             </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={takeProfit}
-                                onChange={(e) => setTakeProfit(e.target.value)}
-                                className="w-full h-12 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-emerald-400 focus:outline-none transition-colors tabular-nums"
-                                placeholder="Prezzo TP (opz.)"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Risk / Target / R:R or Estimated PnL summary badge */}
-                    {isOpeningLivePosition ? (
-                        <div className="p-2.5 rounded-xl glass-subcard flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                            <span className="text-emerald-400 font-bold uppercase text-[10px]">
-                                POSIZIONE APERTA (LIVE)
-                            </span>
-                            <div className="flex items-center gap-2 tabular-nums">
-                                {plannedRiskTarget.slRisk !== undefined && (
-                                    <span className="text-rose-400 font-bold">
-                                        SL {formatMoney(plannedRiskTarget.slRisk, true)}
-                                    </span>
-                                )}
-                                {plannedRiskTarget.tpTarget !== undefined && (
-                                    <span className="text-[#10B981] font-bold">
-                                        TP {formatMoney(plannedRiskTarget.tpTarget, true)}
-                                    </span>
-                                )}
-                                {(plannedRiskTarget.autoRR || riskReward) && (
-                                    <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-cyan-300 text-[10px] font-black">
-                                        R:R {riskReward || plannedRiskTarget.autoRR}
+                            <div className="relative flex items-center">
+                                <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={takeProfit}
+                                    onChange={(e) => setTakeProfit(e.target.value)}
+                                    placeholder="65,950.00"
+                                    className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white tabular-nums focus:border-[#10B981] focus:outline-none transition"
+                                />
+                                {tpDistancePct !== null && (
+                                    <span className="absolute right-2 text-[10px] font-mono font-bold text-[#10B981] tabular-nums pointer-events-none">
+                                        ({tpDistancePct > 0 ? '+' : ''}
+                                        {tpDistancePct.toFixed(2)}%)
                                     </span>
                                 )}
                             </div>
                         </div>
-                    ) : (
-                        <div className="p-2.5 rounded-xl glass-subcard flex items-center justify-between font-mono">
-                            <span className="text-[10px] text-slate-400 uppercase">
-                                {hasDirectPnl ? 'P&L Diretto Inserito:' : 'Estimated Net P&L:'}
-                            </span>
-                            <span className={`text-xs sm:text-sm font-black tabular-nums ${calculatedPnl >= 0 ? 'text-[#10B981]' : 'text-[#DC2626]'}`}>
-                                {formatMoney(calculatedPnl, true)} ({calculatedRoi}%)
-                            </span>
-                        </div>
-                    )}
-                </div>
-
-                {/* 4. CAMPI SECONDARI FACOLTATIVI (EXIT, P&L DIRETTO, R:R, FEES, STRATEGY) */}
-                <div className="space-y-3 font-mono">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                        <span>CHIUSURA & DETTAGLI (FACOLTATIVI)</span>
-                        <span className="text-slate-500">Lascia Exit vuoto per posizione Aperta</span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="space-y-1">
-                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                Exit Price
-                            </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={exitPrice}
-                                onChange={(e) => setExitPrice(e.target.value)}
-                                className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="Vuoto = Aperta"
-                            />
+                    {/* 5. CALCOLATORE RISK / REWARD INSET BOX */}
+                    <div className="p-3 rounded-xl bg-[#0B101B]/80 border border-white/[0.1] space-y-1.5 font-mono">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                            <Calculator className="w-3.5 h-3.5 text-slate-300" />
+                            <span>CALCOLATORE RISK / REWARD</span>
                         </div>
-
-                        <div className="space-y-1">
-                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                P&L Netto ({baseCurrency.symbol})
-                            </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={netPnlInput}
-                                onChange={(e) => setNetPnlInput(e.target.value)}
-                                className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="Opz. (+350)"
-                            />
-                        </div>
-
-                        <div className="space-y-1">
-                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                R:R
-                            </label>
-                            <input
-                                type="text"
-                                value={riskReward}
-                                onChange={(e) => setRiskReward(e.target.value)}
-                                className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder={plannedRiskTarget.autoRR || '1:2.5'}
-                            />
-                        </div>
-
-                        <div className="space-y-1">
-                            <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                                Fees ({baseCurrency.symbol})
-                            </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={fees}
-                                onChange={(e) => setFees(e.target.value)}
-                                className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold focus:border-[#10B981] focus:outline-none transition-colors tabular-nums"
-                                placeholder="0.00"
-                            />
+                        <div className="text-[11px] text-slate-300 tabular-nums leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>
+                                R:R{' '}
+                                <strong className="text-white">
+                                    {riskReward || plannedRiskTarget.autoRR || '1:2.8'}
+                                </strong>
+                            </span>
+                            <span className="text-slate-500">•</span>
+                            <span>
+                                Rischio Stimato:{' '}
+                                <strong className="text-[#EF4444]">
+                                    {plannedRiskTarget.slRisk !== undefined
+                                        ? `${quotePrefix}${plannedRiskTarget.slRisk.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                        : '—'}
+                                </strong>
+                            </span>
+                            <span className="text-slate-500">•</span>
+                            <span>
+                                Target Stimato:{' '}
+                                <strong className="text-[#10B981]">
+                                    {plannedRiskTarget.tpTarget !== undefined
+                                        ? `+${quotePrefix}${Math.abs(plannedRiskTarget.tpTarget).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                        : '—'}
+                                </strong>
+                            </span>
                         </div>
                     </div>
 
+                    {/* 6. MARGINE RICHIESTO */}
+                    <div className="space-y-0.5 font-mono">
+                        <span className="text-[11px] font-sans text-slate-400 block">
+                            Margine Richiesto
+                        </span>
+                        <div className="text-sm font-extrabold text-white tabular-nums">
+                            {quotePrefix}
+                            {marginRequired.toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            })}{' '}
+                            <span className="text-xs font-normal text-slate-400">
+                                ({marginPctOfTotal}% del totale)
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* 7. NOTE / SETUP */}
                     <div className="space-y-1">
-                        <label className="text-[10px] text-slate-400 uppercase font-semibold block">
-                            Strategy Setup (Facoltativo)
+                        <label className="text-[11px] font-medium text-slate-300 block">
+                            Note / Setup
                         </label>
-                        <select
-                            value={strategy}
-                            onChange={(e) => setStrategy(e.target.value)}
-                            className="w-full h-11 px-3 rounded-xl glass-subcard text-white text-xs font-bold font-mono focus:border-[#10B981] focus:outline-none transition-colors"
-                        >
-                            {strategyOptions.map(opt => (
-                                <option key={opt} value={opt} className="bg-[#08090C] text-white">
-                                    {opt}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
-                {/* 5. SEZIONE "PSYCHOLOGY (EMOTIONAL AUDIT)" - FACOLTATIVA, NON BLOCCANTE */}
-                <div className="space-y-2 pt-1 font-mono">
-                    <div className="flex items-center justify-between">
-                        <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                            PSYCHOLOGY (EMOTIONAL AUDIT)
-                        </label>
-                        <span className="text-[9px] text-slate-500">FACOLTATIVO • MAI BLOCCANTE</span>
+                        <textarea
+                            rows={3}
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder="Trend Following / Breakout della resistenza a $64,000"
+                            className="w-full p-3 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs text-white placeholder:text-slate-500 focus:border-[#F59E0B]/70 focus:outline-none transition resize-none leading-relaxed"
+                        />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2">
+                    {/* COLLAPSIBLE ADVANCED JOURNALING OPTIONS (Exit, PnL, Strategy, Psychology, Errors) */}
+                    <div>
                         <button
                             type="button"
-                            onClick={() => {
-                                triggerHaptic('click');
-                                setPsychology(prev => prev === 'CONFIDENCE' ? null : 'CONFIDENCE');
-                            }}
-                            className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
-                                psychology === 'CONFIDENCE'
-                                    ? 'bg-[#10B981]/20 text-[#10B981] border-[#10B981] shadow-sm'
-                                    : 'glass-subcard text-slate-400 hover:text-white'
-                            }`}
+                            onClick={() => setShowAdvancedFields((v) => !v)}
+                            className="w-full py-1.5 px-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] text-[10px] font-mono font-bold text-slate-300 flex items-center justify-between cursor-pointer transition"
                         >
-                            <Smile className="w-4 h-4" />
-                            <span>CONFIDENCE</span>
+                            <span>Opzioni Avanzate (Exit, PnL, Psicologia, Errori)</span>
+                            {showAdvancedFields ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                            ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                            )}
                         </button>
 
-                        <button
-                            type="button"
-                            onClick={() => {
-                                triggerHaptic('click');
-                                setPsychology(prev => prev === 'NEUTRAL' ? null : 'NEUTRAL');
-                            }}
-                            className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
-                                psychology === 'NEUTRAL'
-                                    ? 'bg-[#2563EB]/25 text-[#60A5FA] border-[#2563EB] shadow-sm'
-                                    : 'glass-subcard text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <Meh className="w-4 h-4" />
-                            <span>NEUTRAL</span>
-                        </button>
+                        {showAdvancedFields && (
+                            <div className="mt-2.5 p-3 rounded-xl bg-[#0B101B]/75 border border-white/[0.1] space-y-3 font-mono animate-in fade-in">
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] text-slate-400 uppercase block">
+                                            Exit Price (vuoto = aperta)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={exitPrice}
+                                            onChange={(e) => setExitPrice(e.target.value)}
+                                            className="w-full h-9 px-2.5 rounded-lg bg-[#131B2E] border border-white/[0.1] text-xs text-white tabular-nums"
+                                            placeholder="Opzionale"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] text-slate-400 uppercase block">
+                                            PnL Manuale ({baseCurrency.symbol})
+                                        </label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={netPnlInput}
+                                            onChange={(e) => setNetPnlInput(e.target.value)}
+                                            className="w-full h-9 px-2.5 rounded-lg bg-[#131B2E] border border-white/[0.1] text-xs text-white tabular-nums"
+                                            placeholder="Es. +350"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] text-slate-400 uppercase block">
+                                            Fees ({baseCurrency.symbol})
+                                        </label>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={fees}
+                                            onChange={(e) => setFees(e.target.value)}
+                                            className="w-full h-9 px-2.5 rounded-lg bg-[#131B2E] border border-white/[0.1] text-xs text-white tabular-nums"
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] text-slate-400 uppercase block">
+                                            Strategia
+                                        </label>
+                                        <select
+                                            value={strategy}
+                                            onChange={(e) => setStrategy(e.target.value)}
+                                            className="w-full h-9 px-2 rounded-lg bg-[#131B2E] border border-white/[0.1] text-[11px] text-white"
+                                        >
+                                            {strategyOptions.map((opt) => (
+                                                <option key={opt} value={opt}>
+                                                    {opt}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
 
-                        <button
-                            type="button"
-                            onClick={() => {
-                                triggerHaptic('click');
-                                setPsychology(prev => prev === 'FEAR' ? null : 'FEAR');
-                            }}
-                            className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-1 cursor-pointer border ${
-                                psychology === 'FEAR'
-                                    ? 'bg-[#DC2626]/20 text-[#DC2626] border-[#DC2626] shadow-sm'
-                                    : 'glass-subcard text-slate-400 hover:text-white'
-                            }`}
-                        >
-                            <Frown className="w-4 h-4" />
-                            <span>FEAR</span>
-                        </button>
+                                {!isOpeningLivePosition && (
+                                    <div className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] flex items-center justify-between text-[10px]">
+                                        <span className="text-slate-400">
+                                            {hasDirectPnl ? 'PnL Diretto:' : 'PnL Netto Stimato:'}
+                                        </span>
+                                        <strong
+                                            className={
+                                                calculatedPnl >= 0
+                                                    ? 'text-[#10B981]'
+                                                    : 'text-[#EF4444]'
+                                            }
+                                        >
+                                            {formatMoney(calculatedPnl, true)} ({calculatedRoi}%)
+                                        </strong>
+                                    </div>
+                                )}
+
+                                {/* Psychology Audit */}
+                                <div className="grid grid-cols-3 gap-1.5">
+                                    {(
+                                        [
+                                            { id: 'CONFIDENCE', icon: Smile, active: 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]' },
+                                            { id: 'NEUTRAL', icon: Meh, active: 'bg-sky-500/20 text-sky-300 border-sky-400' },
+                                            { id: 'FEAR', icon: Frown, active: 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]' }
+                                        ] as const
+                                    ).map((p) => {
+                                        const PIcon = p.icon;
+                                        return (
+                                            <button
+                                                key={p.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    triggerHaptic('click');
+                                                    setPsychology((prev) =>
+                                                        prev === p.id ? null : p.id
+                                                    );
+                                                }}
+                                                className={`py-1.5 rounded-lg text-[10px] font-bold border flex items-center justify-center gap-1 cursor-pointer ${
+                                                    psychology === p.id
+                                                        ? p.active
+                                                        : 'bg-white/[0.03] border-white/[0.08] text-slate-400'
+                                                }`}
+                                            >
+                                                <PIcon className="w-3 h-3" />
+                                                <span>{p.id}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Error Tags */}
+                                <div className="flex flex-wrap gap-1.5">
+                                    {errorTags.map((err) => {
+                                        const isSelected = selectedErrors.includes(err);
+                                        return (
+                                            <button
+                                                key={err}
+                                                type="button"
+                                                onClick={() => toggleError(err)}
+                                                className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
+                                                    isSelected
+                                                        ? 'bg-[#EF4444] text-white border-[#EF4444]'
+                                                        : 'bg-white/[0.03] text-slate-400 border-white/[0.08]'
+                                                }`}
+                                            >
+                                                {err}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 
-                {/* 6. DISCIPLINE PROTOCOL (ERROR TRACKER) - FACOLTATIVO, MAI BLOCCANTE */}
-                <div className="space-y-2 pt-1 font-mono">
-                    <div className="flex items-center justify-between">
-                        <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                            ERROR TRACKER (FACOLTATIVO)
-                        </label>
-                        <span className="text-[9px] text-[#DC2626]">SELEZIONA SOLO SE APPLICABILE</span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                        {errorTags.map(err => {
-                            const isSelected = selectedErrors.includes(err);
-                            return (
-                                <button
-                                    key={err}
-                                    type="button"
-                                    onClick={() => toggleError(err)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                                        isSelected
-                                            ? 'bg-[#DC2626] text-white border-[#DC2626] shadow-md shadow-[#DC2626]/25'
-                                            : 'glass-subcard text-slate-400 hover:text-slate-200'
-                                    }`}
-                                >
-                                    {err}
-                                </button>
-                            );
-                        })}
-                    </div>
+                {/* 8. PRIMARY EMERALD CTA BUTTON + FOOTER CAPTION */}
+                <div className="space-y-2 pt-1">
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className={`w-full h-12 rounded-xl font-sans font-extrabold text-xs uppercase tracking-wider transition-all active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+                            isSubmitting
+                                ? 'bg-slate-800 text-slate-400 border border-white/10 cursor-wait'
+                                : 'bg-[#10B981] hover:bg-[#059669] text-[#05100B] shadow-[0_6px_22px_rgba(16,185,129,0.28)]'
+                        }`}
+                    >
+                        <span>
+                            {isSubmitting
+                                ? 'SALVATAGGIO IN CORSO...'
+                                : 'AGGIUNGI TRADE • REGISTRA IN STORICO'}
+                        </span>
+                    </button>
+                    <p className="text-center text-[11px] text-slate-400">
+                        L&apos;operazione verrà registrata in HISTORY e tracciata da Alice &amp; Corrado AI
+                    </p>
                 </div>
-
-                {/* 7. NOTE TECNICHE DI SESSIONE */}
-                <div className="space-y-1.5 pt-1 font-mono">
-                    <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                        SESSION REASONING & SETUP NOTES (FACOLTATIVO)
-                    </label>
-                    <textarea
-                        rows={2}
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Note opzionali o trigger tecnico..."
-                        className="w-full p-3 rounded-xl glass-subcard text-white text-xs font-mono placeholder:text-slate-500 focus:border-[#10B981] focus:outline-none transition-colors resize-none"
-                    />
-                </div>
-
-                {/* LIVE RISK / REWARD (R:R) CALCULATOR STRIP */}
-                {(() => {
-                    const ePx = parseOptionalTradeNumber(entryPrice);
-                    const sPx = parseOptionalTradeNumber(stopLoss);
-                    const tPx = parseOptionalTradeNumber(takeProfit);
-                    const qty = parseOptionalTradeNumber(positionSize) ?? 1;
-                    const riskPerUnit = ePx && sPx ? Math.abs(ePx - sPx) : 0;
-                    const rewardPerUnit = ePx && tPx ? Math.abs(tPx - ePx) : 0;
-                    const rrVal = riskPerUnit > 0 && rewardPerUnit > 0 ? rewardPerUnit / riskPerUnit : null;
-                    const riskTotal = riskPerUnit * qty;
-                    const rewardTotal = rewardPerUnit * qty;
-                    return (
-                        <div className="p-3 rounded-xl bg-[#0B101B]/75 border border-white/[0.1] grid grid-cols-3 gap-2 font-mono text-center tabular-nums">
-                            <div className="min-w-0">
-                                <span className="text-[9px] uppercase text-slate-400 block">Risk (SL)</span>
-                                <strong className="text-xs font-black text-[#EF4444]">
-                                    {riskTotal > 0 ? formatMoney(-riskTotal, true) : '—'}
-                                </strong>
-                            </div>
-                            <div className="min-w-0">
-                                <span className="text-[9px] uppercase text-slate-400 block">Reward (TP)</span>
-                                <strong className="text-xs font-black text-[#10B981]">
-                                    {rewardTotal > 0 ? formatMoney(rewardTotal, true) : '—'}
-                                </strong>
-                            </div>
-                            <div className="min-w-0">
-                                <span className="text-[9px] uppercase text-slate-400 block">R:R Ratio</span>
-                                <strong className="text-xs font-black text-[#FACC15]">
-                                    {rrVal ? `1 : ${rrVal.toFixed(2)}` : riskReward || '—'}
-                                </strong>
-                            </div>
-                        </div>
-                    );
-                })()}
-
-                {/* 8. PULSANTE PRIMARIO "AGGIUNGI TRADE" */}
-                <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className={`w-full min-h-[52px] h-13 rounded-xl font-sans font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
-                        isSubmitting
-                            ? 'bg-slate-800 text-slate-500 border border-white/5 cursor-wait opacity-70'
-                            : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#0B101B] shadow-[#F59E0B]/25'
-                    }`}
-                >
-                    <Zap className="w-4 h-4" />
-                    <span>
-                        {isSubmitting ? 'SALVATAGGIO IN CORSO...' : 'AGGIUNGI TRADE'}
-                    </span>
-                </button>
-
             </form>
             </div>
             </div>
+
+            {/* SUBTLE INSTITUTIONAL STATUS FOOTER */}
+            <footer className="w-full pt-1 text-center text-[10px] font-mono text-slate-500 tracking-wide">
+                Connected • Node #01 • {UNIQUE_COUNTRIES_COUNT} Countries Active • Latency: 18ms • Live Stream 1s • Tradyx Terminal OS v2.4
+            </footer>
 
             {/* LUXURY STORY CARD MODAL (POST-COMMIT SHARING) */}
             {showStoryModal && lastCommittedTrade && (
