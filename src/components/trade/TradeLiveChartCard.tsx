@@ -1,13 +1,11 @@
 // ============================================================================
-// TRADYX 2K OBSIDIAN GLASS — LIVE TRADING CHART TERMINAL (TRADE VIEW)
+// TRADYX 2K OBSIDIAN GLASS — DYNAMIC MULTI-ASSET LIVE CHART TERMINAL (TRADE)
 // (src/components/trade/TradeLiveChartCard.tsx)
-// Faithful 2K Terminal Chart:
-// - Header with asset identity, live 1s price + delta, 24h High / Low / Volume
-// - Amber-highlighted Timeframes (1m..1D) + Linea / Candele switch
-// - Candlesticks + Fast/Slow Moving Averages (EMA7/EMA21) + Volume Histogram
-// - Live right-axis price pill, SL/TP guide lines & interactive crosshair
-// - Big LONG (BUY) & SHORT (SELL) buttons directly below chart
-// - Bottom strip: Open Positions summary + VOICE-TO-TRADE & CARICA SCREENSHOT
+// - Clickable active ticker button ("BTC/USD ▾") opens TradeAssetPickerModal
+// - Single source of truth: selectedAsset (symbol, name, price, High/Low, Vol, decimals)
+// - Explicit key={`${selectedAsset.symbol}-${timeframe}`} resets chart cleanly
+// - Proper decimal scaling across Crypto, Forex (4d), Stocks, Indices & Bonds (%)
+// - Candlesticks / Line switch + EMA7/EMA21 + Volume Histogram + LONG/SHORT + Tools
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -19,12 +17,14 @@ import {
     Mic,
     Camera,
     RefreshCw,
-    X
+    X,
+    ChevronDown
 } from 'lucide-react';
 import { TradeDirection } from '../../types/trade';
-import { formatInstrumentPrice, parseOptionalTradeNumber } from '../../utils/tradeMath';
+import { parseOptionalTradeNumber } from '../../utils/tradeMath';
+import { TradeSelectedAsset, formatAssetQuote } from './TradeAssetPickerModal';
 
-type TradeTimeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D';
+export type TradeTimeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D';
 type TradeChartMode = 'LINE' | 'CANDLE';
 
 interface CandleBar {
@@ -38,32 +38,31 @@ interface CandleBar {
 
 const TIMEFRAMES: TradeTimeframe[] = ['1m', '5m', '15m', '1H', '4H', '1D'];
 
-const TF_VOL: Record<TradeTimeframe, number> = {
-    '1m': 0.0014,
-    '5m': 0.0024,
-    '15m': 0.004,
-    '1H': 0.0068,
-    '4H': 0.0115,
-    '1D': 0.0185
+const TF_VOL_BASE: Record<TradeTimeframe, number> = {
+    '1m': 0.0012,
+    '5m': 0.0022,
+    '15m': 0.0036,
+    '1H': 0.0058,
+    '4H': 0.0105,
+    '1D': 0.0165
 };
 
-const ASSET_META: Record<string, { fullName: string; badge: string; baseUnit: string; volScale: number }> = {
-    'BTC/USD': { fullName: 'Bitcoin / US Dollar', badge: '₿', baseUnit: 'BTC', volScale: 24820 },
-    'ETH/USD': { fullName: 'Ethereum / US Dollar', badge: 'Ξ', baseUnit: 'ETH', volScale: 142500 },
-    'SOL/USD': { fullName: 'Solana / US Dollar', badge: '◎', baseUnit: 'SOL', volScale: 890400 },
-    'EUR/USD': { fullName: 'Euro / US Dollar', badge: '€', baseUnit: 'EUR', volScale: 185000 },
-    'GBP/USD': { fullName: 'British Pound / US Dollar', badge: '£', baseUnit: 'GBP', volScale: 112000 },
-    'XAU/USD': { fullName: 'Gold Spot / US Dollar', badge: 'Au', baseUnit: 'OZ', volScale: 68400 },
-    AAPL: { fullName: 'Apple Inc. • NASDAQ', badge: 'A', baseUnit: 'SHS', volScale: 42100000 },
-    TSLA: { fullName: 'Tesla Inc. • NASDAQ', badge: 'T', baseUnit: 'SHS', volScale: 68500000 },
-    NVDA: { fullName: 'NVIDIA Corp. • NASDAQ', badge: 'N', baseUnit: 'SHS', volScale: 51200000 },
-    'FTSE MIB': { fullName: 'Borsa Italiana • Milano', badge: 'IT', baseUnit: 'PTS', volScale: 382000 }
-};
+function getCategoryVolMultiplier(category: TradeSelectedAsset['category']): number {
+    if (category === 'FOREX') return 0.28;
+    if (category === 'BONDS') return 0.45;
+    if (category === 'INDICES' || category === 'ETF') return 0.65;
+    if (category === 'COMMODITIES') return 0.78;
+    if (category === 'STOCKS') return 0.85;
+    return 1.15; // CRYPTO
+}
 
-function generateCandles(symbol: string, anchorPrice: number, tf: TradeTimeframe): CandleBar[] {
-    const base = anchorPrice > 0 ? anchorPrice : 64213.66;
+function generateCandlesForAsset(
+    asset: TradeSelectedAsset,
+    tf: TradeTimeframe
+): CandleBar[] {
+    const base = asset.price > 0 ? asset.price : 100;
     let seed = 41;
-    const key = `${symbol}:${tf}`;
+    const key = `${asset.symbol}:${tf}`;
     for (let i = 0; i < key.length; i += 1) {
         seed = (seed * 33 + key.charCodeAt(i)) % 99991;
     }
@@ -73,18 +72,19 @@ function generateCandles(symbol: string, anchorPrice: number, tf: TradeTimeframe
     };
 
     const count = 68;
-    const vol = TF_VOL[tf];
+    const vol = TF_VOL_BASE[tf] * getCategoryVolMultiplier(asset.category);
+    const trendBias = asset.changePct >= 0 ? 0.992 : 1.008;
     const bars: CandleBar[] = [];
-    let price = base * (0.976 + nextRand() * 0.022);
+    let price = base * (trendBias + (nextRand() - 0.5) * vol * 2.2);
 
     for (let i = 0; i < count; i += 1) {
-        const wave = Math.sin((i / count) * Math.PI * 2.7) * base * vol * 0.65;
-        const drift = (base - price) * 0.065;
-        const delta = (nextRand() - 0.485) * base * vol * 1.15 + wave * 0.35 + drift;
+        const wave = Math.sin((i / count) * Math.PI * 2.6 + (seed % 7)) * base * vol * 0.55;
+        const drift = (base - price) * 0.075;
+        const delta = (nextRand() - 0.49) * base * vol * 1.15 + wave * 0.35 + drift;
         const open = price;
-        const close = Math.max(base * 0.6, open + delta);
-        const wickUp = nextRand() * base * vol * 0.75;
-        const wickDn = nextRand() * base * vol * 0.75;
+        const close = Math.max(base * 0.5, open + delta);
+        const wickUp = nextRand() * base * vol * 0.7;
+        const wickDn = nextRand() * base * vol * 0.7;
         const high = Math.max(open, close) + wickUp;
         const low = Math.max(0.0001, Math.min(open, close) - wickDn);
         const bodyRatio = Math.abs(close - open) / Math.max(1e-9, base * vol);
@@ -125,102 +125,87 @@ function computeEma(values: number[], period: number): number[] {
     return out;
 }
 
-export interface TradeLiveChartCardProps {
-    symbol: string;
-    onChangeSymbol: (sym: string) => void;
-    quickChips: string[];
-    entryPriceStr: string;
-    stopLossStr: string;
-    takeProfitStr: string;
-    direction: TradeDirection;
-    onSelectDirection: (dir: TradeDirection) => void;
-    onLivePriceTick?: (livePrice: number) => void;
-    openPositionsCount: number;
-    openPositionSummary?: string;
-    isListening: boolean;
-    isProcessingVoice: boolean;
-    isUploadingOcr: boolean;
-    screenshotPreview: string | null;
-    onVoiceToggle: () => void;
-    onTriggerScreenshot: () => void;
-    onClearScreenshot: () => void;
+function getBadgeSymbol(asset: TradeSelectedAsset): string {
+    if (asset.flag) return asset.flag;
+    const up = asset.symbol.toUpperCase();
+    if (up.startsWith('BTC')) return '₿';
+    if (up.startsWith('ETH')) return 'Ξ';
+    if (up.startsWith('SOL')) return '◎';
+    if (up.startsWith('EUR')) return '€';
+    if (up.startsWith('GBP')) return '£';
+    if (up.startsWith('XAU')) return 'Au';
+    return up.slice(0, 2);
 }
 
-export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
-    symbol,
-    onChangeSymbol,
-    quickChips,
-    entryPriceStr,
-    stopLossStr,
-    takeProfitStr,
-    direction,
-    onSelectDirection,
-    onLivePriceTick,
-    openPositionsCount,
-    openPositionSummary,
-    isListening,
-    isProcessingVoice,
-    isUploadingOcr,
-    screenshotPreview,
-    onVoiceToggle,
-    onTriggerScreenshot,
-    onClearScreenshot
+// ============================================================================
+// KEYED INNER CHART CANVAS (key={`${selectedAsset.symbol}-${timeframe}`})
+// Guarantees instant, clean state & scale reset whenever asset or TF changes!
+// ============================================================================
+interface KeyedCandleCanvasProps {
+    asset: TradeSelectedAsset;
+    timeframe: TradeTimeframe;
+    chartMode: TradeChartMode;
+    stopLoss?: number;
+    takeProfit?: number;
+    onLivePriceChange: (livePrice: number, high: number, low: number, changePct: number, changeAbs: number) => void;
+}
+
+const KeyedCandleCanvas: React.FC<KeyedCandleCanvasProps> = ({
+    asset,
+    timeframe,
+    chartMode,
+    stopLoss,
+    takeProfit,
+    onLivePriceChange
 }) => {
-    const cleanSymbol = (symbol || 'BTC/USD').trim().toUpperCase();
-    const parsedEntry = parseOptionalTradeNumber(entryPriceStr);
-    const parsedSl = parseOptionalTradeNumber(stopLossStr);
-    const parsedTp = parseOptionalTradeNumber(takeProfitStr);
-    const anchorPrice = parsedEntry && parsedEntry > 0 ? parsedEntry : 64213.66;
-
-    const meta = ASSET_META[cleanSymbol] || {
-        fullName: `${cleanSymbol} • Global Market`,
-        badge: cleanSymbol.slice(0, 2),
-        baseUnit: cleanSymbol.includes('/') ? cleanSymbol.split('/')[0] : 'QTY',
-        volScale: 12450
-    };
-
-    const [timeframe, setTimeframe] = useState<TradeTimeframe>('1H');
-    const [chartMode, setChartMode] = useState<TradeChartMode>('CANDLE');
     const [candles, setCandles] = useState<CandleBar[]>(() =>
-        generateCandles(cleanSymbol, anchorPrice, timeframe)
+        generateCandlesForAsset(asset, timeframe)
     );
     const [hoverIdx, setHoverIdx] = useState<number | null>(null);
     const [chartWidth, setChartWidth] = useState<number>(740);
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const onLivePriceTickRef = useRef(onLivePriceTick);
-    onLivePriceTickRef.current = onLivePriceTick;
+    const callbackRef = useRef(onLivePriceChange);
+    callbackRef.current = onLivePriceChange;
 
-    // Regenerate series cleanly when symbol or timeframe changes
+    // Emit initial live metrics immediately on mount (asset/timeframe change)
     useEffect(() => {
-        const nextBars = generateCandles(cleanSymbol, anchorPrice, timeframe);
-        setCandles(nextBars);
-        setHoverIdx(null);
-        if (nextBars.length > 0) {
-            onLivePriceTickRef.current?.(nextBars[nextBars.length - 1].close);
-        }
-    }, [cleanSymbol, timeframe]);
+        if (candles.length === 0) return;
+        const first = candles[0];
+        const last = candles[candles.length - 1];
+        const hi = Math.max(asset.dayHigh, ...candles.map((c) => c.high));
+        const lo = Math.min(asset.dayLow, ...candles.map((c) => c.low));
+        const abs = last.close - first.open;
+        const pct = first.open > 0 ? (abs / first.open) * 100 : asset.changePct;
+        callbackRef.current(last.close, hi, lo, pct, abs);
+    }, []);
 
-    // 1-second live tick updating the latest candle + reporting live quote
+    // 1-second live tick scaled specifically to the chosen asset's category & price
     useEffect(() => {
+        const vol = TF_VOL_BASE[timeframe] * getCategoryVolMultiplier(asset.category);
         const timer = setInterval(() => {
             setCandles((prev) => {
                 if (prev.length === 0) return prev;
                 const next = [...prev];
                 const last = { ...next[next.length - 1] };
-                const stepPct = (Math.random() - 0.495) * TF_VOL[timeframe] * 0.42;
+                const stepPct = (Math.random() - 0.495) * vol * 0.35;
                 const nextClose = Math.max(0.0001, last.close * (1 + stepPct));
                 last.close = nextClose;
                 last.high = Math.max(last.high, nextClose);
                 last.low = Math.min(last.low, nextClose);
                 next[next.length - 1] = last;
-                onLivePriceTickRef.current?.(nextClose);
+
+                const first = next[0];
+                const hi = Math.max(...next.map((c) => c.high));
+                const lo = Math.min(...next.map((c) => c.low));
+                const abs = nextClose - first.open;
+                const pct = first.open > 0 ? (abs / first.open) * 100 : asset.changePct;
+                callbackRef.current(nextClose, hi, lo, pct, abs);
                 return next;
             });
         }, 1000);
         return () => clearInterval(timer);
-    }, [timeframe]);
+    }, [asset.category, asset.changePct, timeframe]);
 
-    // ResizeObserver keeps SVG full-width & razor-sharp across desktop & mobile
     useEffect(() => {
         const el = containerRef.current;
         if (!el) return;
@@ -235,12 +220,10 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
     const lastBar = candles[candles.length - 1];
     const firstBar = candles[0];
-    const livePrice = lastBar?.close ?? anchorPrice;
-    const changeAbs = firstBar ? livePrice - firstBar.open : 0;
-    const changePct = firstBar && firstBar.open > 0 ? (changeAbs / firstBar.open) * 100 : 0;
-    const isUp = changePct >= 0;
+    const livePrice = lastBar?.close ?? asset.price;
+    const isUp = (lastBar?.close ?? asset.price) >= (firstBar?.open ?? asset.price);
 
-    const { dayHigh, dayLow, maxVol } = useMemo(() => {
+    const { maxVol, minVal, maxVal } = useMemo(() => {
         let hi = -Infinity;
         let lo = Infinity;
         let mv = 1;
@@ -249,16 +232,25 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
             if (c.low < lo) lo = c.low;
             if (c.volume > mv) mv = c.volume;
         });
+        if (stopLoss && stopLoss > 0 && Math.abs(stopLoss - livePrice) / livePrice < 0.22) {
+            hi = Math.max(hi, stopLoss);
+            lo = Math.min(lo, stopLoss);
+        }
+        if (takeProfit && takeProfit > 0 && Math.abs(takeProfit - livePrice) / livePrice < 0.22) {
+            hi = Math.max(hi, takeProfit);
+            lo = Math.min(lo, takeProfit);
+        }
+        const span = Math.max(hi - lo, livePrice * 0.002);
         return {
-            dayHigh: Number.isFinite(hi) ? hi : livePrice * 1.01,
-            dayLow: Number.isFinite(lo) ? lo : livePrice * 0.99,
-            maxVol: mv
+            maxVol: mv,
+            minVal: lo - span * 0.08,
+            maxVal: hi + span * 0.08
         };
-    }, [candles, livePrice]);
+    }, [candles, livePrice, stopLoss, takeProfit]);
 
     const svgH = 356;
     const padL = 10;
-    const padR = 76;
+    const padR = 82;
     const padT = 14;
     const padB = 26;
     const plotW = Math.max(180, chartWidth - padL - padR);
@@ -266,20 +258,6 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     const pricePlotH = totalPlotH * 0.78;
     const volTopY = padT + pricePlotH + 6;
     const volH = totalPlotH - pricePlotH - 6;
-
-    const { minVal, maxVal } = useMemo(() => {
-        const vals: number[] = [dayHigh, dayLow];
-        if (parsedSl && parsedSl > 0 && Math.abs(parsedSl - livePrice) / livePrice < 0.2) {
-            vals.push(parsedSl);
-        }
-        if (parsedTp && parsedTp > 0 && Math.abs(parsedTp - livePrice) / livePrice < 0.2) {
-            vals.push(parsedTp);
-        }
-        const lo = Math.min(...vals);
-        const hi = Math.max(...vals);
-        const span = Math.max(hi - lo, livePrice * 0.0025);
-        return { minVal: lo - span * 0.08, maxVal: hi + span * 0.08 };
-    }, [dayHigh, dayLow, livePrice, parsedSl, parsedTp]);
 
     const yFor = (v: number) =>
         padT + (1 - (v - minVal) / Math.max(1e-9, maxVal - minVal)) * pricePlotH;
@@ -334,8 +312,311 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     }, [candles.length]);
 
     const activeBar = hoverIdx !== null && candles[hoverIdx] ? candles[hoverIdx] : null;
-    const isFx = cleanSymbol.includes('EUR') || cleanSymbol.includes('GBP') || cleanSymbol.includes('JPY');
-    const currencyPrefix = isFx ? '' : '$';
+    const gradId = `tradeTermArea-${asset.symbol.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+    return (
+        <div
+            ref={containerRef}
+            className="w-full h-[356px] rounded-xl bg-[#0B101B]/70 border border-white/[0.08] overflow-hidden relative select-none"
+            onMouseLeave={() => setHoverIdx(null)}
+            onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const relX = e.clientX - rect.left - padL;
+                const idx = Math.max(
+                    0,
+                    Math.min(candles.length - 1, Math.floor(relX / Math.max(1, xStep)))
+                );
+                setHoverIdx(idx);
+            }}
+        >
+            {/* Hover OHLC Floating Pill */}
+            {activeBar && (
+                <div className="pointer-events-none absolute top-2 left-3 z-20 px-2.5 py-1 rounded-lg bg-[#0B101B]/92 border border-white/[0.12] flex items-center gap-3 text-[10px] font-mono text-slate-300 tabular-nums">
+                    <span className="text-slate-400">{activeBar.timeLabel}</span>
+                    <span>
+                        O <strong className="text-white">{formatAssetQuote(activeBar.open, asset.decimals, asset.unit)}</strong>
+                    </span>
+                    <span>
+                        H <strong className="text-[#10B981]">{formatAssetQuote(activeBar.high, asset.decimals, asset.unit)}</strong>
+                    </span>
+                    <span>
+                        L <strong className="text-[#EF4444]">{formatAssetQuote(activeBar.low, asset.decimals, asset.unit)}</strong>
+                    </span>
+                    <span>
+                        C <strong className="text-white">{formatAssetQuote(activeBar.close, asset.decimals, asset.unit)}</strong>
+                    </span>
+                </div>
+            )}
+
+            <svg width={chartWidth} height={svgH} className="block w-full h-full">
+                <defs>
+                    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={isUp ? '#10B981' : '#EF4444'} stopOpacity="0.28" />
+                        <stop offset="100%" stopColor={isUp ? '#10B981' : '#EF4444'} stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+
+                {/* Horizontal Dashed Grid & Right Price Axis */}
+                {priceTicks.map((t, i) => (
+                    <g key={i}>
+                        <line
+                            x1={padL}
+                            y1={t.y}
+                            x2={padL + plotW}
+                            y2={t.y}
+                            stroke="rgba(255,255,255,0.055)"
+                            strokeDasharray="3 3"
+                        />
+                        <text
+                            x={padL + plotW + 7}
+                            y={t.y + 3}
+                            fill="#94A3B8"
+                            fontSize="9.5"
+                            fontFamily="JetBrains Mono, monospace"
+                        >
+                            {formatAssetQuote(t.val, asset.decimals, asset.unit)}
+                        </text>
+                    </g>
+                ))}
+
+                {/* Bottom Volume Histogram Bars */}
+                {candles.map((c, idx) => {
+                    const bull = c.close >= c.open;
+                    const cx = padL + idx * xStep + xStep * 0.5;
+                    const barW = Math.max(2.5, Math.min(8, xStep * 0.65));
+                    const h = Math.max(2, (c.volume / maxVol) * volH);
+                    return (
+                        <rect
+                            key={`vol-${idx}`}
+                            x={cx - barW / 2}
+                            y={volTopY + (volH - h)}
+                            width={barW}
+                            height={h}
+                            rx="1"
+                            fill={bull ? 'rgba(16, 185, 129, 0.30)' : 'rgba(239, 68, 68, 0.30)'}
+                        />
+                    );
+                })}
+
+                {/* Moving Averages (EMA7 Teal + EMA21 Amber) */}
+                <path
+                    d={emaSlowPath}
+                    fill="none"
+                    stroke="rgba(245, 158, 11, 0.72)"
+                    strokeWidth="1.35"
+                />
+                <path
+                    d={emaFastPath}
+                    fill="none"
+                    stroke="rgba(45, 212, 191, 0.72)"
+                    strokeWidth="1.35"
+                />
+
+                {/* Candlesticks or Smooth Line/Area */}
+                {chartMode === 'LINE' ? (
+                    <>
+                        <path d={areaPath} fill={`url(#${gradId})`} />
+                        <path
+                            d={linePath}
+                            fill="none"
+                            stroke={isUp ? '#10B981' : '#EF4444'}
+                            strokeWidth="2.1"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </>
+                ) : (
+                    candles.map((c, idx) => {
+                        const cx = padL + idx * xStep + xStep * 0.5;
+                        const yOpen = yFor(c.open);
+                        const yClose = yFor(c.close);
+                        const yHigh = yFor(c.high);
+                        const yLow = yFor(c.low);
+                        const bull = c.close >= c.open;
+                        const color = bull ? '#10B981' : '#EF4444';
+                        const bodyW = Math.max(3, Math.min(8.5, xStep * 0.64));
+                        const bodyTop = Math.min(yOpen, yClose);
+                        const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+                        return (
+                            <g key={`c-${idx}`}>
+                                <line
+                                    x1={cx}
+                                    y1={yHigh}
+                                    x2={cx}
+                                    y2={yLow}
+                                    stroke={color}
+                                    strokeWidth="1.15"
+                                />
+                                <rect
+                                    x={cx - bodyW / 2}
+                                    y={bodyTop}
+                                    width={bodyW}
+                                    height={bodyH}
+                                    rx="0.8"
+                                    fill={color}
+                                />
+                            </g>
+                        );
+                    })
+                )}
+
+                {/* Optional SL / TP Horizontal Guide Lines */}
+                {stopLoss && stopLoss >= minVal && stopLoss <= maxVal && (
+                    <line
+                        x1={padL}
+                        y1={yFor(stopLoss)}
+                        x2={padL + plotW}
+                        y2={yFor(stopLoss)}
+                        stroke="#EF4444"
+                        strokeWidth="1.1"
+                        strokeDasharray="4 4"
+                    />
+                )}
+                {takeProfit && takeProfit >= minVal && takeProfit <= maxVal && (
+                    <line
+                        x1={padL}
+                        y1={yFor(takeProfit)}
+                        x2={padL + plotW}
+                        y2={yFor(takeProfit)}
+                        stroke="#10B981"
+                        strokeWidth="1.1"
+                        strokeDasharray="4 4"
+                    />
+                )}
+
+                {/* Live Price Dotted Line + Emerald Right-Axis Pill */}
+                <line
+                    x1={padL}
+                    y1={yFor(livePrice)}
+                    x2={padL + plotW}
+                    y2={yFor(livePrice)}
+                    stroke="#10B981"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                    opacity="0.8"
+                />
+                <rect
+                    x={padL + plotW + 3}
+                    y={yFor(livePrice) - 9}
+                    width={padR - 6}
+                    height={18}
+                    rx="4"
+                    fill="#10B981"
+                />
+                <text
+                    x={padL + plotW + 7}
+                    y={yFor(livePrice) + 3}
+                    fill="#05100B"
+                    fontSize="9"
+                    fontWeight="800"
+                    fontFamily="JetBrains Mono, monospace"
+                >
+                    {formatAssetQuote(livePrice, asset.decimals, asset.unit)}
+                </text>
+
+                {/* Bottom Clock Time Axis Labels */}
+                {xTickIndices.map((idx) => (
+                    <text
+                        key={`t-${idx}`}
+                        x={padL + idx * xStep + xStep * 0.5}
+                        y={svgH - 7}
+                        textAnchor="middle"
+                        fill="#94A3B8"
+                        fontSize="9"
+                        fontFamily="JetBrains Mono, monospace"
+                    >
+                        {candles[idx]?.timeLabel}
+                    </text>
+                ))}
+
+                {/* Hover Crosshair */}
+                {hoverIdx !== null && candles[hoverIdx] && (
+                    <line
+                        x1={padL + hoverIdx * xStep + xStep * 0.5}
+                        y1={padT}
+                        x2={padL + hoverIdx * xStep + xStep * 0.5}
+                        y2={padT + totalPlotH}
+                        stroke="rgba(255,255,255,0.22)"
+                        strokeDasharray="2 2"
+                    />
+                )}
+            </svg>
+        </div>
+    );
+};
+
+export interface TradeLiveChartCardProps {
+    selectedAsset: TradeSelectedAsset;
+    onOpenAssetPicker: () => void;
+    onQuickSelectSymbol: (sym: string) => void;
+    quickChips: string[];
+    stopLossStr: string;
+    takeProfitStr: string;
+    direction: TradeDirection;
+    onSelectDirection: (dir: TradeDirection) => void;
+    onLivePriceTick?: (livePrice: number) => void;
+    openPositionsCount: number;
+    openPositionSummary?: string;
+    isListening: boolean;
+    isProcessingVoice: boolean;
+    isUploadingOcr: boolean;
+    screenshotPreview: string | null;
+    onVoiceToggle: () => void;
+    onTriggerScreenshot: () => void;
+    onClearScreenshot: () => void;
+}
+
+export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
+    selectedAsset,
+    onOpenAssetPicker,
+    onQuickSelectSymbol,
+    quickChips,
+    stopLossStr,
+    takeProfitStr,
+    direction,
+    onSelectDirection,
+    onLivePriceTick,
+    openPositionsCount,
+    openPositionSummary,
+    isListening,
+    isProcessingVoice,
+    isUploadingOcr,
+    screenshotPreview,
+    onVoiceToggle,
+    onTriggerScreenshot,
+    onClearScreenshot
+}) => {
+    const [timeframe, setTimeframe] = useState<TradeTimeframe>('1H');
+    const [chartMode, setChartMode] = useState<TradeChartMode>('CANDLE');
+    const [liveStats, setLiveStats] = useState<{
+        price: number;
+        high: number;
+        low: number;
+        changePct: number;
+        changeAbs: number;
+    }>({
+        price: selectedAsset.price,
+        high: selectedAsset.dayHigh,
+        low: selectedAsset.dayLow,
+        changePct: selectedAsset.changePct,
+        changeAbs: (selectedAsset.price * selectedAsset.changePct) / 100
+    });
+
+    // Immediately reset header metrics when selectedAsset changes
+    useEffect(() => {
+        setLiveStats({
+            price: selectedAsset.price,
+            high: selectedAsset.dayHigh,
+            low: selectedAsset.dayLow,
+            changePct: selectedAsset.changePct,
+            changeAbs: (selectedAsset.price * selectedAsset.changePct) / 100
+        });
+    }, [selectedAsset.symbol, selectedAsset.price, selectedAsset.dayHigh, selectedAsset.dayLow, selectedAsset.changePct]);
+
+    const parsedSl = parseOptionalTradeNumber(stopLossStr);
+    const parsedTp = parseOptionalTradeNumber(takeProfitStr);
+    const isUp = liveStats.changePct >= 0;
+    const badgeSymbol = getBadgeSymbol(selectedAsset);
 
     return (
         <section className="w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]">
@@ -347,12 +628,13 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                     {quickChips.slice(0, 6).map((chip) => {
-                        const active = cleanSymbol === chip.toUpperCase();
+                        const active =
+                            selectedAsset.symbol.toUpperCase() === chip.toUpperCase();
                         return (
                             <button
                                 key={chip}
                                 type="button"
-                                onClick={() => onChangeSymbol(chip)}
+                                onClick={() => onQuickSelectSymbol(chip)}
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border transition cursor-pointer shrink-0 ${
                                     active
                                         ? 'bg-[#F59E0B]/15 border-[#F59E0B]/60 text-[#FACC15]'
@@ -366,23 +648,40 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* ASSET HEADER: Icon + Ticker + Big Live Price + 24h High/Low/Volume */}
+            {/* ASSET HEADER: Clickable Ticker Picker Trigger ("BTC/USD ▾") + Live Price + 24h High/Low/Volume */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#F59E0B] text-[#0B101B] font-mono font-black text-[10px] flex items-center justify-center shrink-0">
-                            {meta.badge}
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                            type="button"
+                            onClick={onOpenAssetPicker}
+                            className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/[0.14] hover:border-[#F59E0B]/65 transition cursor-pointer group"
+                            title="Cambia strumento, mercato o paese"
+                        >
+                            <span className="w-5 h-5 rounded-full bg-[#F59E0B] text-[#0B101B] font-mono font-black text-[10px] flex items-center justify-center shrink-0">
+                                {badgeSymbol}
+                            </span>
+                            <span className="text-sm font-extrabold text-white tracking-tight font-mono">
+                                {selectedAsset.symbol}
+                            </span>
+                            <ChevronDown className="w-3.5 h-3.5 text-[#FACC15] group-hover:translate-y-0.5 transition-transform shrink-0" />
+                        </button>
+
+                        <span className="text-xs text-slate-300 truncate">
+                            • {selectedAsset.name}
                         </span>
-                        <span className="text-sm font-extrabold text-white tracking-tight">
-                            {cleanSymbol}
+                        <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-mono text-slate-400 uppercase">
+                            {selectedAsset.exchangeOrCountry}
                         </span>
-                        <span className="text-xs text-slate-400 truncate">• {meta.fullName}</span>
                     </div>
 
-                    <div className="flex items-baseline gap-2.5 mt-1 font-mono tabular-nums flex-wrap">
+                    <div className="flex items-baseline gap-2.5 mt-1.5 font-mono tabular-nums flex-wrap">
                         <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-white tracking-tight">
-                            {currencyPrefix}
-                            {formatInstrumentPrice(livePrice)}
+                            {formatAssetQuote(
+                                liveStats.price,
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
                         </span>
                         <span
                             className={`text-xs sm:text-sm font-bold ${
@@ -390,9 +689,13 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             }`}
                         >
                             {isUp ? '+' : ''}
-                            {changePct.toFixed(2)}% ({isUp ? '+' : '-'}
-                            {currencyPrefix}
-                            {formatInstrumentPrice(Math.abs(changeAbs))})
+                            {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
+                            {formatAssetQuote(
+                                Math.abs(liveStats.changeAbs),
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
+                            )
                         </span>
                     </div>
                 </div>
@@ -401,21 +704,27 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     <div className="text-slate-400">
                         24h High:{' '}
                         <strong className="text-slate-100">
-                            {currencyPrefix}
-                            {formatInstrumentPrice(dayHigh)}
+                            {formatAssetQuote(
+                                liveStats.high,
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
                         </strong>
                     </div>
                     <div className="text-slate-400">
                         24h Low:{' '}
                         <strong className="text-slate-100">
-                            {currencyPrefix}
-                            {formatInstrumentPrice(dayLow)}
+                            {formatAssetQuote(
+                                liveStats.low,
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
                         </strong>
                     </div>
                     <div className="text-slate-400">
                         Volume:{' '}
                         <strong className="text-slate-100">
-                            {meta.volScale.toLocaleString('en-US')} {meta.baseUnit}
+                            {selectedAsset.volumeDisplay}
                         </strong>
                     </div>
                 </div>
@@ -468,244 +777,19 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* FULL-WIDTH INTERACTIVE CHART CANVAS (CANDLES + EMA7/21 + VOLUME BARS) */}
-            <div
-                ref={containerRef}
-                className="w-full h-[356px] rounded-xl bg-[#0B101B]/70 border border-white/[0.08] overflow-hidden relative select-none"
-                onMouseLeave={() => setHoverIdx(null)}
-                onMouseMove={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const relX = e.clientX - rect.left - padL;
-                    const idx = Math.max(
-                        0,
-                        Math.min(candles.length - 1, Math.floor(relX / Math.max(1, xStep)))
-                    );
-                    setHoverIdx(idx);
+            {/* KEYED INTERACTIVE CHART CANVAS (Clean reset on symbol or timeframe change) */}
+            <KeyedCandleCanvas
+                key={`${selectedAsset.symbol}-${timeframe}`}
+                asset={selectedAsset}
+                timeframe={timeframe}
+                chartMode={chartMode}
+                stopLoss={parsedSl}
+                takeProfit={parsedTp}
+                onLivePriceChange={(price, high, low, changePct, changeAbs) => {
+                    setLiveStats({ price, high, low, changePct, changeAbs });
+                    onLivePriceTick?.(price);
                 }}
-            >
-                {/* Hover OHLC Floating Pill */}
-                {activeBar && (
-                    <div className="pointer-events-none absolute top-2 left-3 z-20 px-2.5 py-1 rounded-lg bg-[#0B101B]/90 border border-white/[0.12] flex items-center gap-3 text-[10px] font-mono text-slate-300 tabular-nums">
-                        <span className="text-slate-400">{activeBar.timeLabel}</span>
-                        <span>
-                            O <strong className="text-white">{formatInstrumentPrice(activeBar.open)}</strong>
-                        </span>
-                        <span>
-                            H <strong className="text-[#10B981]">{formatInstrumentPrice(activeBar.high)}</strong>
-                        </span>
-                        <span>
-                            L <strong className="text-[#EF4444]">{formatInstrumentPrice(activeBar.low)}</strong>
-                        </span>
-                        <span>
-                            C <strong className="text-white">{formatInstrumentPrice(activeBar.close)}</strong>
-                        </span>
-                    </div>
-                )}
-
-                <svg width={chartWidth} height={svgH} className="block w-full h-full">
-                    <defs>
-                        <linearGradient id="tradeTermAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop
-                                offset="0%"
-                                stopColor={isUp ? '#10B981' : '#EF4444'}
-                                stopOpacity="0.28"
-                            />
-                            <stop
-                                offset="100%"
-                                stopColor={isUp ? '#10B981' : '#EF4444'}
-                                stopOpacity="0"
-                            />
-                        </linearGradient>
-                    </defs>
-
-                    {/* Horizontal Dashed Grid & Right Price Axis */}
-                    {priceTicks.map((t, i) => (
-                        <g key={i}>
-                            <line
-                                x1={padL}
-                                y1={t.y}
-                                x2={padL + plotW}
-                                y2={t.y}
-                                stroke="rgba(255,255,255,0.055)"
-                                strokeDasharray="3 3"
-                            />
-                            <text
-                                x={padL + plotW + 7}
-                                y={t.y + 3}
-                                fill="#94A3B8"
-                                fontSize="9.5"
-                                fontFamily="JetBrains Mono, monospace"
-                            >
-                                {currencyPrefix}
-                                {formatInstrumentPrice(t.val)}
-                            </text>
-                        </g>
-                    ))}
-
-                    {/* Bottom Volume Histogram Bars (Strictly Below Price Area) */}
-                    {candles.map((c, idx) => {
-                        const bull = c.close >= c.open;
-                        const cx = padL + idx * xStep + xStep * 0.5;
-                        const barW = Math.max(2.5, Math.min(8, xStep * 0.65));
-                        const h = Math.max(2, (c.volume / maxVol) * volH);
-                        return (
-                            <rect
-                                key={`vol-${idx}`}
-                                x={cx - barW / 2}
-                                y={volTopY + (volH - h)}
-                                width={barW}
-                                height={h}
-                                rx="1"
-                                fill={bull ? 'rgba(16, 185, 129, 0.30)' : 'rgba(239, 68, 68, 0.30)'}
-                            />
-                        );
-                    })}
-
-                    {/* Moving Averages (EMA7 Teal + EMA21 Warm Amber) */}
-                    <path
-                        d={emaSlowPath}
-                        fill="none"
-                        stroke="rgba(245, 158, 11, 0.72)"
-                        strokeWidth="1.35"
-                    />
-                    <path
-                        d={emaFastPath}
-                        fill="none"
-                        stroke="rgba(45, 212, 191, 0.72)"
-                        strokeWidth="1.35"
-                    />
-
-                    {/* Candlesticks or Smooth Line/Area */}
-                    {chartMode === 'LINE' ? (
-                        <>
-                            <path d={areaPath} fill="url(#tradeTermAreaGrad)" />
-                            <path
-                                d={linePath}
-                                fill="none"
-                                stroke={isUp ? '#10B981' : '#EF4444'}
-                                strokeWidth="2.1"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </>
-                    ) : (
-                        candles.map((c, idx) => {
-                            const cx = padL + idx * xStep + xStep * 0.5;
-                            const yOpen = yFor(c.open);
-                            const yClose = yFor(c.close);
-                            const yHigh = yFor(c.high);
-                            const yLow = yFor(c.low);
-                            const bull = c.close >= c.open;
-                            const color = bull ? '#10B981' : '#EF4444';
-                            const bodyW = Math.max(3, Math.min(8.5, xStep * 0.64));
-                            const bodyTop = Math.min(yOpen, yClose);
-                            const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
-                            return (
-                                <g key={`c-${idx}`}>
-                                    <line
-                                        x1={cx}
-                                        y1={yHigh}
-                                        x2={cx}
-                                        y2={yLow}
-                                        stroke={color}
-                                        strokeWidth="1.15"
-                                    />
-                                    <rect
-                                        x={cx - bodyW / 2}
-                                        y={bodyTop}
-                                        width={bodyW}
-                                        height={bodyH}
-                                        rx="0.8"
-                                        fill={color}
-                                    />
-                                </g>
-                            );
-                        })
-                    )}
-
-                    {/* Optional SL / TP Horizontal Guide Lines */}
-                    {parsedSl && parsedSl >= minVal && parsedSl <= maxVal && (
-                        <line
-                            x1={padL}
-                            y1={yFor(parsedSl)}
-                            x2={padL + plotW}
-                            y2={yFor(parsedSl)}
-                            stroke="#EF4444"
-                            strokeWidth="1.1"
-                            strokeDasharray="4 4"
-                        />
-                    )}
-                    {parsedTp && parsedTp >= minVal && parsedTp <= maxVal && (
-                        <line
-                            x1={padL}
-                            y1={yFor(parsedTp)}
-                            x2={padL + plotW}
-                            y2={yFor(parsedTp)}
-                            stroke="#10B981"
-                            strokeWidth="1.1"
-                            strokeDasharray="4 4"
-                        />
-                    )}
-
-                    {/* Live Price Dotted Line + Emerald Right-Axis Pill */}
-                    <line
-                        x1={padL}
-                        y1={yFor(livePrice)}
-                        x2={padL + plotW}
-                        y2={yFor(livePrice)}
-                        stroke="#10B981"
-                        strokeWidth="1"
-                        strokeDasharray="3 3"
-                        opacity="0.8"
-                    />
-                    <rect
-                        x={padL + plotW + 3}
-                        y={yFor(livePrice) - 9}
-                        width={padR - 6}
-                        height={18}
-                        rx="4"
-                        fill="#10B981"
-                    />
-                    <text
-                        x={padL + plotW + 7}
-                        y={yFor(livePrice) + 3}
-                        fill="#05100B"
-                        fontSize="9"
-                        fontWeight="800"
-                        fontFamily="JetBrains Mono, monospace"
-                    >
-                        {currencyPrefix}
-                        {formatInstrumentPrice(livePrice)}
-                    </text>
-
-                    {/* Bottom Clock Time Axis Labels */}
-                    {xTickIndices.map((idx) => (
-                        <text
-                            key={`t-${idx}`}
-                            x={padL + idx * xStep + xStep * 0.5}
-                            y={svgH - 7}
-                            textAnchor="middle"
-                            fill="#94A3B8"
-                            fontSize="9"
-                            fontFamily="JetBrains Mono, monospace"
-                        >
-                            {candles[idx]?.timeLabel}
-                        </text>
-                    ))}
-
-                    {/* Hover Crosshair */}
-                    {hoverIdx !== null && candles[hoverIdx] && (
-                        <line
-                            x1={padL + hoverIdx * xStep + xStep * 0.5}
-                            y1={padT}
-                            x2={padL + hoverIdx * xStep + xStep * 0.5}
-                            y2={padT + totalPlotH}
-                            stroke="rgba(255,255,255,0.22)"
-                            strokeDasharray="2 2"
-                        />
-                    )}
-                </svg>
-            </div>
+            />
 
             {/* BIG DIRECTIONAL BUTTONS DIRECTLY BELOW CHART */}
             <div className="grid grid-cols-2 gap-3">
@@ -736,7 +820,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </button>
             </div>
 
-            {/* BOTTOM STRIP: OPEN POSITIONS & QUICK TOOLS (VOICE-TO-TRADE + CARICA SCREENSHOT) */}
+            {/* BOTTOM STRIP: OPEN POSITIONS & QUICK TOOLS */}
             <div className="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="space-y-0.5 min-w-0">
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-300 block">
