@@ -133,7 +133,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
         <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
             
             {/* 1. TOP ROW (BENTO 12-COL): WELCOME + BALANCE/KPI AFFIANCATI */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left 5 cols: Welcome Header + ATLAS Launcher */}
                 <div className="lg:col-span-5 flex flex-col gap-5">
                     <header className="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl glass-header">
@@ -200,7 +200,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     <GlowCard
                         variant="emerald"
                         onClick={() => setActiveTab('atlas')}
-                        className="p-5 flex-1 flex items-center cursor-pointer active:scale-[0.99] transition-transform"
+                        className="p-5 flex items-center cursor-pointer active:scale-[0.99] transition-transform"
                     >
                         <div className="w-full flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3.5 min-w-0">
@@ -230,8 +230,8 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 </div>
 
                 {/* Right 7 cols: Main Available Balance & Key KPIs */}
-                <div className="lg:col-span-7 flex">
-                    <GlowCard variant="emerald" className="p-5 sm:p-6 flex-1">
+                <div className="lg:col-span-7">
+                    <GlowCard variant="emerald" className="p-5 sm:p-6">
                 <div className="absolute top-0 right-0 w-44 h-44 bg-[#10B981]/5 blur-[60px] rounded-full pointer-events-none" />
                 <div className="absolute bottom-0 left-0 w-36 h-36 bg-[#2563EB]/10 blur-[50px] rounded-full pointer-events-none" />
 
@@ -340,16 +340,16 @@ export const TabHome: React.FC<TabHomeProps> = ({
             </div>
 
             {/* 2. MIDDLE ROW (BENTO 12-COL): PERFORMANCE FLOW (8 COLS) + MONTHLY ALLOCATION & WATCHLIST (4 COLS) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left 8 cols: Performance Flow Institutional Chart */}
-                <GlowCard className="lg:col-span-8 p-5 sm:p-6 flex flex-col justify-between">
-                    <div className="space-y-4 h-full flex flex-col justify-between">
+                <GlowCard className="lg:col-span-8 p-5 sm:p-6">
+                    <div className="space-y-4">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-white">
                                 <BarChart3 className="w-4 h-4 text-[#10B981]" />
                                 <span>PERFORMANCE FLOW</span>
                             </div>
-                            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#9CA3AF]">
+                            <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-300">
                                 <span>Selected:</span>
                                 <span className="text-[#10B981] font-bold tabular-nums">
                                     {formatMoney(activePoint.value, false)} ({activePoint.label})
@@ -357,7 +357,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                             </div>
                         </div>
 
-                        <div className="w-full flex-1 min-h-[200px] sm:min-h-[240px] glass-subcard rounded-xl p-3 relative flex items-center justify-center">
+                        <div className="w-full h-[210px] sm:h-[260px] glass-subcard rounded-xl p-3 relative flex items-center justify-center">
                             <svg 
                                 viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
                                 className="w-full h-full overflow-visible"
@@ -468,7 +468,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     </GlowCard>
 
                     {/* Watchlist Live Card */}
-                    <GlowCard className="p-5 flex-1">
+                    <GlowCard className="p-5">
                         <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -522,7 +522,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                             return (
                                 <div
                                     key={sym}
-                                    className="px-3 py-2.5 rounded-xl bg-[#08090C]/80 border border-white/[0.07] flex items-center justify-between gap-2"
+                                    className="px-3 py-2.5 rounded-xl bg-[#0F172A]/80 border border-white/12 flex items-center justify-between gap-2"
                                 >
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
@@ -581,7 +581,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
             </div>
 
             {/* 3. BOTTOM ROW (BENTO 12-COL): ULTIME OPERAZIONI (7 COLS) + AI INSIGHT & QUICK ACTIONS (5 COLS) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* Left 7 cols: Ultime Operazioni */}
                 <GlowCard className="lg:col-span-7 p-5">
                     <div className="space-y-3">

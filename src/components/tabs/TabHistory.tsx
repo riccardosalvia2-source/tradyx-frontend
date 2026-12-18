@@ -122,10 +122,10 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                         onSelect(trade);
                     }
                 }}
-                className={`w-full rounded-2xl p-3.5 sm:p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col space-y-2.5 relative z-10 bg-[#070A12]/90 backdrop-blur-xl border shadow-[0_8px_32px_rgba(0,0,0,0.6)] ${
+                className={`w-full rounded-2xl p-3.5 sm:p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col space-y-2.5 relative z-10 bg-[#101726]/82 backdrop-blur-xl border shadow-[0_10px_32px_rgba(0,0,0,0.45)] ${
                     isOpen
-                        ? 'border-[#10B981]/35 hover:border-[#10B981]/60'
-                        : 'border-white/10 hover:border-white/20'
+                        ? 'border-[#10B981]/45 hover:border-[#10B981]/70'
+                        : 'border-white/15 hover:border-white/25'
                 }`}
             >
                 {/* Top Row: Asset Pair, Direction, OPEN/ATLAS Badges, Live/Realized PnL */}

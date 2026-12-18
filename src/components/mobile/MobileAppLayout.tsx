@@ -150,13 +150,13 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     );
 
     return (
-        <div className="w-full min-h-[100dvh] bg-[#060911] flex flex-col selection:bg-[#10B981] selection:text-white relative">
-            {/* Soft Ambient Radial Background Lights for Obsidian Glass Depth */}
+        <div className="w-full min-h-[100dvh] bg-[#080E1C] flex flex-col selection:bg-[#10B981] selection:text-white relative">
+            {/* Soft Ambient Radial Background Lights for Crisp Obsidian Glass Depth */}
             {!isAtlasView && (
                 <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                    <div className="absolute -top-[12%] left-1/2 -translate-x-1/2 w-[650px] h-[480px] bg-gradient-to-b from-[#10B981]/[0.04] via-[#2563EB]/[0.03] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute top-[35%] -right-36 w-[440px] h-[440px] bg-gradient-to-br from-[#2563EB]/[0.035] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute bottom-24 -left-36 w-[440px] h-[440px] bg-gradient-to-tr from-[#10B981]/[0.03] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute -top-[10%] left-1/2 -translate-x-1/2 w-[780px] h-[520px] bg-gradient-to-b from-sky-400/[0.08] via-[#10B981]/[0.05] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute top-[30%] -right-32 w-[480px] h-[480px] bg-gradient-to-br from-[#2563EB]/[0.07] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute bottom-20 -left-32 w-[480px] h-[480px] bg-gradient-to-tr from-[#10B981]/[0.06] to-transparent rounded-full blur-3xl pointer-events-none" />
                 </div>
             )}
 
@@ -172,12 +172,12 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                 onOpenLogout={() => setIsLogoutModalOpen(true)}
             />
 
-            {/* Main Viewport Container: Full-Bleed for ATLAS; Generous 1440px Obsidian Shell for Other Tabs */}
+            {/* Main Viewport Container: Full-Bleed for ATLAS; Natural Scrollable 1440px Shell for Other Tabs */}
             <div
                 className={
                     isAtlasView
-                        ? 'w-full flex-1 bg-[#03060E] text-white overflow-hidden relative z-10 flex flex-col'
-                        : 'w-full max-w-[1440px] mx-auto flex-1 text-white overflow-x-hidden relative z-10 flex flex-col md:py-2'
+                        ? 'w-full flex-1 bg-[#050C1B] text-white overflow-hidden relative z-10 flex flex-col min-h-0'
+                        : 'w-full max-w-[1440px] mx-auto text-white overflow-x-hidden relative z-10 block h-auto md:py-2'
                 }
             >
                 {/* Mobile-Only Top-Right Quick Access Pill ("Profilo / Esci") on HOME, WALLET, STATS, COACH */}
@@ -186,7 +186,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsLogoutModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B101B]/90 hover:bg-white/[0.08] border border-white/10 hover:border-[#10B981]/50 text-[10px] font-mono font-bold text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#101726]/90 hover:bg-white/[0.1] border border-white/15 hover:border-[#10B981]/55 text-[10px] font-mono font-bold text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
                             title="Gestisci profilo o esci dall'account"
                         >
                             <User className="w-3 h-3 text-[#10B981]" />
@@ -197,10 +197,16 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                 )}
 
                 {/* Active Tab Content Screen with Fluid SmoothViewTransition */}
-                <main className="w-full flex-1 flex flex-col min-h-0 overflow-x-hidden">
+                <main
+                    className={
+                        isAtlasView
+                            ? 'w-full flex-1 flex flex-col min-h-0 overflow-hidden'
+                            : 'w-full block h-auto overflow-x-hidden'
+                    }
+                >
                     <SmoothViewTransition
                         viewKey={activeTab}
-                        className="flex-1 flex flex-col min-h-0"
+                        className={isAtlasView ? 'flex-1 flex flex-col min-h-0' : 'block h-auto'}
                     >
                         {activeTab === 'home' && (
                             <TabHome

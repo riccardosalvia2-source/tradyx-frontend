@@ -229,15 +229,26 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             );
         }, [assetCategory, localAssets, globalAssets, assetSearch]);
 
+        // Auto-select the first instrument of the new category whenever category or hub changes
+        useEffect(() => {
+            if (displayedAssets.length === 0) return;
+            const stillVisible = displayedAssets.some((a) => a.id === selectedChartAssetId);
+            if (!stillVisible) {
+                setSelectedChartAssetId(displayedAssets[0].id);
+            }
+        }, [assetCategory, hub.id, displayedAssets, selectedChartAssetId]);
+
         // Resolve live 1s asset object currently displayed in the full-width broker chart
         const selectedChartAsset = useMemo(() => {
-            if (!selectedChartAssetId) return null;
-            return (
-                localAssets.find((a) => a.id === selectedChartAssetId) ||
-                globalAssets.find((a) => a.id === selectedChartAssetId) ||
-                null
-            );
-        }, [selectedChartAssetId, localAssets, globalAssets]);
+            if (selectedChartAssetId) {
+                const match =
+                    displayedAssets.find((a) => a.id === selectedChartAssetId) ||
+                    localAssets.find((a) => a.id === selectedChartAssetId) ||
+                    globalAssets.find((a) => a.id === selectedChartAssetId);
+                if (match) return match;
+            }
+            return displayedAssets[0] || localAssets[0] || null;
+        }, [selectedChartAssetId, displayedAssets, localAssets, globalAssets]);
 
         const handleSelectAssetForChart = (asset: AtlasLiveAsset) => {
             setSelectedChartAssetId(asset.id);
@@ -313,7 +324,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 )}
 
                 {/* LIVE 1s Controls + Ticker Filter */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#101726]/78 border border-white/15">
                     <div className="flex items-center justify-between sm:justify-start gap-2.5">
                         <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black border ${
@@ -360,7 +371,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                             value={assetSearch}
                             onChange={(e) => setAssetSearch(e.target.value)}
                             placeholder="Filtra ticker o nome..."
-                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#08090C] border border-white/[0.1] text-xs font-mono text-white placeholder-slate-500 focus:border-[#10B981] outline-none"
+                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#0F172A] border border-white/15 text-xs font-mono text-white placeholder-slate-400 focus:border-[#10B981] outline-none"
                         />
                     </div>
                 </div>
@@ -371,11 +382,14 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                         <button
                             key={cat.id}
                             type="button"
-                            onClick={() => setAssetCategory(cat.id)}
+                            onClick={() => {
+                                setAssetCategory(cat.id);
+                                setSelectedChartAssetId(null);
+                            }}
                             className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold shrink-0 border transition cursor-pointer ${
                                 assetCategory === cat.id
                                     ? 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]'
-                                    : 'bg-white/[0.03] text-slate-400 border-white/[0.08] hover:text-white'
+                                    : 'bg-[#101726]/75 text-slate-300 border-white/15 hover:text-white'
                             }`}
                         >
                             {cat.id === 'COUNTRY' ? `${hub.flag} ${cat.label}` : cat.label}
@@ -387,6 +401,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 <div ref={chartPanelTopRef} className="w-full min-w-0">
                     {selectedChartAsset && (
                         <AtlasBrokerChartPanel
+                            key={`${hub.id}-${selectedChartAsset.id}-${selectedChartAsset.symbol}`}
                             asset={selectedChartAsset}
                             hub={hub}
                             isLiveRunning={isLiveRunning}

@@ -93,10 +93,10 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         }, [tapeAssets]);
 
         return (
-            <div className="w-full bg-[#060912]/95 border-b border-white/[0.08] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
+            <div className="w-full bg-[#0B1221]/92 border-b border-white/15 backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
                 <div className="flex items-center h-8 sm:h-9 overflow-hidden">
                     {/* Fixed • LIVE 1s Indicator */}
-                    <div className="shrink-0 h-full px-3 bg-[#070B14] border-r border-white/[0.08] flex items-center gap-1.5 z-10">
+                    <div className="shrink-0 h-full px-3 bg-[#0E1628] border-r border-white/15 flex items-center gap-1.5 z-10">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]" />
                         <span className="text-[10px] font-mono font-black text-[#10B981] tracking-wider">
                             LIVE 1s
@@ -116,7 +116,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                         onClick={() => onSelectAsset(asset)}
                                         className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-white/[0.05] hover:bg-white/[0.05] transition cursor-pointer font-mono text-[11px] shrink-0"
                                     >
-                                        <span className="font-bold text-slate-400">{display}</span>
+                                        <span className="font-bold text-slate-300">{display}</span>
                                         <span
                                             className={`font-black tabular-nums transition-colors duration-200 ${
                                                 asset.flash === 'up'

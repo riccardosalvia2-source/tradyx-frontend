@@ -49,6 +49,20 @@ type DrawerMainTab = 'OVERVIEW' | 'MARKETS' | 'NEWS' | 'MACRO';
 const STATIC_GLOBAL_ASSETS = buildGlobalBaselineAssets();
 const FDI_RING_COLORS = ['#10B981', '#38BDF8', '#FACC15', '#818CF8', '#F472B6', '#FB923C'];
 
+function buildSafeNewsUrl(rawUrl?: string | null, title?: string): string {
+    const trimmed = (rawUrl || '').trim();
+    if (trimmed && trimmed !== '#' && !trimmed.toLowerCase().startsWith('javascript:')) {
+        if (/^https?:\/\//i.test(trimmed)) {
+            return trimmed;
+        }
+        if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(trimmed)) {
+            return `https://${trimmed}`;
+        }
+    }
+    const query = encodeURIComponent((title || 'global financial markets').trim());
+    return `https://news.google.com/search?q=${query}&hl=it&gl=IT&ceid=IT:it`;
+}
+
 interface CountryDrilldownDrawerProps {
     hub: GlobalHub;
     onClose: () => void;
@@ -227,7 +241,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                     isEmbedded
                         ? 'pt-3.5 pb-3'
                         : 'sm:px-6 pt-[max(env(safe-area-inset-top,14px),14px)] pb-3.5'
-                } border-b border-white/10 bg-[#0B101B]/92 backdrop-blur-2xl space-y-2.5`}
+                } border-b border-white/15 bg-[#0F172A]/90 backdrop-blur-2xl space-y-2.5`}
             >
                 {/* Row 1: Country Flag + Name • City + Rating + Close */}
                 <div className="flex items-start justify-between gap-2">
@@ -287,7 +301,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 </div>
 
                 {/* Row 2: 4 Clean Institutional Tabs */}
-                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#070A12]/80 border border-white/10 font-mono">
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#0A1120]/85 border border-white/15 font-mono">
                     {[
                         { id: 'OVERVIEW' as DrawerMainTab, label: 'PANORAMICA & FDI' },
                         { id: 'MARKETS' as DrawerMainTab, label: 'MERCATI LIVE (1s)' },
@@ -597,78 +611,99 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         Analisi AI news {hub.countryName} in corso...
                                     </div>
                                 ) : (
-                                    <div className="space-y-2">
-                                        {newsItems.slice(0, 3).map((item) => (
-                                            <div
-                                                key={item.id}
-                                                className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5"
-                                            >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <p className="text-[11px] font-bold text-white leading-snug line-clamp-2">
-                                                        {item.title}
-                                                    </p>
-                                                    <span
-                                                        className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-black shrink-0 ${
-                                                            item.aiImpact.sentiment === 'BULLISH'
-                                                                ? 'bg-[#10B981]/20 text-[#10B981]'
-                                                                : item.aiImpact.sentiment === 'BEARISH'
-                                                                ? 'bg-[#EF4444]/20 text-[#EF4444]'
-                                                                : 'bg-amber-500/20 text-amber-300'
-                                                        }`}
-                                                    >
-                                                        {item.aiImpact.sentiment}
-                                                    </span>
-                                                </div>
-                                                <p className="text-[10px] text-slate-300 leading-relaxed line-clamp-2">
-                                                    {item.aiImpact.operationalImpact}
-                                                </p>
-                                                <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                                                    {item.aiImpact.impactedTickers.slice(0, 3).map((tk) => (
-                                                        <button
-                                                            key={tk}
-                                                            type="button"
-                                                            onClick={() => {
-                                                                const resolved = resolveTickerToPreselected(tk);
-                                                                if (onOpenInlineTrade) {
-                                                                    const localMatch = previewAssets.find(
-                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
-                                                                    ) || STATIC_GLOBAL_ASSETS.find(
-                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
-                                                                    );
-                                                                    onOpenInlineTrade(
-                                                                        localMatch || {
-                                                                            id: `news-${resolved.symbol}`,
-                                                                            symbol: resolved.symbol,
-                                                                            name: resolved.name,
-                                                                            category: 'STOCKS',
-                                                                            price: resolved.price ?? 100,
-                                                                            prevPrice: resolved.price ?? 100,
-                                                                            bid: (resolved.price ?? 100) * 0.9995,
-                                                                            ask: (resolved.price ?? 100) * 1.0005,
-                                                                            dayLow: (resolved.price ?? 100) * 0.985,
-                                                                            dayHigh: (resolved.price ?? 100) * 1.015,
-                                                                            changePct: 0.45,
-                                                                            changePts: 0.45,
-                                                                            flash: null,
-                                                                            decimals: (resolved.price ?? 100) < 5 ? 4 : 2,
-                                                                            sparkline: [99, 99.4, 99.8, 100],
-                                                                            source: 'live_engine'
-                                                                        }
-                                                                    );
-                                                                } else if (onTradeFromAtlas) {
-                                                                    onTradeFromAtlas(resolved);
-                                                                } else {
-                                                                    onTickerClick(tk);
-                                                                }
-                                                            }}
-                                                            className="px-1.5 py-0.5 rounded bg-white/[0.06] hover:bg-[#10B981]/20 border border-white/10 text-[9px] font-mono font-bold text-cyan-300 hover:text-[#10B981] cursor-pointer transition"
+                                    <div className="space-y-2.5">
+                                        {newsItems.slice(0, 3).map((item) => {
+                                            const safeHref = buildSafeNewsUrl(item.url, item.title);
+                                            return (
+                                                <div
+                                                    key={item.id}
+                                                    className="p-3 rounded-xl bg-[#101726]/75 border border-white/15 space-y-1.5"
+                                                >
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <a
+                                                            href={safeHref}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            className="text-[11px] font-bold text-white hover:text-[#10B981] leading-snug break-words whitespace-normal transition flex-1 min-w-0"
                                                         >
-                                                            {tk} ↗
-                                                        </button>
-                                                    ))}
+                                                            {item.title}
+                                                        </a>
+                                                        <span
+                                                            className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-black shrink-0 ${
+                                                                item.aiImpact.sentiment === 'BULLISH'
+                                                                    ? 'bg-[#10B981]/20 text-[#10B981]'
+                                                                    : item.aiImpact.sentiment === 'BEARISH'
+                                                                    ? 'bg-[#EF4444]/20 text-[#EF4444]'
+                                                                    : 'bg-amber-500/20 text-amber-300'
+                                                            }`}
+                                                        >
+                                                            {item.aiImpact.sentiment}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[10.5px] text-slate-300 leading-relaxed break-words whitespace-normal">
+                                                        {item.aiImpact.operationalImpact}
+                                                    </p>
+                                                    <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+                                                        <div className="flex items-center gap-1 flex-wrap">
+                                                            {item.aiImpact.impactedTickers.slice(0, 3).map((tk) => (
+                                                                <button
+                                                                    key={tk}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const resolved = resolveTickerToPreselected(tk);
+                                                                        if (onOpenInlineTrade) {
+                                                                            const localMatch = previewAssets.find(
+                                                                                (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
+                                                                            ) || STATIC_GLOBAL_ASSETS.find(
+                                                                                (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
+                                                                            );
+                                                                            onOpenInlineTrade(
+                                                                                localMatch || {
+                                                                                    id: `news-${resolved.symbol}`,
+                                                                                    symbol: resolved.symbol,
+                                                                                    name: resolved.name,
+                                                                                    category: 'STOCKS',
+                                                                                    price: resolved.price ?? 100,
+                                                                                    prevPrice: resolved.price ?? 100,
+                                                                                    bid: (resolved.price ?? 100) * 0.9995,
+                                                                                    ask: (resolved.price ?? 100) * 1.0005,
+                                                                                    dayLow: (resolved.price ?? 100) * 0.985,
+                                                                                    dayHigh: (resolved.price ?? 100) * 1.015,
+                                                                                    changePct: 0.45,
+                                                                                    changePts: 0.45,
+                                                                                    flash: null,
+                                                                                    decimals: (resolved.price ?? 100) < 5 ? 4 : 2,
+                                                                                    sparkline: [99, 99.4, 99.8, 100],
+                                                                                    source: 'live_engine'
+                                                                                }
+                                                                            );
+                                                                        } else if (onTradeFromAtlas) {
+                                                                            onTradeFromAtlas(resolved);
+                                                                        } else {
+                                                                            onTickerClick(tk);
+                                                                        }
+                                                                    }}
+                                                                    className="px-1.5 py-0.5 rounded bg-white/[0.08] hover:bg-[#10B981]/20 border border-white/15 text-[9px] font-mono font-bold text-cyan-300 hover:text-[#10B981] cursor-pointer transition"
+                                                                >
+                                                                    {tk} ↗
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                        <a
+                                                            href={safeHref}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            className="inline-flex items-center gap-1 text-[9.5px] font-mono font-bold text-slate-300 hover:text-[#10B981] transition shrink-0"
+                                                        >
+                                                            <span>Leggi articolo</span>
+                                                            <ExternalLink className="w-3 h-3" />
+                                                        </a>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
@@ -753,16 +788,17 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                 ? 'bg-rose-500/15 text-[#EF4444] border-rose-500/40'
                                                 : 'bg-amber-500/15 text-amber-300 border-amber-500/40';
                                         const isReasoningOpen = !!expandedNewsReasoning[news.id];
+                                        const safeArticleUrl = buildSafeNewsUrl(news.url, news.title);
 
                                         return (
                                             <article
                                                 key={news.id}
-                                                className="w-full min-w-0 p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col gap-2.5"
+                                                className="w-full min-w-0 p-3.5 rounded-xl bg-[#101726]/75 backdrop-blur-xl border border-white/15 flex flex-col gap-2.5"
                                             >
                                                 {/* Row 1: Source + Time + Sentiment Badge */}
-                                                <div className="w-full min-w-0 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                                                <div className="w-full min-w-0 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-300">
                                                     <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.07] text-slate-200 font-bold uppercase shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.09] text-slate-100 font-bold uppercase shrink-0">
                                                             {news.source}
                                                         </span>
                                                         <span className="text-slate-400 shrink-0">
@@ -776,18 +812,33 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     </span>
                                                 </div>
 
-                                                {/* Row 2: Complete Readable Headline (break-words whitespace-normal) */}
-                                                <a
-                                                    href={news.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="group w-full min-w-0 flex items-start justify-between gap-2 text-xs sm:text-[13px] font-extrabold text-white hover:text-[#10B981] leading-snug transition"
-                                                >
-                                                    <span className="break-words whitespace-normal min-w-0">
-                                                        {news.title}
-                                                    </span>
-                                                    <ExternalLink className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#10B981] shrink-0 mt-0.5" />
-                                                </a>
+                                                {/* Row 2: Complete Readable Headline + Direct Leggi Articolo Link */}
+                                                <div className="w-full min-w-0 space-y-1.5">
+                                                    <a
+                                                        href={safeArticleUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className="group w-full min-w-0 flex items-start justify-between gap-2 text-xs sm:text-[13px] font-extrabold text-white hover:text-[#10B981] leading-snug transition"
+                                                    >
+                                                        <span className="break-words whitespace-normal min-w-0">
+                                                            {news.title}
+                                                        </span>
+                                                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#10B981] shrink-0 mt-0.5" />
+                                                    </a>
+                                                    <div>
+                                                        <a
+                                                            href={safeArticleUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-[#10B981]/20 border border-white/15 hover:border-[#10B981]/45 text-[9.5px] font-mono font-bold text-slate-200 hover:text-[#10B981] transition"
+                                                        >
+                                                            <span>Leggi articolo</span>
+                                                            <ExternalLink className="w-2.5 h-2.5" />
+                                                        </a>
+                                                    </div>
+                                                </div>
 
                                                 {/* Row 3: Alice & Corrado AI Summary Box + Clickable Asset Pills */}
                                                 <div className="w-full min-w-0 p-3 rounded-xl bg-[#050810]/90 border border-white/[0.08] space-y-2">
@@ -1022,7 +1073,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full h-full bg-[#0B101B]/85 backdrop-blur-2xl border-l border-white/10 shadow-[-12px_0_40px_rgba(0,0,0,0.6)] overflow-y-auto text-white"
+                className="w-full h-full bg-[#0F172A]/82 backdrop-blur-2xl border-l border-white/15 shadow-[-12px_0_40px_rgba(0,0,0,0.48)] overflow-y-auto text-white"
             >
                 {drawerInner}
             </motion.aside>
@@ -1031,7 +1082,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
 
     return (
         <div
-            className="fixed inset-0 z-[100] bg-[#030612]/70 backdrop-blur-sm flex justify-end text-white"
+            className="fixed inset-0 z-[100] bg-[#050C1B]/72 backdrop-blur-sm flex justify-end text-white"
             onClick={onClose}
         >
             <motion.div
@@ -1039,7 +1090,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full h-full bg-[#070A12]/95 backdrop-blur-2xl overflow-y-auto pb-28 text-white"
+                className="w-full h-full bg-[#0D1526]/95 backdrop-blur-2xl overflow-y-auto pb-28 text-white"
             >
                 {drawerInner}
             </motion.div>

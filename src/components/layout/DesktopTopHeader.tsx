@@ -104,7 +104,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
             <TopGlobalTickerBar onSelectAsset={onTickerBarAssetClick} />
 
             {/* TIER 2: Institutional Obsidian Glass Desktop Navbar (>= 768px) */}
-            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#070B14]/92 backdrop-blur-2xl border-b border-white/10 items-center justify-between gap-4 shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
+            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#0C1322]/90 backdrop-blur-2xl border-b border-white/15 items-center justify-between gap-4 shadow-[0_8px_30px_rgba(0,0,0,0.42)]">
                 {/* Left: TRADYX Logo + Subtitle */}
                 <button
                     type="button"
@@ -150,7 +150,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                 className={`relative h-full px-2.5 lg:px-3.5 inline-flex items-center text-[11px] font-mono tracking-wider transition-colors cursor-pointer ${
                                     isActive
                                         ? 'text-[#10B981] font-black'
-                                        : 'text-slate-400 hover:text-white font-semibold'
+                                        : 'text-slate-300 hover:text-white font-semibold'
                                 }`}
                             >
                                 <span>{link.label}</span>
@@ -175,20 +175,20 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                 setIsSearchOpen(true);
                             }}
                             placeholder={`Cerca paese, città o asset (${UNIQUE_COUNTRIES_COUNT}+ paesi)...`}
-                            className="w-full h-9 pl-8 pr-7 rounded-xl bg-[#0B101B]/90 border border-white/10 focus:border-[#10B981]/70 text-[11px] text-white placeholder-slate-400 outline-none transition font-sans"
+                            className="w-full h-9 pl-8 pr-7 rounded-xl bg-[#101726]/90 border border-white/15 focus:border-[#10B981]/75 text-[11px] text-white placeholder-slate-400 outline-none transition font-sans"
                         />
                         {searchQuery && (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white cursor-pointer"
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
                         )}
 
                         {isSearchOpen && (
-                            <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-[#0B101B]/95 backdrop-blur-2xl border border-white/10 shadow-[0_16px_48px_rgba(0,0,0,0.75)] divide-y divide-white/[0.06] z-50">
+                            <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-[#0F172A]/95 backdrop-blur-2xl border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.7)] divide-y divide-white/[0.08] z-50">
                                 {searchMatches.hubs.length > 0 && (
                                     <div className="p-2 space-y-0.5">
                                         <div className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-slate-400">
@@ -278,7 +278,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         type="button"
                         onClick={() => setActiveTab('home')}
                         title="Watchlist salvata"
-                        className="relative w-9 h-9 rounded-xl bg-[#0B101B]/90 hover:bg-white/[0.08] border border-white/10 hover:border-[#FACC15]/40 text-slate-300 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer"
+                        className="relative w-9 h-9 rounded-xl bg-[#101726]/90 hover:bg-white/[0.1] border border-white/15 hover:border-[#FACC15]/50 text-slate-200 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer"
                     >
                         <Star className="w-4 h-4" />
                         {watchlistCount > 0 && (
@@ -293,7 +293,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         type="button"
                         onClick={() => setActiveTab('coach')}
                         title="Apri Tradyx AI Copilot"
-                        className="w-9 h-9 rounded-xl bg-[#10B981]/12 hover:bg-[#10B981]/25 border border-[#10B981]/35 text-[#10B981] flex items-center justify-center transition cursor-pointer"
+                        className="w-9 h-9 rounded-xl bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/45 text-[#10B981] flex items-center justify-center transition cursor-pointer"
                     >
                         <Sparkles className="w-4 h-4" />
                     </button>
@@ -303,7 +303,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         type="button"
                         onClick={onOpenLogout}
                         title={userName ? `Profilo ${userName} / Esci` : 'Profilo / Esci'}
-                        className="h-9 px-3 rounded-xl bg-[#0B101B]/90 hover:bg-white/[0.08] border border-white/10 hover:border-rose-400/40 text-[10px] font-mono font-bold text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                        className="h-9 px-3 rounded-xl bg-[#101726]/90 hover:bg-white/[0.1] border border-white/15 hover:border-rose-400/50 text-[10px] font-mono font-bold text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
                     >
                         <User className="w-3.5 h-3.5 text-[#10B981]" />
                         <span className="hidden lg:inline">Profilo</span>

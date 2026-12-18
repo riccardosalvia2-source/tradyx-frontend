@@ -38,8 +38,8 @@ interface MacroFdiChartsSectionProps {
 const CHART_PALETTE = ['#10B981', '#38BDF8', '#FACC15', '#818CF8', '#FB7185', '#F97316', '#2DD4BF'];
 
 const TOOLTIP_STYLE = {
-    backgroundColor: '#0B101B',
-    border: '1px solid rgba(255,255,255,0.12)',
+    backgroundColor: '#0F172A',
+    border: '1px solid rgba(255,255,255,0.16)',
     borderRadius: '10px',
     fontSize: '11px',
     color: '#FFF'
@@ -79,7 +79,7 @@ function getNextCentralBankMeeting(centralBank: string): string {
 
 const FdiAreaChartCard = React.memo(
     ({ data, isLive }: { data: { year: string; inflowBn: number }[]; isLive: boolean }) => (
-        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-2.5">
+        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                     <span className="text-[9.5px] font-mono uppercase font-bold text-[#10B981]">
@@ -152,7 +152,7 @@ const SectorDonutAndBarsCard = React.memo(
         valueKey: string;
         tooltipLabel: string;
     }) => (
-        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-3">
+        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-3">
             <div>
                 <span className="text-[9.5px] font-mono uppercase font-bold text-[#FACC15]">
                     {eyebrow}
@@ -301,7 +301,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                 {macroSubTab === 'FUNDAMENTALS' && (
                     <div className="w-full min-w-0 space-y-3.5 font-mono">
                         {/* Block 1: Politica Monetaria & Inflazione */}
-                        <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-2.5">
+                        <div className="p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-2.5">
                             <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
                                 <span className="text-[10px] font-black uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
                                     <Landmark className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                         </div>
 
                         {/* Block 2: Crescita & Lavoro */}
-                        <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-2.5">
+                        <div className="p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-2.5">
                             <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
                                 <span className="text-[10px] font-black uppercase tracking-wider text-[#10B981] flex items-center gap-1.5">
                                     <TrendingUp className="w-3.5 h-3.5" />
@@ -428,7 +428,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                         </div>
 
                         {/* Block 3: Finanza Pubblica, Estero & Rating Sovrano */}
-                        <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-2.5">
+                        <div className="p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-2.5">
                             <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
                                 <span className="text-[10px] font-black uppercase tracking-wider text-[#FACC15] flex items-center gap-1.5">
                                     <Globe2 className="w-3.5 h-3.5" />
@@ -513,7 +513,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                         </div>
 
                         {/* Block 4: Curva Rendimenti Sovrani (2Y, 5Y, 10Y, 30Y) */}
-                        <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-3">
+                        <div className="p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-3">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-[10px] font-black uppercase tracking-wider text-white flex items-center gap-1.5">
                                     <ShieldCheck className="w-3.5 h-3.5 text-[#FACC15]" />
@@ -599,13 +599,13 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                     ${latestFdiBn.toLocaleString('it-IT')}B
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-[#0B101B]/80 border border-white/10">
+                            <div className="p-2.5 rounded-xl bg-[#101726]/78 border border-white/15">
                                 <span className="text-[8.5px] uppercase text-slate-400 block">FDI / PIL</span>
                                 <strong className="text-sm font-black text-cyan-300 tabular-nums">
                                     {m.fdiToGdpPct.toFixed(2)}%
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-[#0B101B]/80 border border-white/10">
+                            <div className="p-2.5 rounded-xl bg-[#101726]/78 border border-white/15">
                                 <span className="text-[8.5px] uppercase text-slate-400 block">CAPEX</span>
                                 <strong className="text-sm font-black text-[#FACC15] tabular-nums">
                                     {m.grossFixedCapexPct.toFixed(1)}%
@@ -641,7 +641,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                     ${macroData.totalMarketCapBn.toLocaleString('it-IT')}B
                                 </strong>
                             </div>
-                            <div className="p-3 rounded-xl bg-[#0B101B]/80 border border-white/10">
+                            <div className="p-3 rounded-xl bg-[#101726]/78 border border-white/15">
                                 <span className="text-[9px] uppercase text-slate-400 block">
                                     Market Cap / PIL
                                 </span>
@@ -660,7 +660,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                             tooltipLabel="Peso Indice"
                         />
 
-                        <div className="p-3.5 rounded-2xl bg-[#0B101B]/80 border border-white/10 space-y-2.5 font-mono">
+                        <div className="p-3.5 rounded-2xl bg-[#101726]/78 border border-white/15 space-y-2.5 font-mono">
                             <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-white">
                                 <Building2 className="w-3.5 h-3.5 text-[#10B981]" />
                                 <span>Top Aziende Quotate ({hub.exchangeCode})</span>

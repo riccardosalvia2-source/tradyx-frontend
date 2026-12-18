@@ -615,7 +615,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     };
 
     return (
-        <div className="w-full flex flex-col space-y-4 px-3 sm:px-4 pt-2 pb-28 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
             
             {/* Top Compact Section Header */}
             <header className="w-full flex items-center justify-between py-2.5 px-3 rounded-2xl glass-header">

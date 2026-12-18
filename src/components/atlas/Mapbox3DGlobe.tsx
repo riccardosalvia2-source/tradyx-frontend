@@ -157,20 +157,20 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
                 try {
                     map.setSky({
-                        'sky-color': '#050B18',
-                        'sky-horizon-blend': 0.65,
-                        'horizon-color': '#38BDF8',
-                        'horizon-fog-blend': 0.58,
-                        'fog-color': '#143366',
-                        'fog-ground-blend': 0.28,
+                        'sky-color': '#071022',
+                        'sky-horizon-blend': 0.72,
+                        'horizon-color': '#60A5FA',
+                        'horizon-fog-blend': 0.65,
+                        'fog-color': '#1D4ED8',
+                        'fog-ground-blend': 0.34,
                         'atmosphere-blend': [
                             'interpolate',
                             ['linear'],
                             ['zoom'],
                             0,
-                            0.98,
+                            1.0,
                             5,
-                            0.55,
+                            0.62,
                             7,
                             0
                         ]
@@ -179,7 +179,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     /* sky fallback */
                 }
 
-                // 1b. NASA VIIRS Black Marble High-Res Earth-at-Night Urban Lights Layer (Brighter Blue-Gold Marble)
+                // 1b. NASA VIIRS Black Marble High-Res Earth-at-Night Urban Lights Layer (Bright Reference Blue-Gold Marble)
                 try {
                     if (!map.getSource('nasa-night-lights')) {
                         map.addSource('nasa-night-lights', {
@@ -200,10 +200,10 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 type: 'raster',
                                 source: 'nasa-night-lights',
                                 paint: {
-                                    'raster-opacity': 0.88,
-                                    'raster-contrast': 0.18,
-                                    'raster-saturation': 0.45,
-                                    'raster-brightness-min': 0.09,
+                                    'raster-opacity': 0.96,
+                                    'raster-contrast': 0.22,
+                                    'raster-saturation': 0.55,
+                                    'raster-brightness-min': 0.14,
                                     'raster-brightness-max': 1.0
                                 }
                             },
@@ -214,13 +214,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     // Graceful vector-only fallback if raster source unavailable
                 }
 
-                // 2. Customize Carto Dark Matter Vector Layers for Brighter Night-Earth Blue-Gold Marble
+                // 2. Customize Carto Dark Matter Vector Layers for Brighter Continents & Crisp Borders
                 const styleLayers = map.getStyle()?.layers || [];
                 for (const layer of styleLayers) {
                     const id = layer.id;
                     try {
                         if (layer.type === 'background') {
-                            map.setPaintProperty(id, 'background-color', '#132238');
+                            map.setPaintProperty(id, 'background-color', '#1E3150');
                         } else if (
                             (id === 'landcover' ||
                                 id === 'landuse' ||
@@ -229,38 +229,38 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 id === 'park_nature_reserve') &&
                             layer.type === 'fill'
                         ) {
-                            map.setPaintProperty(id, 'fill-color', '#132238');
+                            map.setPaintProperty(id, 'fill-color', '#1E3150');
                         } else if (
                             (id === 'water' || id === 'water_shadow') &&
                             layer.type === 'fill'
                         ) {
-                            map.setPaintProperty(id, 'fill-color', '#0A1628');
+                            map.setPaintProperty(id, 'fill-color', '#0B1A33');
                         } else if (id === 'waterway' && layer.type === 'line') {
-                            map.setPaintProperty(id, 'line-color', '#102442');
+                            map.setPaintProperty(id, 'line-color', '#12294D');
                         } else if (id === 'boundary_country_inner' && layer.type === 'line') {
                             map.setPaintProperty(id, 'line-color', '#38BDF8');
-                            map.setPaintProperty(id, 'line-opacity', 0.55);
+                            map.setPaintProperty(id, 'line-opacity', 0.62);
                             map.setPaintProperty(id, 'line-width', 1.15);
                         } else if (id === 'boundary_country_outline' && layer.type === 'line') {
-                            map.setPaintProperty(id, 'line-color', '#0C1E3A');
-                            map.setPaintProperty(id, 'line-opacity', 0.5);
+                            map.setPaintProperty(id, 'line-color', '#0F2547');
+                            map.setPaintProperty(id, 'line-opacity', 0.55);
                         } else if (
                             (id === 'boundary_state' || id === 'boundary_county') &&
                             layer.type === 'line'
                         ) {
-                            map.setPaintProperty(id, 'line-color', 'rgba(148, 163, 184, 0.22)');
+                            map.setPaintProperty(id, 'line-color', 'rgba(186, 230, 253, 0.24)');
                         } else if (
                             (id === 'building' || id === 'building-top') &&
                             layer.type === 'fill'
                         ) {
-                            map.setPaintProperty(id, 'fill-color', '#1E355C');
+                            map.setPaintProperty(id, 'fill-color', '#2A436B');
                         }
                     } catch {
                         // Skip layers with incompatible paint expressions
                     }
                 }
 
-                // 3. GPU-Native Multi-Layer Realistic City Lights (White-Gold Core + Warm Radial Aura + Hover Ring)
+                // 3. GPU-Native Subtle Realistic Urban Light Points (No Giant Flat Yellow Dots!)
                 if (!map.getSource('hubs-source')) {
                     map.addSource('hubs-source', {
                         type: 'geojson',
@@ -268,7 +268,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     });
                 }
 
-                // Layer 1: Wide Soft Warm Amber Urban Aura (#F59E0B / 30%)
+                // Layer 1: Soft Diffused Warm Amber Urban Aura
                 if (!map.getLayer('hubs-aura')) {
                     map.addLayer({
                         id: 'hubs-aura',
@@ -276,24 +276,24 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                         source: 'hubs-source',
                         paint: {
                             'circle-color': '#F59E0B',
-                            'circle-blur': 1.45,
-                            'circle-opacity': 0.30,
+                            'circle-blur': 1.5,
+                            'circle-opacity': 0.26,
                             'circle-radius': [
                                 'interpolate',
                                 ['linear'],
                                 ['zoom'],
                                 1.4,
-                                10,
+                                8,
                                 4.5,
-                                16,
+                                12,
                                 9,
-                                22
+                                16
                             ]
                         }
                     });
                 }
 
-                // Layer 2: Inner Golden Glow
+                // Layer 2: Delicate Golden Inner Halo
                 if (!map.getLayer('hubs-glow')) {
                     map.addLayer({
                         id: 'hubs-glow',
@@ -301,45 +301,45 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                         source: 'hubs-source',
                         paint: {
                             'circle-color': '#FBBF24',
-                            'circle-blur': 0.75,
-                            'circle-opacity': 0.55,
+                            'circle-blur': 0.85,
+                            'circle-opacity': 0.48,
                             'circle-radius': [
                                 'interpolate',
                                 ['linear'],
                                 ['zoom'],
                                 1.4,
-                                4.8,
+                                3.6,
                                 4.5,
-                                7.5,
+                                5.6,
                                 9,
-                                10.5
+                                7.8
                             ]
                         }
                     });
                 }
 
-                // Layer 3: Crisp Warm White-Gold Pinpoint Core (#FEF08A, 4-5px diameter)
+                // Layer 3: Fine Realistic White-Gold Pinpoint Core (2px -> 3.4px)
                 if (!map.getLayer('hubs-core')) {
                     map.addLayer({
                         id: 'hubs-core',
                         type: 'circle',
                         source: 'hubs-source',
                         paint: {
-                            'circle-color': '#FEF08A',
+                            'circle-color': '#FFFBEB',
                             'circle-radius': [
                                 'interpolate',
                                 ['linear'],
                                 ['zoom'],
                                 1.4,
-                                2.3,
+                                1.8,
                                 4.5,
-                                3.1,
+                                2.5,
                                 9,
-                                4.2
+                                3.4
                             ],
-                            'circle-stroke-width': 0.8,
-                            'circle-stroke-color': '#FFFBEB',
-                            'circle-stroke-opacity': 0.9
+                            'circle-stroke-width': 0.6,
+                            'circle-stroke-color': '#FDE68A',
+                            'circle-stroke-opacity': 0.85
                         }
                     });
                 }
@@ -613,13 +613,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Bright Blue-Gold Atmospheric Rim Halo Behind the 3D Sphere */}
+                {/* Vivid Blue-Gold Orbital Atmospheric Glow Behind the 3D Sphere */}
                 <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 z-[1]"
                     style={{
                         background:
-                            'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.20) 0%, rgba(250,204,21,0.08) 38%, transparent 68%)'
+                            'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.28) 0%, rgba(250,204,21,0.12) 38%, rgba(15,23,42,0.18) 62%, transparent 78%)'
                     }}
                 />
 

@@ -522,8 +522,8 @@ export const TradyxAiCopilot: React.FC = () => {
     }, [messages]);
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col min-h-[calc(100dvh-5.75rem)] px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start flex-1">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 {/* LEFT COLUMN (4 COLS DESKTOP): TELEMETRY HEADER + TRADYX PLUS PREVIEW */}
                 <div className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-24">
             {/* =============================================================== */}
@@ -927,7 +927,7 @@ export const TradyxAiCopilot: React.FC = () => {
             {/* =============================================================== */}
             {/* FIXED CHAT COMPOSER BAR                                         */}
             {/* =============================================================== */}
-            <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-40 bg-[#070B14]/92 backdrop-blur-2xl border-t border-white/10 p-2.5 shadow-[0_-8px_32px_0_rgba(0,0,0,0.5)]">
+            <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-40 bg-[#0C1322]/92 backdrop-blur-2xl border-t border-white/15 p-2.5 shadow-[0_-8px_32px_0_rgba(0,0,0,0.45)]">
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();

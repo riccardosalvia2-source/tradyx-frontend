@@ -160,8 +160,8 @@ export const TabStats: React.FC = () => {
     return (
         <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 text-white select-none overflow-x-hidden">
             
-            {/* Top Sticky Glass Header */}
-            <header className="glass-header sticky top-0 z-30 px-3 py-2.5 rounded-2xl flex items-center justify-between shadow-xl">
+            {/* Top Section Header */}
+            <header className="glass-header px-4 py-3 rounded-2xl flex items-center justify-between shadow-xl">
                 <div className="flex items-center gap-2.5">
                     <div className="w-9 h-9 rounded-xl glass-subcard border border-[#10B981]/40 flex items-center justify-center shadow-md shrink-0">
                         <span className="font-sans font-black text-base text-[#10B981]">T</span>
@@ -230,10 +230,10 @@ export const TabStats: React.FC = () => {
             )}
 
             {/* ROW 1: 2-Column Top KPI Grid (Net Profit + Win/Loss Ratio) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-7 flex">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7">
             {/* 1. CARD "NET PROFIT" CON METRICHE ISTITUZIONALI */}
-            <GlowCard variant={totalPnl >= 0 ? 'emerald' : 'crimson'} className="p-5 sm:p-6 flex-1">
+            <GlowCard variant={totalPnl >= 0 ? 'emerald' : 'crimson'} className="p-5 sm:p-6">
                 <div className="space-y-3">
                     <div className="space-y-0.5">
                         <span className="text-[10px] font-mono uppercase tracking-wider text-[#9CA3AF] font-bold block">
@@ -281,9 +281,9 @@ export const TabStats: React.FC = () => {
             </GlowCard>
             </div>
 
-            <div className="lg:col-span-5 flex">
+            <div className="lg:col-span-5">
             {/* 2. CIAMBELLA GRAFICA "WIN / LOSS RATIO" */}
-            <GlowCard className="p-5 flex-1">
+            <GlowCard className="p-5">
                 <div className="space-y-3">
                     <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                         <span className="text-xs font-mono font-bold text-white uppercase">
@@ -383,7 +383,7 @@ export const TabStats: React.FC = () => {
             </div>
 
             {/* ROW 2: Equity Performance (7 cols) + Performance Heatmap (5 cols) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* 3. GRAFICO "EQUITY PERFORMANCE" */}
             <GlowCard className="lg:col-span-7 p-5">
                 <div className="space-y-3">
