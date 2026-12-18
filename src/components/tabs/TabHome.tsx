@@ -1,45 +1,111 @@
 // ============================================================================
-// TRADYX MOBILE TAB 1: HOME (Institutional Equity Terminal)
-// Calibrated Dark Fintech Aesthetic (#10B981 Emerald, #DC2626 Crimson, #2563EB Navy)
+// TRADYX TAB 1: HOME — 2K OBSIDIAN GLASS FINTECH INSTITUTIONAL TERMINAL
+// (src/components/tabs/TabHome.tsx)
+// Faithful 12-Column Bento Grid:
+//   Row 1: Welcome Identity (4) | Available Balance (4) | 2x2 KPI Grid (4)
+//   Row 2: Performance Flow Smooth Equity Curve (8) | Monthly Capital Allocation Donut (4)
+//   Row 3: Live Watchlist & Sparklines (6) | Recent Trades Audit Records (6)
 // ============================================================================
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import {
     useAtlasTradeStore,
     PreselectedTradeAsset
 } from '../../store/useAtlasTradeStore';
-import { buildGlobalBaselineAssets } from '../../services/atlasMarketService';
+import {
+    buildGlobalBaselineAssets,
+    applyOneSecondTick
+} from '../../services/atlasMarketService';
+import { buildTradyxLiveContext } from '../../services/tradyxNeuralContext';
+import { AtlasLiveAsset } from '../../types/atlas';
 import { UserAccount } from '../../types/auth';
 import { AppTab } from '../BottomNavBar';
 import { ProfileProtocolModal } from '../ProfileProtocolModal';
-import { GlowCard } from '../ui/GlowCard';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
-import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
-import { 
-    TrendingUp, 
-    TrendingDown, 
-    PlusCircle, 
-    BrainCircuit, 
-    ShieldCheck, 
-    Activity, 
-    ArrowUpRight, 
-    ArrowDownRight, 
-    CheckCircle2, 
-    Layers, 
-    BarChart3, 
-    Sparkles, 
-    Clock, 
-    ChevronRight,
-    Lock,
-    Settings,
-    Coins,
-    Globe,
-    Star
-} from 'lucide-react';
+import { UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
+import { formatInstrumentPrice } from '../../utils/tradeMath';
+import { Settings, Star, Globe, PlusCircle } from 'lucide-react';
 
-const HOME_BASELINE_ASSETS = buildGlobalBaselineAssets();
+type EquityRange = '1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL';
+
+const EQUITY_RANGES: EquityRange[] = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
+
+const DEFAULT_WATCHLIST_SYMBOLS = ['FTSE MIB', 'EUR/USD', 'BTC/USD', 'TSLA', 'AAPL'];
+
+const ALLOCATION_SECTORS = [
+    { label: 'Tech', pct: 31, color: '#10B981' },
+    { label: 'Finanza', pct: 19, color: '#F59E0B' },
+    { label: 'Sanità', pct: 13, color: '#F97316' },
+    { label: 'Manifatturiero', pct: 12, color: '#EF4444' },
+    { label: 'Energia', pct: 10, color: '#A855F7' },
+    { label: 'Altro', pct: 15, color: '#64748B' }
+];
+
+// Smooth cubic Catmull-Rom -> Bezier path helper for institutional equity curve
+function buildSmoothSvgPath(pts: Array<{ x: number; y: number }>): string {
+    if (pts.length === 0) return '';
+    if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i += 1) {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const cp1x = p1.x + (p2.x - p0.x) / 6;
+        const cp1y = p1.y + (p2.y - p0.y) / 6;
+        const cp2x = p2.x - (p3.x - p1.x) / 6;
+        const cp2y = p2.y - (p3.y - p1.y) / 6;
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return d;
+}
+
+const WatchlistSparkline: React.FC<{ data: number[]; isPositive: boolean; id: string }> =
+    React.memo(({ data, isPositive, id }) => {
+        const series = data && data.length >= 2 ? data : [100, 100.4, 100.2, 100.8, 101.1];
+        const min = Math.min(...series);
+        const max = Math.max(...series);
+        const span = max - min || 1;
+        const w = 78;
+        const h = 24;
+
+        const pts = series.map((v, i) => ({
+            x: 1 + (i / (series.length - 1)) * (w - 2),
+            y: h - 3 - ((v - min) / span) * (h - 6)
+        }));
+        const lineD = buildSmoothSvgPath(pts);
+        const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${h} L ${pts[0].x.toFixed(1)} ${h} Z`;
+        const strokeColor = isPositive ? '#10B981' : '#EF4444';
+        const gradId = `wl-grad-${id.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+        return (
+            <svg
+                width={w}
+                height={h}
+                viewBox={`0 0 ${w} ${h}`}
+                className="w-[78px] h-6 block overflow-hidden shrink-0"
+            >
+                <defs>
+                    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={strokeColor} stopOpacity="0.32" />
+                        <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d={areaD} fill={`url(#${gradId})`} />
+                <path
+                    d={lineD}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+            </svg>
+        );
+    });
+WatchlistSparkline.displayName = 'WatchlistSparkline';
 
 interface TabHomeProps {
     authUser: UserAccount | null;
@@ -60,201 +126,385 @@ export const TabHome: React.FC<TabHomeProps> = ({
 }) => {
     const watchlistMeta = useAtlasTradeStore((s) => s.watchlistMeta);
     const { trades } = useTradeStore();
-    const { 
-        baseCurrency, 
-        protocolName, 
-        monthlyBudget, 
-        reinvestProfits, 
+    const {
+        baseCurrency,
+        protocolName,
+        monthlyBudget,
         selectedPlan,
-        isProfileModalOpen, 
+        isProfileModalOpen,
         setIsProfileModalOpen,
-        formatMoney 
+        formatMoney
     } = useSettingsStore();
 
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
 
-    // Financial calculations
-    const totalPnl = safeTrades.reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0);
-    const startingCapital = monthlyBudget || 10000;
+    // Live 1s market snapshot for Watchlist tickers (clean unmount cleanup)
+    const [livePool, setLivePool] = useState<AtlasLiveAsset[]>(() => buildGlobalBaselineAssets());
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setLivePool((prev) => applyOneSecondTick(prev, {}));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    // Financial KPI Calculations
+    const totalPnl = useMemo(
+        () => safeTrades.reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0),
+        [safeTrades]
+    );
+    const startingCapital = monthlyBudget > 0 ? monthlyBudget : 10000;
     const availableBalance = startingCapital + totalPnl;
-    const isProfitable = totalPnl >= 0;
+    const returnPct = startingCapital > 0 ? (totalPnl / startingCapital) * 100 : 0;
 
-    const winningTrades = safeTrades.filter(t => (Number(t?.pnl) || 0) > 0).length;
+    const winningTrades = safeTrades.filter((t) => (Number(t?.pnl) || 0) > 0).length;
     const totalTradeCount = safeTrades.length;
-    const winRate = totalTradeCount > 0 ? ((winningTrades / totalTradeCount) * 100).toFixed(1) : '60.0';
+    const winRateNum = totalTradeCount > 0 ? (winningTrades / totalTradeCount) * 100 : 60.0;
 
-    // Risk metrics
-    const grossProfit = safeTrades.filter(t => (Number(t?.pnl) || 0) > 0).reduce((acc, t) => acc + Number(t.pnl), 0);
-    const grossLoss = Math.abs(safeTrades.filter(t => (Number(t?.pnl) || 0) < 0).reduce((acc, t) => acc + Number(t.pnl), 0));
-    const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : '5.50';
-    const maxDrawdown = 520.00;
+    const grossProfit = safeTrades
+        .filter((t) => (Number(t?.pnl) || 0) > 0)
+        .reduce((acc, t) => acc + Number(t.pnl), 0);
+    const grossLoss = Math.abs(
+        safeTrades
+            .filter((t) => (Number(t?.pnl) || 0) < 0)
+            .reduce((acc, t) => acc + Number(t.pnl), 0)
+    );
+    const profitFactorNum = grossLoss > 0 ? grossProfit / grossLoss : 5.56;
+    const maxDrawdown = useMemo(() => {
+        let peak = startingCapital;
+        let running = startingCapital;
+        let worstDd = 0;
+        [...safeTrades].reverse().forEach((t) => {
+            running += Number(t?.pnl) || 0;
+            if (running > peak) peak = running;
+            const dd = peak - running;
+            if (dd > worstDd) worstDd = dd;
+        });
+        return worstDd > 0 ? worstDd : 520;
+    }, [safeTrades, startingCapital]);
 
-    // Monthly Allocation budget
-    const budgetUsed = Math.min(startingCapital, 1200);
+    // Behavioral Discipline Score from live neural telemetry
+    const disciplineScore = useMemo(() => {
+        try {
+            const ctx = buildTradyxLiveContext();
+            const revPen = (ctx.biasTelemetry.revengeTrading.countWithin10MinAfterLoss || 0) * 10;
+            const tiltPen =
+                (ctx.biasTelemetry.tiltOversizing.sizeMultiplierAfterLoss || 1) > 1.25 ? 10 : 0;
+            const ovPen = ctx.biasTelemetry.overtrading.isAlert ? 8 : 0;
+            return Math.max(42, Math.min(98, Math.round(94 - revPen - tiltPen - ovPen)));
+        } catch {
+            return 94;
+        }
+    }, [safeTrades]);
+
+    // Monthly Capital Allocation
+    const budgetUsed = Math.min(startingCapital, Math.round(startingCapital * 0.12));
     const budgetRemaining = Math.max(0, startingCapital - budgetUsed);
-    const utilizationRate = ((budgetUsed / startingCapital) * 100).toFixed(1);
+    const utilizationRate = startingCapital > 0 ? (budgetUsed / startingCapital) * 100 : 12.0;
 
-    // Dynamic equity curve data points for Performance Flow
-    const equityCurve = [
-        { label: 'Start', value: 10000 },
-        { label: 'Trade 1 (BTC)', value: 13735 },
-        { label: 'Trade 2 (ETH)', value: 13315 },
-        { label: 'Trade 3 (SOL)', value: 14595 },
-        { label: 'Trade 4 (AAPL)', value: 14975 },
-        { label: 'Trade 5 (TSLA)', value: 14425 },
-    ];
+    // Performance Flow Equity Curve (with timeframe switch 1D..ALL)
+    const [equityRange, setEquityRange] = useState<EquityRange>('1M');
+
+    const equityCurve = useMemo(() => {
+        const rangeScale: Record<EquityRange, number> = {
+            '1D': 0.22,
+            '1W': 0.45,
+            '1M': 1.0,
+            '3M': 1.08,
+            '1Y': 1.15,
+            ALL: 1.0
+        };
+        const mult = rangeScale[equityRange];
+        const dates = [
+            'Feb 26',
+            'Mar 3',
+            'Apr 14',
+            'May 21',
+            'Jun 10',
+            'Aug 8',
+            'Sep 26',
+            'Oct 8',
+            'Nov 12',
+            'Dec 16'
+        ];
+        const ratios = [0, 0.18, 0.15, 0.25, 0.52, 0.56, 0.59, 0.78, 0.76, 1.0];
+        const lastTrade = safeTrades[0];
+        const lastSym = lastTrade?.asset_pair || 'TSLA';
+        return dates.map((dateLabel, idx) => {
+            const delta = totalPnl * ratios[idx] * mult;
+            const val = Number((startingCapital + delta).toFixed(2));
+            const tradeRef =
+                idx === dates.length - 1
+                    ? `Trade ${safeTrades.length} • ${lastSym}`
+                    : idx === 0
+                    ? 'Start Capital'
+                    : `Session #${idx}`;
+            return { date: dateLabel, value: val, tradeRef };
+        });
+    }, [equityRange, startingCapital, totalPnl, safeTrades]);
 
     const [selectedPointIndex, setSelectedPointIndex] = useState<number>(equityCurve.length - 1);
-    const activePoint = equityCurve[selectedPointIndex];
+    useEffect(() => {
+        setSelectedPointIndex(equityCurve.length - 1);
+    }, [equityCurve.length, equityRange]);
 
-    // SVG coordinate calculations for responsive chart
-    const minEquity = 9000;
-    const maxEquity = 16000;
-    const chartHeight = 120;
-    const chartWidth = 320;
+    const activePoint = equityCurve[selectedPointIndex] || equityCurve[equityCurve.length - 1];
 
-    const pointsCoordinates = equityCurve.map((pt, idx) => {
-        const x = (idx / (equityCurve.length - 1)) * (chartWidth - 20) + 10;
-        const normalizedY = (pt.value - minEquity) / (maxEquity - minEquity);
-        const y = chartHeight - normalizedY * (chartHeight - 20) - 10;
-        return { x, y, ...pt };
-    });
+    // Equity SVG Geometry
+    const eqW = 760;
+    const eqH = 228;
+    const padL = 62;
+    const padR = 22;
+    const padT = 22;
+    const padB = 28;
+    const plotW = eqW - padL - padR;
+    const plotH = eqH - padT - padB;
 
-    const pathD = pointsCoordinates.reduce((acc, pt, idx) => {
-        return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
-    }, '');
+    const { eqMin, eqMax } = useMemo(() => {
+        const vals = equityCurve.map((p) => p.value);
+        const lo = Math.min(...vals);
+        const hi = Math.max(...vals);
+        const span = Math.max(hi - lo, startingCapital * 0.08);
+        return {
+            eqMin: Math.floor((lo - span * 0.05) / 500) * 500,
+            eqMax: Math.ceil((hi + span * 0.15) / 500) * 500
+        };
+    }, [equityCurve, startingCapital]);
 
-    const areaD = `${pathD} L ${pointsCoordinates[pointsCoordinates.length - 1].x} ${chartHeight} L ${pointsCoordinates[0].x} ${chartHeight} Z`;
+    const eqCoords = useMemo(
+        () =>
+            equityCurve.map((pt, idx) => {
+                const x = padL + (idx / Math.max(1, equityCurve.length - 1)) * plotW;
+                const normY = (pt.value - eqMin) / Math.max(1, eqMax - eqMin);
+                const y = padT + (1 - normY) * plotH;
+                return { x, y, ...pt };
+            }),
+        [equityCurve, eqMin, eqMax, plotW, plotH]
+    );
+
+    const eqLineD = useMemo(() => buildSmoothSvgPath(eqCoords), [eqCoords]);
+    const eqAreaD = useMemo(() => {
+        if (eqCoords.length === 0) return '';
+        const baseY = padT + plotH;
+        return `${eqLineD} L ${eqCoords[eqCoords.length - 1].x.toFixed(1)} ${baseY} L ${eqCoords[0].x.toFixed(1)} ${baseY} Z`;
+    }, [eqLineD, eqCoords, plotH]);
+
+    const yTicks = useMemo(() => {
+        const steps = 5;
+        return Array.from({ length: steps + 1 }).map((_, i) => {
+            const val = eqMax - (i / steps) * (eqMax - eqMin);
+            const y = padT + (i / steps) * plotH;
+            return { val, y };
+        });
+    }, [eqMin, eqMax, plotH]);
+
+    // 6-Segment Donut Geometry (SVG Polar Arcs + Segment Percentage Labels)
+    const donutArcs = useMemo(() => {
+        const cx = 100;
+        const cy = 100;
+        const rOuter = 82;
+        const rInner = 48;
+        const rLabel = (rOuter + rInner) / 2;
+        let startAngle = -90;
+
+        return ALLOCATION_SECTORS.map((seg) => {
+            const sweep = (seg.pct / 100) * 360;
+            const gap = 1.6;
+            const a1 = ((startAngle + gap / 2) * Math.PI) / 180;
+            const a2 = ((startAngle + sweep - gap / 2) * Math.PI) / 180;
+            const mid = ((startAngle + sweep / 2) * Math.PI) / 180;
+            startAngle += sweep;
+
+            const x1 = cx + rOuter * Math.cos(a1);
+            const y1 = cy + rOuter * Math.sin(a1);
+            const x2 = cx + rOuter * Math.cos(a2);
+            const y2 = cy + rOuter * Math.sin(a2);
+            const x3 = cx + rInner * Math.cos(a2);
+            const y3 = cy + rInner * Math.sin(a2);
+            const x4 = cx + rInner * Math.cos(a1);
+            const y4 = cy + rInner * Math.sin(a1);
+            const largeArc = sweep - gap > 180 ? 1 : 0;
+
+            const path = [
+                `M ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+                `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+                `L ${x3.toFixed(2)} ${y3.toFixed(2)}`,
+                `A ${rInner} ${rInner} 0 ${largeArc} 0 ${x4.toFixed(2)} ${y4.toFixed(2)}`,
+                'Z'
+            ].join(' ');
+
+            return {
+                ...seg,
+                path,
+                lx: cx + rLabel * Math.cos(mid),
+                ly: cy + rLabel * Math.sin(mid)
+            };
+        });
+    }, []);
+
+    // Live Watchlist Rows: prioritize user's starred ATLAS symbols, backfill with flagship tickers
+    const watchlistRows = useMemo(() => {
+        const mergedSymbols: string[] = [];
+        const seen = new Set<string>();
+        [...watchlist, ...DEFAULT_WATCHLIST_SYMBOLS].forEach((s) => {
+            const up = s.trim().toUpperCase();
+            if (!seen.has(up)) {
+                seen.add(up);
+                mergedSymbols.push(s);
+            }
+        });
+
+        const fallbackMap: Record<
+            string,
+            { price: number; changePct: number; spark: number[]; category: string; dec: number }
+        > = {
+            'FTSE MIB': {
+                price: 34280.5,
+                changePct: 0.78,
+                spark: [33980, 34050, 34020, 34180, 34140, 34280.5],
+                category: 'INDICES',
+                dec: 1
+            },
+            'EUR/USD': {
+                price: 1.0831,
+                changePct: 0.65,
+                spark: [1.076, 1.078, 1.0772, 1.0805, 1.0818, 1.0831],
+                category: 'FOREX',
+                dec: 4
+            },
+            'BTC/USD': {
+                price: 45711.46,
+                changePct: -0.27,
+                spark: [45920, 45880, 45940, 45810, 45790, 45711.46],
+                category: 'CRYPTO',
+                dec: 2
+            },
+            TSLA: {
+                price: 224.5,
+                changePct: 1.85,
+                spark: [219.4, 220.8, 220.2, 222.5, 223.1, 224.5],
+                category: 'STOCKS',
+                dec: 2
+            },
+            AAPL: {
+                price: 228.0,
+                changePct: -0.4,
+                spark: [229.6, 229.2, 228.9, 229.1, 228.4, 228.0],
+                category: 'STOCKS',
+                dec: 2
+            }
+        };
+
+        return mergedSymbols.slice(0, 5).map((sym) => {
+            const up = sym.toUpperCase();
+            const stored = watchlistMeta[up];
+            const liveMatch = livePool.find(
+                (a) =>
+                    a.symbol.toUpperCase() === up ||
+                    a.name.toUpperCase() === up ||
+                    (up === 'FTSE MIB' && a.symbol.toUpperCase() === 'FTSEMIB')
+            );
+            const fb = fallbackMap[up];
+            const price = liveMatch?.price ?? stored?.price ?? fb?.price ?? 100.0;
+            const changePct = liveMatch?.changePct ?? fb?.changePct ?? 0.42;
+            const spark = liveMatch?.sparkline ?? fb?.spark ?? [99, 99.4, 99.2, 99.9, 100];
+            const dec = liveMatch?.decimals ?? fb?.dec ?? (price < 5 ? 4 : 2);
+            const isUserStarred = watchlist.some((w) => w.toUpperCase() === up);
+
+            const payload: PreselectedTradeAsset = {
+                symbol: stored?.symbol || liveMatch?.symbol || sym,
+                name: stored?.name || liveMatch?.name || sym,
+                assetClass: stored?.assetClass || liveMatch?.category || fb?.category || 'MARKET',
+                price,
+                currency: stored?.currency || liveMatch?.unit,
+                sourceCountry: stored?.sourceCountry || 'Watchlist Live'
+            };
+
+            return {
+                displaySymbol: sym,
+                price,
+                changePct,
+                spark,
+                dec,
+                isUserStarred,
+                payload
+            };
+        });
+    }, [watchlist, watchlistMeta, livePool]);
 
     const displayName = protocolName || authUser?.full_name || 'RICCARDO SALVIA';
-    const displayInitial = displayName ? displayName.charAt(0).toUpperCase() : 'T';
+    const roleTag = authUser?.role === 'admin' ? ' (ADMIN)' : '';
+    const activePointCoord = eqCoords[selectedPointIndex] || eqCoords[eqCoords.length - 1];
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
-            
-            {/* 1. ROW 1 (BENTO 12-COL): WELCOME + ATLAS LAUNCHER (5 COLS) | AVAILABLE BALANCE + 4 KPI (7 COLS) */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <div className="lg:col-span-5 w-full min-w-0 flex flex-col gap-4">
-                    <header className="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl glass-header">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <button
-                                type="button"
-                                onClick={() => setIsProfileModalOpen(true)}
-                                className="relative group cursor-pointer focus:outline-none shrink-0"
-                                title="Apri Profile & Protocol Settings"
-                            >
-                                <div className="absolute -inset-0.5 rounded-full bg-gradient-to-tr from-[#10B981] to-[#2563EB] opacity-60 group-hover:opacity-100 blur-[2px] transition duration-300" />
-                                <div className="relative w-11 h-11 rounded-full bg-[#111318] border border-[#10B981]/50 flex items-center justify-center shadow-md transition-transform group-hover:scale-105 active:scale-95">
-                                    <span className="font-sans font-black text-base text-[#10B981]">
-                                        {displayInitial}
-                                    </span>
-                                </div>
-                                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#10B981] border-2 border-[#08090C]" />
-                            </button>
-
-                            <div className="flex flex-col text-left min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                    <span className="text-[10px] font-mono text-[#9CA3AF] tracking-wider uppercase font-semibold">
-                                        INSTITUTIONAL TERMINAL
-                                    </span>
-                                    <span className="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold bg-[#10B981]/15 text-[#10B981]">
-                                        {baseCurrency.code} ({baseCurrency.symbol})
-                                    </span>
-                                </div>
-                                <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate uppercase">
-                                    WELCOME, {displayName}
-                                </h1>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (onOpenMarketPulse) onOpenMarketPulse();
-                                    else setActiveTab('atlas');
-                                }}
-                                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#121620]/90 hover:bg-[#161B28] border border-[#10B981]/40 hover:border-[#10B981]/80 text-[10px] font-mono transition-all cursor-pointer group shadow-sm active:scale-95"
-                                title="ATLAS - Global Macro & Market Intelligence"
-                            >
-                                <div className="relative flex items-center justify-center">
-                                    <Globe className="w-3.5 h-3.5 text-[#10B981]" />
-                                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping" />
-                                </div>
-                                <span className="text-slate-200 group-hover:text-white font-bold hidden xs:inline sm:inline">ATLAS</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setIsProfileModalOpen(true)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-subcard hover:border-[#10B981]/40 text-[10px] font-mono transition-all cursor-pointer group"
-                            >
-                                <Settings className="w-3.5 h-3.5 text-[#9CA3AF] group-hover:text-[#10B981] transition-transform group-hover:rotate-45" />
-                                <span className="text-[#10B981] font-bold">{selectedPlan.toUpperCase()}</span>
-                            </button>
-                        </div>
-                    </header>
-
-                    {/* ATLAS Global Macro Launcher Card */}
-                    <GlowCard
-                        variant="emerald"
-                        onClick={() => setActiveTab('atlas')}
-                        className="p-5 flex items-center cursor-pointer active:scale-[0.99] transition-transform"
-                    >
-                        <div className="w-full flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3.5 min-w-0">
-                                <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-                                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#064E3B] via-[#0F172A] to-[#030612] border border-[#10B981]/40 flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.25)]">
-                                        <Globe className="w-5 h-5 text-[#10B981]" />
-                                    </div>
-                                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#FACC15] shadow-[0_0_8px_#FACC15] animate-pulse" />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        <span className="text-xs sm:text-sm font-mono font-black text-white uppercase tracking-tight">
-                                            ATLAS • GLOBAL MACRO
-                                        </span>
-                                        <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/35">
-                                            {UNIQUE_COUNTRIES_COUNT} PAESI · {GLOBAL_HUBS.length} HUB
-                                        </span>
-                                    </div>
-                                    <span className="text-[11px] text-[#9CA3AF] font-mono block mt-1">
-                                        Globo 3D notturno, mercati live 1s, news AI e ordini inline
-                                    </span>
-                                </div>
-                            </div>
-                            <ChevronRight className="w-5 h-5 text-[#10B981] shrink-0" />
-                        </div>
-                    </GlowCard>
-                </div>
-
-                {/* Right 7 cols: Main Available Balance & 4 Key KPIs */}
-                <div className="lg:col-span-7 w-full min-w-0">
-                    <GlowCard variant="amber" className="p-5 sm:p-6">
-                <div className="absolute top-0 right-0 w-44 h-44 bg-[#10B981]/5 blur-[60px] rounded-full pointer-events-none" />
-                <div className="absolute bottom-0 left-0 w-36 h-36 bg-[#2563EB]/10 blur-[50px] rounded-full pointer-events-none" />
-
-                <div className="relative z-10 space-y-3">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] font-mono uppercase tracking-wider text-[#9CA3AF] font-bold">
-                                AVAILABLE BALANCE
-                            </span>
-                            {reinvestProfits && (
-                                <span className="px-1.5 py-0.5 rounded text-[8px] font-mono bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
-                                    COMPOUND
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-5 pb-28 md:pb-8 text-white select-none overflow-x-hidden">
+            {/* =============================================================== */}
+            {/* ROW 1 (12-COL BENTO): WELCOME (4) | BALANCE (4) | 2x2 KPIs (4)  */}
+            {/* =============================================================== */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                {/* 1A. Welcome Identity Card (4 cols) */}
+                <section className="lg:col-span-4 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white uppercase truncate">
+                                WELCOME, {displayName}
+                                {roleTag}
+                            </h1>
+                            <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider mt-0.5 truncate">
+                                INSTITUTIONAL TERMINAL • {baseCurrency.code} ({selectedPlan.toUpperCase()})
+                            </p>
+                            <div className="flex items-center gap-2 flex-wrap mt-3">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/45 text-[10px] font-mono font-bold text-[#10B981] tracking-wider">
+                                    ACTIVE • VERIFIED
                                 </span>
-                            )}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (onOpenMarketPulse) onOpenMarketPulse();
+                                        else setActiveTab('atlas');
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/45 text-[10px] font-mono font-bold text-[#FACC15] transition cursor-pointer"
+                                    title="Apri ATLAS Global Macro Terminal"
+                                >
+                                    <Globe className="w-3 h-3" />
+                                    <span>ATLAS {UNIQUE_COUNTRIES_COUNT}</span>
+                                </button>
+                            </div>
                         </div>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 flex items-center gap-1 tabular-nums">
-                            <ArrowUpRight className="w-3 h-3" />
-                            <AnimatedNumber value={44.25} format="percent" decimals={2} showSign />
-                        </span>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsProfileModalOpen(true)}
+                            className="w-8 h-8 rounded-lg bg-[#0B101B]/75 hover:bg-white/[0.08] border border-white/[0.12] hover:border-[#F59E0B]/60 text-slate-300 hover:text-[#FACC15] flex items-center justify-center shrink-0 transition cursor-pointer"
+                            title="Impostazioni Profilo & Protocollo"
+                        >
+                            <Settings className="w-4 h-4" />
+                        </button>
                     </div>
 
-                    {/* Big figures formatted dynamically with baseCurrency */}
-                    <div className="space-y-0.5">
-                        <div className="text-3xl sm:text-4xl font-sans font-black tracking-tight break-words tabular-nums">
+                    {/* Alice AI Discipline Status Pill */}
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('coach')}
+                        className="w-full px-3 py-2 rounded-lg bg-[#0B101B]/75 hover:bg-[#0B101B] border border-[#10B981]/30 hover:border-[#F59E0B]/55 flex items-center gap-2 text-left transition cursor-pointer group"
+                    >
+                        <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0 shadow-[0_0_8px_#10B981]" />
+                        <span className="text-[11px] font-medium text-slate-200 group-hover:text-white truncate">
+                            Alice AI: Discipline Score{' '}
+                            <strong className="text-[#10B981] tabular-nums">
+                                {disciplineScore}%
+                            </strong>{' '}
+                            • Risk Appetite Optimal
+                        </span>
+                    </button>
+                </section>
+
+                {/* 1B. Available Balance Card (4 cols) */}
+                <section className="lg:col-span-4 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col justify-between gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                    <div>
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold block">
+                            AVAILABLE BALANCE
+                        </span>
+                        <div className="text-3xl sm:text-[34px] leading-tight font-sans font-extrabold tracking-tight tabular-nums mt-1.5">
                             <AnimatedNumber
                                 value={availableBalance}
                                 format="currency"
@@ -263,498 +513,511 @@ export const TabHome: React.FC<TabHomeProps> = ({
                                 colorBySign
                             />
                         </div>
-                        <div className="text-xs text-[#9CA3AF] font-mono flex items-center gap-1.5 pt-1">
-                            <span>Initial Capital:</span>
-                            <span className="text-slate-200 font-semibold tabular-nums">
+                        <div className="mt-2">
+                            <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-bold tabular-nums border ${
+                                    returnPct >= 0
+                                        ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+                                        : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]'
+                                }`}
+                            >
                                 <AnimatedNumber
-                                    value={startingCapital}
-                                    format="currency"
-                                    currencySymbol={baseCurrency.symbol}
-                                />
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* MINI METRICHE AFFIANCATE RESPONSIVE */}
-                    <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/[0.08] font-mono">
-                        <div className="p-2 sm:p-2.5 rounded-xl glass-subcard flex flex-col justify-center min-w-0">
-                            <span className="text-[9px] sm:text-[10px] text-[#9CA3AF] uppercase tracking-tight">PNL TOTALE</span>
-                            <span className="text-xs sm:text-sm font-extrabold truncate">
-                                <AnimatedNumber
-                                    value={totalPnl}
-                                    format="currency"
-                                    currencySymbol={baseCurrency.symbol}
+                                    value={returnPct}
+                                    format="percent"
+                                    decimals={2}
                                     showSign
-                                    colorBySign
                                 />
                             </span>
                         </div>
-                        <div className="p-2 sm:p-2.5 rounded-xl glass-subcard flex flex-col justify-center text-center min-w-0">
-                            <span className="text-[9px] sm:text-[10px] text-[#9CA3AF] uppercase tracking-tight">TRADE TOTALI</span>
-                            <span className="text-xs sm:text-sm font-extrabold text-white">
-                                <AnimatedNumber value={totalTradeCount} format="integer" />
-                            </span>
-                        </div>
-                        <div className="p-2 sm:p-2.5 rounded-xl glass-subcard flex flex-col justify-center text-right min-w-0">
-                            <span className="text-[9px] sm:text-[10px] text-[#9CA3AF] uppercase tracking-tight">WIN RATE</span>
-                            <span className="text-xs sm:text-sm font-extrabold text-[#10B981]">
-                                <AnimatedNumber value={Number(winRate) || 0} format="percent" decimals={1} />
-                            </span>
+                    </div>
+
+                    <div className="text-[11px] font-mono text-slate-400 tabular-nums pt-2 border-t border-white/[0.06] truncate">
+                        Initial Capital:{' '}
+                        <span className="text-slate-200 font-semibold">
+                            {formatMoney(startingCapital, false)}
+                        </span>{' '}
+                        • Leverage: 1:30 • Controlled
+                    </div>
+                </section>
+
+                {/* 1C. 2x2 Crisp KPI Cards (4 cols) */}
+                <div className="lg:col-span-4 w-full min-w-0 grid grid-cols-2 gap-3.5">
+                    {/* KPI 1: PNL TOTALE */}
+                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
+                            PNL TOTALE
+                        </span>
+                        <div className="text-lg sm:text-xl font-extrabold tabular-nums truncate">
+                            <AnimatedNumber
+                                value={totalPnl}
+                                format="currency"
+                                currencySymbol={baseCurrency.symbol}
+                                showSign
+                                colorBySign
+                            />
                         </div>
                     </div>
 
-                    {/* METRICHE DI RISCHIO: PROFIT FACTOR & DRAWDOWN */}
-                    <div className="grid grid-cols-2 gap-2 pt-1 font-mono">
-                        <div className="p-2 sm:p-2.5 rounded-xl glass-subcard flex items-center justify-between gap-1 min-w-0">
-                            <div className="flex flex-col min-w-0">
-                                <span className="text-[9px] sm:text-[10px] text-[#9CA3AF] uppercase">PROFIT FACTOR</span>
-                                <span className="text-xs sm:text-sm font-black text-[#10B981]">
-                                    <AnimatedNumber value={Number(profitFactor) || 5.5} format="number" decimals={2} />
-                                </span>
-                            </div>
-                            <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-[#2563EB] text-white shrink-0">
-                                HIGH EDGE
-                            </span>
-                        </div>
-
-                        <div className="p-2 sm:p-2.5 rounded-xl glass-subcard flex items-center justify-between gap-1 min-w-0">
-                            <div className="flex flex-col min-w-0">
-                                <span className="text-[9px] sm:text-[10px] text-[#9CA3AF] uppercase">DRAWDOWN</span>
-                                <span className="text-xs sm:text-sm font-black text-[#EF4444]">
-                                    <AnimatedNumber
-                                        value={-Math.abs(maxDrawdown)}
-                                        format="currency"
-                                        currencySymbol={baseCurrency.symbol}
-                                    />
-                                </span>
-                            </div>
-                            <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-[#EF4444]/20 text-[#EF4444] border border-[#EF4444]/30 shrink-0">
-                                CONTROLLED
-                            </span>
+                    {/* KPI 2: WIN RATE */}
+                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
+                            WIN RATE
+                        </span>
+                        <div className="text-lg sm:text-xl font-extrabold text-[#10B981] tabular-nums">
+                            <AnimatedNumber value={winRateNum} format="percent" decimals={1} />
                         </div>
                     </div>
-                </div>
-            </GlowCard>
+
+                    {/* KPI 3: PROFIT FACTOR (Amber/Gold Accent) */}
+                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
+                            PROFIT FACTOR
+                        </span>
+                        <div className="text-lg sm:text-xl font-extrabold text-[#F59E0B] tabular-nums">
+                            <AnimatedNumber value={profitFactorNum} format="number" decimals={2} />
+                        </div>
+                    </div>
+
+                    {/* KPI 4: DRAWDOWN */}
+                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                        <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold truncate">
+                                DRAWDOWN
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-[#EF4444]/12 border border-[#EF4444]/40 text-[9px] font-mono font-bold text-[#EF4444] shrink-0">
+                                Controlled
+                            </span>
+                        </div>
+                        <div className="text-lg sm:text-xl font-extrabold text-[#EF4444] tabular-nums truncate">
+                            <AnimatedNumber
+                                value={-Math.abs(maxDrawdown)}
+                                format="currency"
+                                currencySymbol={baseCurrency.symbol}
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            {/* 2. ROW 2 (BENTO 12-COL): PERFORMANCE FLOW (8 COLS) + MONTHLY CAPITAL ALLOCATION DONUT (4 COLS) */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left 8 cols: Performance Flow Institutional Chart */}
-                <GlowCard className="lg:col-span-8 w-full min-w-0 p-5 sm:p-6">
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-white">
-                                <BarChart3 className="w-4 h-4 text-[#10B981]" />
-                                <span>PERFORMANCE FLOW</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-300">
-                                <span>Selected:</span>
-                                <span className="text-[#10B981] font-bold tabular-nums">
-                                    {formatMoney(activePoint.value, false)} ({activePoint.label})
-                                </span>
-                            </div>
-                        </div>
+            {/* =============================================================== */}
+            {/* ROW 2 (12-COL BENTO): PERFORMANCE FLOW (8) | ALLOCATION DONUT (4) */}
+            {/* =============================================================== */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                {/* 2A. Performance Flow Smooth Equity Curve (8 cols) */}
+                <section className="lg:col-span-8 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                            PERFORMANCE FLOW • EQUITY CURVE
+                        </h2>
 
-                        <div className="w-full h-[210px] sm:h-[260px] glass-subcard rounded-xl p-3 relative flex items-center justify-center">
-                            <svg 
-                                viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
-                                className="w-full h-full overflow-visible"
-                            >
-                                <defs>
-                                    <linearGradient id="performanceFlowGradient" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#10B981" stopOpacity="0.35" />
-                                        <stop offset="100%" stopColor="#08090C" stopOpacity="0.0" />
-                                    </linearGradient>
-                                </defs>
-                                <line x1="0" y1="20" x2={chartWidth} y2="20" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                                <line x1="0" y1="60" x2={chartWidth} y2="60" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                                <line x1="0" y1="100" x2={chartWidth} y2="100" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                                <path d={areaD} fill="url(#performanceFlowGradient)" />
-                                <path 
-                                    d={pathD} 
-                                    fill="none" 
-                                    stroke="#10B981" 
-                                    strokeWidth="2.5" 
-                                    strokeLinecap="round" 
-                                    strokeLinejoin="round" 
+                        <div className="flex items-center gap-1 font-mono">
+                            {EQUITY_RANGES.map((tf) => (
+                                <button
+                                    key={tf}
+                                    type="button"
+                                    onClick={() => setEquityRange(tf)}
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer border ${
+                                        equityRange === tf
+                                            ? 'bg-white/[0.12] text-white border-white/25'
+                                            : 'bg-transparent text-slate-400 border-white/[0.08] hover:text-white'
+                                    }`}
+                                >
+                                    {tf}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Smooth Cubic Bezier Equity SVG */}
+                    <div className="w-full relative overflow-hidden">
+                        <svg
+                            viewBox={`0 0 ${eqW} ${eqH}`}
+                            className="w-full h-[210px] sm:h-[240px] block"
+                            preserveAspectRatio="none"
+                        >
+                            <defs>
+                                <linearGradient id="homeEquityArea" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#10B981" stopOpacity="0.34" />
+                                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
+                                </linearGradient>
+                            </defs>
+
+                            {/* Horizontal Y-Axis Gridlines & Labels */}
+                            {yTicks.map((t, i) => (
+                                <g key={i}>
+                                    <line
+                                        x1={padL}
+                                        y1={t.y}
+                                        x2={eqW - padR}
+                                        y2={t.y}
+                                        stroke="rgba(255,255,255,0.06)"
+                                        strokeDasharray="3 3"
+                                    />
+                                    <text
+                                        x={padL - 8}
+                                        y={t.y + 3}
+                                        textAnchor="end"
+                                        fill="#94A3B8"
+                                        fontSize="10"
+                                        fontFamily="JetBrains Mono, monospace"
+                                    >
+                                        {baseCurrency.symbol}
+                                        {Math.round(t.val).toLocaleString('en-US')}
+                                    </text>
+                                </g>
+                            ))}
+
+                            {/* Soft Area Underfill + Smooth Glowing Line */}
+                            <path d={eqAreaD} fill="url(#homeEquityArea)" />
+                            <path
+                                d={eqLineD}
+                                fill="none"
+                                stroke="#10B981"
+                                strokeWidth="2.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+
+                            {/* Active Point Vertical Drop Guide */}
+                            {activePointCoord && (
+                                <line
+                                    x1={activePointCoord.x}
+                                    y1={activePointCoord.y}
+                                    x2={activePointCoord.x}
+                                    y2={padT + plotH}
+                                    stroke="rgba(16,185,129,0.45)"
+                                    strokeWidth="1"
+                                    strokeDasharray="3 3"
                                 />
-                                {pointsCoordinates.map((pt, idx) => {
-                                    const isSelected = idx === selectedPointIndex;
-                                    return (
-                                        <g 
-                                            key={idx} 
-                                            onClick={() => setSelectedPointIndex(idx)}
-                                            className="cursor-pointer"
-                                        >
+                            )}
+
+                            {/* Interactive Data Nodes + Bottom Date Labels */}
+                            {eqCoords.map((pt, idx) => {
+                                const isSel = idx === selectedPointIndex;
+                                return (
+                                    <g
+                                        key={pt.date}
+                                        onClick={() => setSelectedPointIndex(idx)}
+                                        onMouseEnter={() => setSelectedPointIndex(idx)}
+                                        className="cursor-pointer"
+                                    >
+                                        <circle
+                                            cx={pt.x}
+                                            cy={pt.y}
+                                            r={isSel ? 5.5 : 3.5}
+                                            fill="#10B981"
+                                            stroke="#0B101B"
+                                            strokeWidth={isSel ? '2' : '1.2'}
+                                        />
+                                        {isSel && (
                                             <circle
                                                 cx={pt.x}
                                                 cy={pt.y}
-                                                r={isSelected ? 6 : 4}
-                                                fill={isSelected ? '#10B981' : '#08090C'}
-                                                stroke="#10B981"
-                                                strokeWidth={isSelected ? '2.5' : '1.5'}
+                                                r="11"
+                                                fill="#10B981"
+                                                opacity="0.22"
                                             />
-                                            {isSelected && (
-                                                <circle
-                                                    cx={pt.x}
-                                                    cy={pt.y}
-                                                    r="11"
-                                                    fill="#10B981"
-                                                    opacity="0.25"
-                                                />
-                                            )}
-                                        </g>
-                                    );
-                                })}
+                                        )}
+                                        <text
+                                            x={pt.x}
+                                            y={eqH - 6}
+                                            textAnchor="middle"
+                                            fill="#94A3B8"
+                                            fontSize="9.5"
+                                            fontFamily="JetBrains Mono, monospace"
+                                        >
+                                            {pt.date}
+                                        </text>
+                                    </g>
+                                );
+                            })}
+                        </svg>
+
+                        {/* Crisp Floating Selected Tooltip Pill */}
+                        {activePoint && (
+                            <div className="absolute top-3 right-3 sm:right-6 px-3 py-1.5 rounded-lg bg-[#0B101B]/95 border border-white/[0.15] text-[11px] font-mono shadow-xl pointer-events-none tabular-nums">
+                                <span className="text-slate-400">Selected: </span>
+                                <strong className="text-white">
+                                    {formatMoney(activePoint.value, false)}
+                                </strong>{' '}
+                                <span className="text-slate-400">({activePoint.tradeRef})</span>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                {/* 2B. Monthly Capital Allocation Donut Card (4 cols) */}
+                <section className="lg:col-span-4 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                    <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                        MONTHLY CAPITAL ALLOCATION • BUDGET &amp; WALLET PROTOCOL
+                    </h2>
+
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-5 my-auto">
+                        {/* 6-Segment Crisp Donut with Arc Labels */}
+                        <div className="relative w-44 h-44 shrink-0 flex items-center justify-center">
+                            <svg viewBox="0 0 200 200" className="w-full h-full">
+                                {donutArcs.map((arc) => (
+                                    <g key={arc.label}>
+                                        <path d={arc.path} fill={arc.color} />
+                                        <text
+                                            x={arc.lx}
+                                            y={arc.ly + 3.5}
+                                            textAnchor="middle"
+                                            fill="#FFFFFF"
+                                            fontSize="10.5"
+                                            fontWeight="800"
+                                            fontFamily="Inter, sans-serif"
+                                        >
+                                            {arc.pct}%
+                                        </text>
+                                    </g>
+                                ))}
                             </svg>
                         </div>
-                    </div>
-                </GlowCard>
 
-                {/* Right 4 cols: Monthly Capital Allocation with Donut Ring */}
-                <div className="lg:col-span-4 w-full min-w-0 flex flex-col gap-5">
-                    <GlowCard className="p-5">
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between gap-2 border-b border-white/[0.1] pb-2.5">
-                                <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-200 min-w-0">
-                                    <Layers className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
-                                    <span className="truncate">MONTHLY ALLOCATION</span>
-                                </div>
-                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#F59E0B]/20 text-[#FACC15] border border-[#F59E0B]/40 uppercase shrink-0">
-                                    OPTIMAL
-                                </span>
-                            </div>
-
-                            {/* Crisp Allocation Donut Ring + Figures */}
-                            <div className="flex items-center gap-4">
-                                <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
-                                    <svg className="w-full h-full -rotate-90" viewBox="0 0 96 96">
-                                        <circle
-                                            cx="48"
-                                            cy="48"
-                                            r="36"
-                                            fill="transparent"
-                                            stroke="rgba(255,255,255,0.08)"
-                                            strokeWidth="10"
-                                        />
-                                        <circle
-                                            cx="48"
-                                            cy="48"
-                                            r="36"
-                                            fill="transparent"
-                                            stroke="#F59E0B"
-                                            strokeWidth="10"
-                                            strokeDasharray={`${(Math.min(100, Math.max(8, Number(utilizationRate) || 12)) / 100) * 226.2} 226.2`}
-                                            strokeLinecap="round"
-                                        />
-                                    </svg>
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
-                                        <span className="text-xs font-black text-[#FACC15] tabular-nums">
-                                            <AnimatedNumber value={Number(utilizationRate) || 0} format="percent" decimals={1} />
+                        {/* Sector Legend + Budget Totals */}
+                        <div className="flex-1 w-full min-w-0 flex flex-col justify-between gap-3">
+                            <div className="space-y-1.5">
+                                {ALLOCATION_SECTORS.map((seg) => (
+                                    <div
+                                        key={seg.label}
+                                        className="flex items-center justify-between gap-2 text-xs"
+                                    >
+                                        <span className="flex items-center gap-2 text-slate-200 truncate">
+                                            <span
+                                                className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                                                style={{ backgroundColor: seg.color }}
+                                            />
+                                            <span className="truncate">{seg.label}</span>
                                         </span>
-                                        <span className="text-[8px] text-slate-400 uppercase">USED</span>
+                                        <span className="font-mono font-bold text-white tabular-nums shrink-0">
+                                            {seg.pct}%
+                                        </span>
                                     </div>
-                                </div>
-
-                                <div className="flex-1 min-w-0 space-y-2.5 text-xs font-mono">
-                                    <div className="space-y-0.5">
-                                        <span className="text-[10px] text-slate-400 uppercase block">Monthly Budget</span>
-                                        <div className="text-sm sm:text-base font-extrabold text-white tabular-nums">
-                                            <AnimatedNumber
-                                                value={startingCapital}
-                                                format="currency"
-                                                currencySymbol={baseCurrency.symbol}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <span className="text-[10px] text-slate-400 uppercase block">Remaining</span>
-                                        <div className="text-sm sm:text-base font-extrabold text-[#10B981] tabular-nums">
-                                            <AnimatedNumber
-                                                value={budgetRemaining}
-                                                format="currency"
-                                                currencySymbol={baseCurrency.symbol}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
+                                ))}
                             </div>
 
-                            <div className="space-y-1 pt-1 font-mono">
-                                <div className="flex justify-between text-[10px] text-slate-400">
-                                    <span>Capital Utilization</span>
-                                    <span className="font-bold text-[#FACC15]">
-                                        <AnimatedNumber value={Number(utilizationRate) || 0} format="percent" decimals={1} />
-                                    </span>
+                            <div className="pt-2.5 border-t border-white/[0.08] space-y-0.5 text-[11px] font-mono tabular-nums">
+                                <div className="text-slate-300">
+                                    Total Allocated:{' '}
+                                    <strong className="text-white">
+                                        {formatMoney(startingCapital, false)}
+                                    </strong>
                                 </div>
-                                <div className="w-full h-2 rounded-full bg-[#0B101B] overflow-hidden border border-white/10">
-                                    <div 
-                                        className="h-full bg-gradient-to-r from-[#F59E0B] to-[#FACC15] rounded-full transition-all duration-500"
-                                        style={{ width: `${Math.max(6, Number(utilizationRate))}%` }}
-                                    />
+                                <div className="text-slate-400">
+                                    Remaining:{' '}
+                                    <strong className="text-slate-200">
+                                        {formatMoney(budgetRemaining, false)}
+                                    </strong>{' '}
+                                    ({utilizationRate.toFixed(1)}% utilization)
                                 </div>
                             </div>
                         </div>
-                    </GlowCard>
-                </div>
+                    </div>
+                </section>
             </div>
 
-            {/* 3. ROW 3 (BENTO 12-COL): LIVE WATCHLIST (5 COLS) + RECENT TRADES & AI INSIGHT (7 COLS) */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <div className="lg:col-span-5 w-full min-w-0">
-                    {/* Watchlist Live Card */}
-                    <GlowCard className="p-5">
-                        <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <Star className="w-4 h-4 text-[#FACC15] fill-[#FACC15]" />
-                        <span className="text-xs font-mono font-black text-white uppercase tracking-tight">
-                            WATCHLIST LIVE
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/30">
-                            {watchlist.length}
-                        </span>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('atlas')}
-                        className="text-[10px] font-mono font-bold text-[#10B981] hover:text-emerald-300 inline-flex items-center gap-0.5 cursor-pointer"
-                    >
-                        <span>+ Da ATLAS</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                </div>
-
-                {watchlist.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
-                        <span>
-                            Tocca ★ su qualsiasi strumento in ATLAS per monitorarlo qui.
-                        </span>
+            {/* =============================================================== */}
+            {/* ROW 3 (12-COL BENTO): LIVE WATCHLIST (6) | RECENT TRADES (6)    */}
+            {/* =============================================================== */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                {/* 3A. Live Watchlist • Market Tickers (6 cols) */}
+                <section className="lg:col-span-6 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                            LIVE WATCHLIST • MARKET TICKERS
+                        </h2>
                         <button
                             type="button"
                             onClick={() => setActiveTab('atlas')}
-                            className="px-2.5 py-1 rounded-lg bg-[#10B981]/15 border border-[#10B981]/35 text-[#10B981] font-bold text-[10px] shrink-0 cursor-pointer"
+                            className="text-[10px] font-mono font-bold text-[#FACC15] hover:underline cursor-pointer"
                         >
-                            Esplora
+                            + Aggiungi da ATLAS
                         </button>
                     </div>
-                ) : (
-                    <div className="space-y-2">
-                        {watchlist.slice(0, 8).map((sym) => {
-                            const storedMeta = watchlistMeta[sym.toUpperCase()];
-                            const baseline = HOME_BASELINE_ASSETS.find(
-                                (a) => a.symbol.toUpperCase() === sym.toUpperCase()
-                            );
-                            const assetPayload: PreselectedTradeAsset = {
-                                symbol: storedMeta?.symbol || baseline?.symbol || sym,
-                                name: storedMeta?.name || baseline?.name || sym,
-                                assetClass: storedMeta?.assetClass || baseline?.category || 'MARKET',
-                                price: storedMeta?.price ?? baseline?.price,
-                                currency: storedMeta?.currency ?? baseline?.unit,
-                                sourceCountry: storedMeta?.sourceCountry || 'Watchlist ATLAS'
-                            };
 
+                    <div className="divide-y divide-white/[0.06]">
+                        {watchlistRows.map((row) => {
+                            const isPos = row.changePct >= 0;
                             return (
                                 <div
-                                    key={sym}
-                                    className="px-3 py-2.5 rounded-xl bg-[#0F172A]/80 border border-white/12 flex items-center justify-between gap-2"
+                                    key={row.displaySymbol}
+                                    className="py-2.5 flex items-center justify-between gap-2 sm:gap-4"
                                 >
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-1.5">
-                                            <span className="text-xs font-mono font-black text-white truncate">
-                                                {assetPayload.symbol}
-                                            </span>
-                                            <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[8px] font-mono text-slate-400 uppercase">
-                                                {assetPayload.assetClass}
-                                            </span>
-                                        </div>
-                                        <p className="text-[10px] font-mono text-slate-400 truncate">
-                                            {assetPayload.price != null
-                                                ? `${assetPayload.price.toLocaleString('it-IT', {
-                                                      maximumFractionDigits:
-                                                          assetPayload.price < 5 ? 4 : 2
-                                                  })} · `
-                                                : ''}
-                                            {assetPayload.sourceCountry || assetPayload.name}
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        {onToggleWatchlist && (
+                                    <div className="flex items-center gap-1.5 min-w-[82px] sm:min-w-[100px]">
+                                        {onToggleWatchlist && row.isUserStarred && (
                                             <button
                                                 type="button"
-                                                onClick={() => onToggleWatchlist(sym)}
-                                                className="w-7 h-7 rounded-lg bg-[#FACC15]/10 border border-[#FACC15]/35 text-[#FACC15] flex items-center justify-center cursor-pointer active:scale-90"
+                                                onClick={() => onToggleWatchlist(row.displaySymbol)}
                                                 title="Rimuovi dalla Watchlist"
+                                                className="text-[#FACC15] hover:opacity-75 cursor-pointer shrink-0"
                                             >
-                                                <Star className="w-3.5 h-3.5 fill-[#FACC15]" />
+                                                <Star className="w-3 h-3 fill-[#FACC15]" />
                                             </button>
                                         )}
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                if (onTradeFromAtlas) {
-                                                    onTradeFromAtlas(assetPayload);
-                                                } else {
-                                                    setActiveTab('trade');
-                                                }
-                                            }}
-                                            className="px-2.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black inline-flex items-center gap-1 cursor-pointer active:scale-95 shadow-sm shadow-[#10B981]/20"
-                                        >
-                                            <span>Apri in Trade</span>
-                                            <ArrowUpRight className="w-3 h-3" />
-                                        </button>
+                                        <span className="text-xs sm:text-[13px] font-mono font-bold text-white truncate">
+                                            {row.displaySymbol}
+                                        </span>
                                     </div>
+
+                                    <span className="text-xs sm:text-[13px] font-mono font-semibold text-slate-200 tabular-nums text-right min-w-[72px]">
+                                        {row.price.toLocaleString('en-US', {
+                                            minimumFractionDigits: row.dec,
+                                            maximumFractionDigits: row.dec
+                                        })}
+                                    </span>
+
+                                    <span
+                                        className={`text-xs font-mono font-bold tabular-nums text-right min-w-[56px] ${
+                                            isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                        }`}
+                                    >
+                                        {isPos ? '+' : ''}
+                                        {row.changePct.toFixed(2)}%
+                                    </span>
+
+                                    <div className="hidden xs:flex sm:flex items-center justify-center shrink-0">
+                                        <WatchlistSparkline
+                                            id={row.displaySymbol}
+                                            data={row.spark}
+                                            isPositive={isPos}
+                                        />
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (onTradeFromAtlas) onTradeFromAtlas(row.payload);
+                                            else setActiveTab('trade');
+                                        }}
+                                        className="px-3 py-1 rounded-md border border-[#F59E0B]/55 bg-[#F59E0B]/10 hover:bg-[#F59E0B] text-[#FACC15] hover:text-[#0B101B] text-[10px] font-mono font-black tracking-wider uppercase transition cursor-pointer shrink-0 active:scale-95"
+                                    >
+                                        TRADE
+                                    </button>
                                 </div>
                             );
                         })}
                     </div>
-                )}
-                </div>
-            </GlowCard>
-                </div>
+                </section>
 
-                {/* Right 7 cols: Ultime Operazioni + Alice & Corrado AI Insight & Quick Actions */}
-                <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-5">
-                    {/* Ultime Operazioni */}
-                    <GlowCard className="w-full min-w-0 p-5">
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                            <span className="text-xs font-mono font-black text-white uppercase tracking-wider">
-                                ULTIME OPERAZIONI
-                            </span>
+                {/* 3B. Recent Trades • Audit Records (6 cols) */}
+                <section className="lg:col-span-6 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                            RECENT TRADES • AUDIT RECORDS
+                        </h2>
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('trade')}
+                                className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#FACC15] hover:underline cursor-pointer"
+                            >
+                                <PlusCircle className="w-3 h-3" />
+                                <span>Nuovo Trade</span>
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('history')}
-                                className="text-[10px] font-mono font-bold text-[#10B981] hover:underline cursor-pointer"
+                                className="text-[10px] font-mono font-bold text-slate-300 hover:text-white cursor-pointer"
                             >
-                                Apri History →
+                                History →
                             </button>
                         </div>
+                    </div>
 
-                        <div className="divide-y divide-white/[0.06]">
-                            {safeTrades.slice(0, 4).map((t) => {
-                                const isOpen = t.status === 'OPEN';
-                                const pnlNum = Number(t?.pnl) || 0;
-                                return (
-                                    <div
-                                        key={t.id}
-                                        onClick={() => setActiveTab('history')}
-                                        className="py-2.5 flex items-center justify-between gap-2 hover:bg-white/[0.03] px-2 rounded-xl transition cursor-pointer font-mono"
-                                    >
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                            <span
-                                                className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
-                                                    t.direction === 'LONG'
-                                                        ? 'bg-[#10B981]/20 text-[#10B981]'
-                                                        : 'bg-[#EF4444]/20 text-[#EF4444]'
-                                                }`}
-                                            >
-                                                {t.direction}
-                                            </span>
-                                            <span className="text-xs font-extrabold text-white truncate">
-                                                {t.asset_pair}
-                                            </span>
-                                            {isOpen && (
-                                                <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[8px] font-black">
-                                                    APERTA • LIVE
-                                                </span>
-                                            )}
-                                        </div>
+                    <div className="flex flex-col gap-2.5">
+                        {safeTrades.slice(0, 4).map((t) => {
+                            const isOpen = t.status === 'OPEN';
+                            const pnlNum = Number(t?.pnl) || 0;
+                            const isProfit = pnlNum >= 0;
+                            const qtyVal = t.quantity ?? t.position_size ?? 1;
+                            const entryVal = t.entry_price ?? 0;
+                            const exitVal = t.exit_price;
+
+                            return (
+                                <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => setActiveTab('history')}
+                                    className={`w-full px-3.5 py-2.5 rounded-lg border transition flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-left font-mono cursor-pointer ${
+                                        isProfit
+                                            ? 'border-[#10B981]/50 bg-[#10B981]/[0.06] hover:bg-[#10B981]/[0.11]'
+                                            : 'border-[#EF4444]/50 bg-[#EF4444]/[0.07] hover:bg-[#EF4444]/[0.12]'
+                                    }`}
+                                >
+                                    {/* Symbol & Direction */}
+                                    <div className="flex items-center gap-1.5 min-w-[116px]">
+                                        <span className="text-xs font-extrabold text-white truncate">
+                                            {t.asset_pair}
+                                        </span>
                                         <span
-                                            className={`text-xs font-black tabular-nums shrink-0 ${
-                                                isOpen
-                                                    ? 'text-cyan-300'
-                                                    : pnlNum >= 0
+                                            className={`text-[10px] font-black uppercase ${
+                                                t.direction === 'LONG'
                                                     ? 'text-[#10B981]'
                                                     : 'text-[#EF4444]'
                                             }`}
                                         >
-                                            {isOpen
-                                                ? `Entry ${t.entry_price ?? '—'}`
-                                                : formatMoney(pnlNum, true)}
+                                            {t.direction}
                                         </span>
                                     </div>
-                                );
-                            })}
-                        </div>
+
+                                    {/* Qty / Entry / Exit */}
+                                    <div className="flex items-center gap-3 text-[11px] text-slate-400 tabular-nums flex-wrap">
+                                        <span>
+                                            Qty:{' '}
+                                            <strong className="text-slate-100">{qtyVal}</strong>
+                                        </span>
+                                        <span>
+                                            Entry:{' '}
+                                            <strong className="text-slate-100">
+                                                {entryVal > 0
+                                                    ? formatInstrumentPrice(entryVal)
+                                                    : '—'}
+                                            </strong>
+                                        </span>
+                                        <span>
+                                            Exit:{' '}
+                                            <strong className="text-slate-100">
+                                                {isOpen
+                                                    ? 'LIVE'
+                                                    : exitVal
+                                                    ? formatInstrumentPrice(exitVal)
+                                                    : '—'}
+                                            </strong>
+                                        </span>
+                                    </div>
+
+                                    {/* Boxed PnL Pill */}
+                                    <span
+                                        className={`px-2.5 py-1 rounded-md border text-xs font-bold tabular-nums shrink-0 ${
+                                            isOpen
+                                                ? 'border-sky-400/50 bg-sky-400/10 text-sky-300'
+                                                : isProfit
+                                                ? 'border-[#10B981]/55 bg-[#10B981]/12 text-[#10B981]'
+                                                : 'border-[#EF4444]/55 bg-[#EF4444]/12 text-[#EF4444]'
+                                        }`}
+                                    >
+                                        {isOpen ? 'OPEN • LIVE' : formatMoney(pnlNum, true)}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
-                </GlowCard>
-
-                {/* Behavioral AI Insight & Quick Actions */}
-                <div className="w-full min-w-0 flex flex-col gap-4">
-                    <GlowCard variant="amber" className="p-5">
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-mono font-black uppercase tracking-wider text-amber-200 flex items-center gap-1.5">
-                                    <BrainCircuit className="w-4 h-4 text-amber-300" />
-                                    <span>ALICE &amp; CORRADO AI INSIGHT</span>
-                                </span>
-                                <span className="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[8px] font-mono font-black">
-                                    LIVE
-                                </span>
-                            </div>
-                            <p className="text-xs text-slate-300 leading-relaxed">
-                                Win Rate attuale <strong className="text-[#10B981]">{winRate}%</strong> su{' '}
-                                <strong className="text-white">{totalTradeCount}</strong> operazioni. Apri Tradyx Copilot per un audit comportamentale completo o controlla le correlazioni macro su ATLAS.
-                            </p>
-                        </div>
-                    </GlowCard>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('coach')}
-                            className="w-full min-h-[52px] px-4 py-3 rounded-xl glass-panel hover:border-[#2563EB] text-left transition-all active:scale-[0.98] flex items-center justify-between group cursor-pointer"
-                        >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-9 rounded-lg bg-[#2563EB]/20 border border-[#2563EB]/40 flex items-center justify-center shrink-0">
-                                    <BrainCircuit className="w-4 h-4 text-cyan-400" />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="text-xs font-bold text-white truncate">
-                                        Gemini Copilot
-                                    </div>
-                                    <div className="text-[10px] text-[#9CA3AF] font-mono truncate">
-                                        Risk Manager
-                                    </div>
-                                </div>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-[#9CA3AF] shrink-0" />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('trade')}
-                            className="w-full min-h-[52px] px-4 py-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-black transition-all active:scale-[0.98] flex items-center justify-between group cursor-pointer shadow-lg shadow-[#10B981]/20"
-                        >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-9 rounded-lg bg-black/15 flex items-center justify-center shrink-0">
-                                    <PlusCircle className="w-4 h-4 text-[#050A08]" />
-                                </div>
-                                <div className="text-left min-w-0">
-                                    <div className="text-xs font-black uppercase tracking-tight truncate">
-                                        Nuovo Trade
-                                    </div>
-                                    <div className="text-[10px] font-mono text-[#050A08]/80 font-bold truncate">
-                                        Journal Rapido
-                                    </div>
-                                </div>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-[#050A08] shrink-0" />
-                        </button>
-                    </div>
-                </div>
-                </div>
+                </section>
             </div>
+
+            {/* =============================================================== */}
+            {/* SUBTLE INSTITUTIONAL STATUS FOOTER                              */}
+            {/* =============================================================== */}
+            <footer className="w-full pt-1 text-center text-[10px] font-mono text-slate-500 tracking-wide">
+                Connected • Node #01 • {UNIQUE_COUNTRIES_COUNT} Countries Active • Latency: 18ms • Live Stream 1s • Tradyx Terminal OS v2.4
+            </footer>
 
             {/* FULL SCREEN PROFILE & PROTOCOL SETTINGS MODAL */}
             <ProfileProtocolModal
                 isOpen={isProfileModalOpen}
                 onClose={() => setIsProfileModalOpen(false)}
             />
-
         </div>
     );
 };

@@ -139,7 +139,6 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                 >
                     {NAV_LINKS.map((link) => {
                         const isActive = activeTab === link.id;
-                        const isAtlasLink = link.id === 'atlas';
                         return (
                             <button
                                 key={link.id}
@@ -148,24 +147,13 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                     setActiveTab(link.id);
                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
-                                className={`relative h-full px-2.5 lg:px-3.5 inline-flex items-center text-[11px] font-mono tracking-wider transition-colors cursor-pointer ${
+                                className={`relative px-3 lg:px-3.5 py-1.5 rounded-lg inline-flex items-center text-[11px] font-mono tracking-wider transition-all cursor-pointer border ${
                                     isActive
-                                        ? isAtlasLink
-                                            ? 'text-[#FACC15] font-black'
-                                            : 'text-[#F59E0B] font-black'
-                                        : 'text-slate-300 hover:text-white font-semibold'
+                                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] font-black shadow-[0_0_16px_rgba(245,158,11,0.18)]'
+                                        : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.04] font-semibold'
                                 }`}
                             >
                                 <span>{link.label}</span>
-                                {isActive && (
-                                    <span
-                                        className={`absolute bottom-0 inset-x-2 h-[2px] rounded-full ${
-                                            isAtlasLink
-                                                ? 'bg-[#FACC15] shadow-[0_0_10px_#FACC15]'
-                                                : 'bg-[#F59E0B] shadow-[0_0_10px_#F59E0B]'
-                                        }`}
-                                    />
-                                )}
                             </button>
                         );
                     })}
