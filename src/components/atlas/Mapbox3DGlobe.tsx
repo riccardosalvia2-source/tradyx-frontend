@@ -35,7 +35,7 @@ interface Mapbox3DGlobeProps {
     focusedHub?: GlobalHub | null;
 }
 
-const LOCAL_NASA_TEXTURE_URL = '/textures/earth-night-mercator.jpg';
+const LOCAL_EARTH_TEXTURE_URL = '/textures/earth-orbital-mercator.jpg';
 const LOCAL_BORDERS_GEOJSON_URL = '/textures/countries-borders.geojson';
 const MERCATOR_MAX_LAT = 85.051129;
 
@@ -85,26 +85,26 @@ function buildHubsGeoJSON(hubs: GlobalHub[]) {
     };
 }
 
-function buildLocalNasaGlobeStyle(
+function buildLocalOrbitalGlobeStyle(
     initialHubsGeoJSON: ReturnType<typeof buildHubsGeoJSON>
 ): StyleSpecification {
     return {
         version: 8,
-        name: 'Tradyx Local NASA Black Marble 3D Globe',
+        name: 'Tradyx Neutral Daylight Orbital 3D Globe',
         projection: { type: 'globe' },
         sky: {
-            'sky-color': '#0D131F',
-            'sky-horizon-blend': 0.68,
-            'horizon-color': '#60A5FA',
-            'horizon-fog-blend': 0.52,
-            'fog-color': '#1E3A5F',
-            'fog-ground-blend': 0.24,
-            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.95, 4.5, 0.58, 7, 0]
+            'sky-color': '#0B0F17',
+            'sky-horizon-blend': 0.35,
+            'horizon-color': '#CBD5E1',
+            'horizon-fog-blend': 0.12,
+            'fog-color': '#080C12',
+            'fog-ground-blend': 0,
+            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.55, 4, 0.25, 6.5, 0]
         },
         sources: {
-            'nasa-earth-night': {
+            'earth-orbital': {
                 type: 'image',
-                url: LOCAL_NASA_TEXTURE_URL,
+                url: LOCAL_EARTH_TEXTURE_URL,
                 coordinates: [
                     [-180, MERCATOR_MAX_LAT],
                     [180, MERCATOR_MAX_LAT],
@@ -122,37 +122,37 @@ function buildLocalNasaGlobeStyle(
             }
         },
         layers: [
-            // 1. Deep Night Ocean Backdrop (#0A1628)
+            // 1. Neutral Dark Charcoal-Slate Ocean Backdrop (#080C12, ZERO blue wash)
             {
                 id: 'ocean-backdrop',
                 type: 'background',
                 paint: {
-                    'background-color': '#0A1628'
+                    'background-color': '#080C12'
                 }
             },
-            // 2. Local High-Res NASA Black Marble Web-Mercator Raster Texture (Zero API Key)
+            // 2. Local Desaturated Warm-Stone Daylight Relief + Subtle Golden City Lights (Zero API Key)
             {
-                id: 'nasa-earth-night-layer',
+                id: 'earth-orbital-layer',
                 type: 'raster',
-                source: 'nasa-earth-night',
+                source: 'earth-orbital',
                 paint: {
                     'raster-opacity': 1,
-                    'raster-contrast': 0.08,
-                    'raster-saturation': 0.14,
-                    'raster-brightness-min': 0.03,
+                    'raster-contrast': 0.04,
+                    'raster-saturation': 0,
+                    'raster-brightness-min': 0,
                     'raster-brightness-max': 1.0,
                     'raster-resampling': 'linear',
                     'raster-fade-duration': 0
                 }
             },
-            // 3. Subtle Crisp National Borders (Natural Earth 110m Local GeoJSON)
+            // 3. Subtle Neutral National Borders (Natural Earth 110m Local GeoJSON)
             {
                 id: 'country-borders-layer',
                 type: 'line',
                 source: 'countries-borders',
                 paint: {
-                    'line-color': 'rgba(226, 232, 240, 0.18)',
-                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.4, 0.65, 5, 1.05]
+                    'line-color': 'rgba(248, 250, 252, 0.20)',
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.4, 0.65, 5, 1.0]
                 }
             },
             // 4. Soft Diffused Warm Amber Urban Aura
@@ -394,7 +394,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             const container = containerRef.current;
             if (!container) return;
 
-            const styleSpec = buildLocalNasaGlobeStyle(latestGeojsonRef.current);
+            const styleSpec = buildLocalOrbitalGlobeStyle(latestGeojsonRef.current);
 
             const map = new MapLibreMap({
                 container,
@@ -572,7 +572,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 className={`${isHidden ? 'hidden' : 'block'} relative w-full h-full overflow-hidden`}
                 style={{
                     background:
-                        'radial-gradient(ellipse at 50% 48%, #16233A 0%, #0D131F 62%, #090E18 100%)'
+                        'radial-gradient(ellipse at 50% 48%, #151922 0%, #0C1017 62%, #080B10 100%)'
                 }}
             >
                 {/* Deep Space Starfield Backdrop */}
@@ -592,17 +592,17 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Soft Blue-Gold Orbital Atmospheric Glow Behind the 3D Sphere */}
+                {/* Subtle Outer Rim-Only Atmospheric Glow Behind Sphere (Zero Blue Wash Over Land) */}
                 <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 z-[1]"
                     style={{
                         background:
-                            'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.24) 0%, rgba(250,204,21,0.11) 36%, rgba(30,41,59,0.16) 62%, transparent 78%)'
+                            'radial-gradient(circle at 50% 48%, transparent 32%, rgba(226,232,240,0.08) 44%, rgba(186,230,253,0.11) 50%, transparent 64%)'
                     }}
                 />
 
-                {/* Smoothly Faded-In MapLibre 3D WebGL Canvas (Local NASA Earth at Night) */}
+                {/* Smoothly Faded-In MapLibre 3D WebGL Canvas (Local Neutral Daylight Orbital Earth) */}
                 <div
                     ref={containerRef}
                     className={`relative z-10 w-full h-full transition-opacity duration-500 ${
@@ -692,7 +692,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     <Globe className="w-3 h-3 text-[#FACC15]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]" />
                     <span>
-                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · NASA NIGHT 3D
+                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D
                     </span>
                 </div>
             </div>
