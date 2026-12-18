@@ -150,13 +150,13 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     );
 
     return (
-        <div className="w-full min-h-[100dvh] bg-[#0D131F] flex flex-col selection:bg-[#F59E0B] selection:text-[#0B0F19] relative">
-            {/* Soft Ambient Radial Background Lights for Lighter Charcoal-Slate Depth */}
+        <div className="w-full min-h-[100dvh] bg-[#0B101B] flex flex-col selection:bg-[#F59E0B] selection:text-[#0B101B] relative">
+            {/* Soft Ambient Radial Background Lights for 2K Obsidian Glass Depth */}
             {!isAtlasView && (
                 <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                    <div className="absolute -top-[8%] left-1/2 -translate-x-1/2 w-[820px] h-[540px] bg-gradient-to-b from-sky-400/[0.10] via-slate-400/[0.05] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute top-[30%] -right-32 w-[480px] h-[480px] bg-gradient-to-br from-amber-400/[0.06] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute bottom-20 -left-32 w-[480px] h-[480px] bg-gradient-to-tr from-sky-500/[0.07] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute -top-[8%] left-1/2 -translate-x-1/2 w-[820px] h-[520px] bg-gradient-to-b from-amber-400/[0.06] via-slate-400/[0.04] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute top-[30%] -right-32 w-[480px] h-[480px] bg-gradient-to-br from-sky-400/[0.05] to-transparent rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute bottom-20 -left-32 w-[480px] h-[480px] bg-gradient-to-tr from-amber-500/[0.04] to-transparent rounded-full blur-3xl pointer-events-none" />
                 </div>
             )}
 
@@ -176,7 +176,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
             <div
                 className={
                     isAtlasView
-                        ? 'w-full flex-1 bg-[#0D131F] text-white overflow-hidden relative z-10 flex flex-col min-h-0'
+                        ? 'w-full flex-1 bg-[#0B101B] text-white overflow-hidden relative z-10 flex flex-col min-h-0'
                         : 'w-full max-w-[1440px] mx-auto text-white overflow-x-hidden relative z-10 block h-auto md:py-2'
                 }
             >

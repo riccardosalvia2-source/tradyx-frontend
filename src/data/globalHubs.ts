@@ -1616,6 +1616,500 @@ const HUB_SEEDS: CompactHubSeed[] = [
             { symbol: 'UPS', name: 'United Parcel Service', sector: 'Trasporti', basePrice: 134.5, marketCapBn: 115.0 },
             { symbol: 'DAL', name: 'Delta Air Lines', sector: 'Trasporti', basePrice: 64.8, marketCapBn: 41.8 }
         ]
+    },
+
+    // =========================================================================
+    // MULTI-HUB COMPLETION & FULL GLOBAL SOVEREIGN COVERAGE (~195+ COUNTRIES)
+    // =========================================================================
+    {
+        id: 'de-ber', iso2: 'DE', iso3: 'DEU', countryName: 'Germania (Berlino)', countryNameEn: 'Germany Berlin',
+        flag: '🇩🇪', city: 'Berlino', exchangeName: 'Börse Berlin / Tech Hub (XBER)', region: 'Europa',
+        lat: 52.52, lng: 13.40, utcOffset: 1, openHour: 9, closeHour: 17, currency: 'EUR', fxPair: 'EUR/USD', fxRate: 1.0785,
+        idxSym: 'MDAX', idxName: 'MDAX Germany', idxPrice: 26840.5, centralBank: 'BCE / Bundesbank', policyRate: 3.25, cpi: 2.0,
+        gdpGrowth: 0.2, gdpBn: 4590, unemp: 3.4, debtGdp: 63.6, tradeBn: 242.0, reservesBn: 342, rating: 'AAA', y10: 2.34, mktCapBn: 2380, fdiProfile: 'tech'
+    },
+    {
+        id: 'fr-lys', iso2: 'FR', iso3: 'FRA', countryName: 'Francia (Lione)', countryNameEn: 'France Lyon',
+        flag: '🇫🇷', city: 'Lione', exchangeName: 'Euronext Auvergne-Rhône (EPA)', region: 'Europa',
+        lat: 45.76, lng: 4.83, utcOffset: 1, openHour: 9, closeHour: 17, currency: 'EUR', fxPair: 'EUR/USD', fxRate: 1.0785,
+        idxSym: 'SBF120', idxName: 'SBF 120 France', idxPrice: 5620.4, centralBank: 'BCE / Banque de France', policyRate: 3.25, cpi: 1.6,
+        gdpGrowth: 1.1, gdpBn: 3130, unemp: 7.4, debtGdp: 112.0, tradeBn: -82.0, reservesBn: 274, rating: 'AA-', y10: 3.08, mktCapBn: 3260, fdiProfile: 'industrial'
+    },
+    {
+        id: 'gb-man', iso2: 'GB', iso3: 'GBR', countryName: 'Regno Unito (Manchester)', countryNameEn: 'United Kingdom Manchester',
+        flag: '🇬🇧', city: 'Manchester', exchangeName: 'Northern UK Fintech & LSE Desk (LSE)', region: 'Europa',
+        lat: 53.48, lng: -2.24, utcOffset: 0, openHour: 8, closeHour: 16, currency: 'GBP', fxPair: 'GBP/USD', fxRate: 1.294,
+        idxSym: 'FTMC', idxName: 'FTSE 250 Index', idxPrice: 20890.2, centralBank: 'Bank of England (BoE)', policyRate: 4.75, cpi: 2.3,
+        gdpGrowth: 1.1, gdpBn: 3580, unemp: 4.3, debtGdp: 101.2, tradeBn: -94.0, reservesBn: 192, rating: 'AA', y10: 4.42, mktCapBn: 3420, fdiProfile: 'tech'
+    },
+    {
+        id: 'ru-mow', iso2: 'RU', iso3: 'RUS', countryName: 'Russia', countryNameEn: 'Russia Moscow',
+        flag: '🇷🇺', city: 'Mosca', exchangeName: 'Moscow Exchange (MOEX)', region: 'Europa',
+        lat: 55.75, lng: 37.62, utcOffset: 3, openHour: 10, closeHour: 18, currency: 'RUB', fxPair: 'USD/RUB', fxRate: 97.5,
+        idxSym: 'IMOEX', idxName: 'MOEX Russia Index', idxPrice: 2740.5, centralBank: 'Bank of Russia (CBR)', policyRate: 21.0, cpi: 8.6,
+        gdpGrowth: 3.6, gdpBn: 2180, unemp: 2.6, debtGdp: 20.5, tradeBn: 124.0, reservesBn: 620, rating: 'NR', y10: 16.4, mktCapBn: 580, fdiProfile: 'energy'
+    },
+    {
+        id: 'by-msq', iso2: 'BY', iso3: 'BLR', countryName: 'Bielorussia', countryNameEn: 'Belarus Minsk',
+        flag: '🇧🇾', city: 'Minsk', exchangeName: 'Belarusian Currency & Stock Exchange (BCSE)', region: 'Europa',
+        lat: 53.90, lng: 27.57, utcOffset: 3, openHour: 10, closeHour: 16, currency: 'BYN', fxPair: 'USD/BYN', fxRate: 3.31,
+        idxSym: 'BCSE', idxName: 'BCSE Composite', idxPrice: 412.5, centralBank: 'NBRB', policyRate: 9.5, cpi: 6.0,
+        gdpGrowth: 3.8, gdpBn: 73, unemp: 3.4, debtGdp: 41.2, tradeBn: -1.8, reservesBn: 8.9, rating: 'CCC', y10: 11.2, mktCapBn: 6, fdiProfile: 'industrial'
+    },
+    {
+        id: 'xk-prn', iso2: 'XK', iso3: 'XKX', countryName: 'Kosovo', countryNameEn: 'Kosovo Pristina',
+        flag: '🇽🇰', city: 'Pristina', exchangeName: 'Pristina Banking & Treasury Desk (CBK)', region: 'Europa',
+        lat: 42.66, lng: 21.16, utcOffset: 1, openHour: 9, closeHour: 16, currency: 'EUR', fxPair: 'EUR/USD', fxRate: 1.0785,
+        idxSym: 'CBKX', idxName: 'Kosovo Sovereign Benchmark', idxPrice: 102.4, centralBank: 'CBK (Euroized)', policyRate: 3.25, cpi: 1.8,
+        gdpGrowth: 4.1, gdpBn: 11.2, unemp: 11.8, debtGdp: 17.5, tradeBn: -4.6, reservesBn: 1.6, rating: 'NR', y10: 4.6, mktCapBn: 2, fdiProfile: 'emerging'
+    },
+    {
+        id: 'mc-mcm', iso2: 'MC', iso3: 'MCO', countryName: 'Principato di Monaco', countryNameEn: 'Monaco Monte Carlo',
+        flag: '🇲🇨', city: 'Monte Carlo', exchangeName: 'Monaco Private Banking Hub (AMAF)', region: 'Europa',
+        lat: 43.74, lng: 7.42, utcOffset: 1, openHour: 9, closeHour: 17, currency: 'EUR', fxPair: 'EUR/USD', fxRate: 1.0785,
+        idxSym: 'MCWM', idxName: 'Monaco Wealth Index', idxPrice: 1840.0, centralBank: 'Eurosystem / AMAF', policyRate: 3.25, cpi: 1.9,
+        gdpGrowth: 4.2, gdpBn: 9.4, unemp: 2.0, debtGdp: 0.0, tradeBn: 1.4, reservesBn: 6.2, rating: 'AAA', y10: 2.85, mktCapBn: 18, fdiProfile: 'finance'
+    },
+    {
+        id: 'ad-alv', iso2: 'AD', iso3: 'AND', countryName: 'Andorra', countryNameEn: 'Andorra la Vella',
+        flag: '🇦🇩', city: 'Andorra la Vella', exchangeName: 'AFA Andorra Financial Hub (AFA)', region: 'Europa',
+        lat: 42.51, lng: 1.52, utcOffset: 1, openHour: 9, closeHour: 17, currency: 'EUR', fxPair: 'EUR/USD', fxRate: 1.0785,
+        idxSym: 'ANDG', idxName: 'Andorra Sovereign Yield', idxPrice: 101.8, centralBank: 'AFA (Euro Area)', policyRate: 3.25, cpi: 2.4,
+        gdpGrowth: 2.3, gdpBn: 3.9, unemp: 1.8, debtGdp: 36.4, tradeBn: -1.2, reservesBn: 1.4, rating: 'A-', y10: 3.15, mktCapBn: 5, fdiProfile: 'finance'
+    },
+    {
+        id: 'li-vad', iso2: 'LI', iso3: 'LIE', countryName: 'Liechtenstein', countryNameEn: 'Liechtenstein Vaduz',
+        flag: '🇱🇮', city: 'Vaduz', exchangeName: 'Vaduz Wealth & FMA Hub (FMA)', region: 'Europa',
+        lat: 47.14, lng: 9.52, utcOffset: 1, openHour: 9, closeHour: 17, currency: 'CHF', fxPair: 'USD/CHF', fxRate: 0.874,
+        idxSym: 'LGTI', idxName: 'Liechtenstein Banking Index', idxPrice: 2420.0, centralBank: 'SNB (CHF Union)', policyRate: 1.0, cpi: 0.9,
+        gdpGrowth: 1.8, gdpBn: 7.9, unemp: 1.5, debtGdp: 0.5, tradeBn: 2.1, reservesBn: 4.5, rating: 'AAA', y10: 0.52, mktCapBn: 14, fdiProfile: 'finance'
+    },
+    {
+        id: 'sm-smr', iso2: 'SM', iso3: 'SMR', countryName: 'San Marino', countryNameEn: 'San Marino',
+        flag: '🇸🇲', city: 'San Marino', exchangeName: 'Banca Centrale RSM (BCSM)', region: 'Europa',
+        lat: 43.94, lng: 12.45, utcOffset: 1, openHour: 9, closeHour: 17, currency: 'EUR', fxPair: 'EUR/USD', fxRate: 1.0785,
+        idxSym: 'BCSM', idxName: 'RSM Sovereign Benchmark', idxPrice: 100.6, centralBank: 'BCSM (Euro)', policyRate: 3.25, cpi: 1.7,
+        gdpGrowth: 1.4, gdpBn: 2.0, unemp: 4.5, debtGdp: 69.8, tradeBn: 0.4, reservesBn: 0.9, rating: 'BB+', y10: 5.15, mktCapBn: 2, fdiProfile: 'finance'
+    },
+    {
+        id: 'cu-hav', iso2: 'CU', iso3: 'CUB', countryName: 'Cuba', countryNameEn: 'Cuba Havana',
+        flag: '🇨🇺', city: "L'Avana", exchangeName: 'Banco Central de Cuba (BCC)', region: 'Nord America',
+        lat: 23.11, lng: -82.37, utcOffset: -5, openHour: 9, closeHour: 16, currency: 'CUP', fxPair: 'USD/CUP', fxRate: 120.0,
+        idxSym: 'CUBX', idxName: 'Cuba Macro Reference', idxPrice: 92.4, centralBank: 'BCC', policyRate: 4.5, cpi: 31.0,
+        gdpGrowth: -1.2, gdpBn: 107, unemp: 2.1, debtGdp: 84.0, tradeBn: -4.2, reservesBn: 2.4, rating: 'NR', y10: 14.0, mktCapBn: 4, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ni-mga', iso2: 'NI', iso3: 'NIC', countryName: 'Nicaragua', countryNameEn: 'Nicaragua Managua',
+        flag: '🇳🇮', city: 'Managua', exchangeName: 'Bolsa de Valores de Nicaragua (BVDN)', region: 'Nord America',
+        lat: 12.11, lng: -86.24, utcOffset: -6, openHour: 9, closeHour: 16, currency: 'NIO', fxPair: 'USD/NIO', fxRate: 36.62,
+        idxSym: 'BVDN', idxName: 'BVDN General', idxPrice: 318.2, centralBank: 'BCN', policyRate: 7.0, cpi: 4.8,
+        gdpGrowth: 3.9, gdpBn: 18.8, unemp: 3.4, debtGdp: 43.2, tradeBn: -2.4, reservesBn: 5.8, rating: 'B+', y10: 8.6, mktCapBn: 3, fdiProfile: 'emerging'
+    },
+    {
+        id: 'bz-bze', iso2: 'BZ', iso3: 'BLZ', countryName: 'Belize', countryNameEn: 'Belize City',
+        flag: '🇧🇿', city: 'Belize City', exchangeName: 'Central Bank of Belize Treasury (CBB)', region: 'Nord America',
+        lat: 17.50, lng: -88.20, utcOffset: -6, openHour: 9, closeHour: 15, currency: 'BZD', fxPair: 'USD/BZD', fxRate: 2.0,
+        idxSym: 'BLZB', idxName: 'Belize Blue Bond Ref', idxPrice: 98.4, centralBank: 'Central Bank of Belize', policyRate: 4.0, cpi: 3.6,
+        gdpGrowth: 4.4, gdpBn: 3.4, unemp: 4.2, debtGdp: 61.5, tradeBn: -0.7, reservesBn: 0.48, rating: 'B-', y10: 7.4, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ht-pap', iso2: 'HT', iso3: 'HTI', countryName: 'Haiti', countryNameEn: 'Haiti Port-au-Prince',
+        flag: '🇭🇹', city: 'Port-au-Prince', exchangeName: 'Banque de la République d’Haïti (BRH)', region: 'Nord America',
+        lat: 18.54, lng: -72.34, utcOffset: -5, openHour: 9, closeHour: 15, currency: 'HTG', fxPair: 'USD/HTG', fxRate: 131.5,
+        idxSym: 'BRHX', idxName: 'Haiti Treasury Ref', idxPrice: 88.2, centralBank: 'BRH', policyRate: 13.0, cpi: 26.5,
+        gdpGrowth: -2.8, gdpBn: 21.4, unemp: 14.8, debtGdp: 29.4, tradeBn: -3.2, reservesBn: 1.9, rating: 'NR', y10: 15.2, mktCapBn: 2, fdiProfile: 'emerging'
+    },
+    {
+        id: 'sr-pbm', iso2: 'SR', iso3: 'SUR', countryName: 'Suriname', countryNameEn: 'Suriname Paramaribo',
+        flag: '🇸🇷', city: 'Paramaribo', exchangeName: 'Suriname Stock Exchange (SSX)', region: 'Sud America',
+        lat: 5.85, lng: -55.20, utcOffset: -3, openHour: 9, closeHour: 15, currency: 'SRD', fxPair: 'USD/SRD', fxRate: 32.8,
+        idxSym: 'SSX', idxName: 'SSX Composite', idxPrice: 1480.0, centralBank: 'CBvS', policyRate: 14.0, cpi: 15.8,
+        gdpGrowth: 3.1, gdpBn: 4.3, unemp: 7.8, debtGdp: 94.0, tradeBn: 0.6, reservesBn: 1.4, rating: 'CCC+', y10: 9.8, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'bm-bda', iso2: 'BM', iso3: 'BMU', countryName: 'Bermuda', countryNameEn: 'Bermuda Hamilton',
+        flag: '🇧🇲', city: 'Hamilton', exchangeName: 'Bermuda Stock Exchange (BSX)', region: 'Nord America',
+        lat: 32.29, lng: -64.78, utcOffset: -4, openHour: 9, closeHour: 16, currency: 'BMD', fxPair: 'USD/BMD', fxRate: 1.0,
+        idxSym: 'RG/BSX', idxName: 'Royal Gazette / BSX', idxPrice: 2495.0, centralBank: 'BMA', policyRate: 4.5, cpi: 2.2,
+        gdpGrowth: 2.6, gdpBn: 8.2, unemp: 3.1, debtGdp: 41.0, tradeBn: 0.9, reservesBn: 1.8, rating: 'A+', y10: 4.95, mktCapBn: 245, fdiProfile: 'finance'
+    },
+    {
+        id: 'ky-gcm', iso2: 'KY', iso3: 'CYM', countryName: 'Isole Cayman', countryNameEn: 'Cayman Islands George Town',
+        flag: '🇰🇾', city: 'George Town', exchangeName: 'Cayman Islands Stock Exchange (CSX)', region: 'Nord America',
+        lat: 19.29, lng: -81.37, utcOffset: -5, openHour: 9, closeHour: 16, currency: 'KYD', fxPair: 'USD/KYD', fxRate: 0.833,
+        idxSym: 'CSX', idxName: 'CSX Fund & Debt Hub', idxPrice: 1210.5, centralBank: 'CIMA', policyRate: 4.75, cpi: 2.5,
+        gdpGrowth: 3.1, gdpBn: 6.9, unemp: 2.8, debtGdp: 12.0, tradeBn: 1.1, reservesBn: 2.1, rating: 'Aa3', y10: 4.75, mktCapBn: 310, fdiProfile: 'finance'
+    },
+    {
+        id: 'ag-anu', iso2: 'AG', iso3: 'ATG', countryName: 'Antigua e Barbuda', countryNameEn: 'Antigua and Barbuda St Johns',
+        flag: '🇦🇬', city: "St. John's", exchangeName: 'ECSE Regional Desk (ECSE)', region: 'Nord America',
+        lat: 17.12, lng: -61.85, utcOffset: -4, openHour: 9, closeHour: 15, currency: 'XCD', fxPair: 'USD/XCD', fxRate: 2.7,
+        idxSym: 'ECSE', idxName: 'Eastern Caribbean Composite', idxPrice: 154.2, centralBank: 'ECCB', policyRate: 3.0, cpi: 3.1,
+        gdpGrowth: 4.6, gdpBn: 2.2, unemp: 8.2, debtGdp: 74.5, tradeBn: -0.6, reservesBn: 0.42, rating: 'NR', y10: 6.8, mktCapBn: 2, fdiProfile: 'balanced'
+    },
+    {
+        id: 'lc-slu', iso2: 'LC', iso3: 'LCA', countryName: 'Santa Lucia', countryNameEn: 'Saint Lucia Castries',
+        flag: '🇱🇨', city: 'Castries', exchangeName: 'ECSE Castries Desk (ECSE)', region: 'Nord America',
+        lat: 14.01, lng: -60.99, utcOffset: -4, openHour: 9, closeHour: 15, currency: 'XCD', fxPair: 'USD/XCD', fxRate: 2.7,
+        idxSym: 'LCSX', idxName: 'Saint Lucia Treasury Ref', idxPrice: 148.6, centralBank: 'ECCB', policyRate: 3.0, cpi: 2.9,
+        gdpGrowth: 3.4, gdpBn: 2.6, unemp: 14.1, debtGdp: 72.1, tradeBn: -0.5, reservesBn: 0.45, rating: 'NR', y10: 6.5, mktCapBn: 2, fdiProfile: 'balanced'
+    },
+    {
+        id: 'gd-gnd', iso2: 'GD', iso3: 'GRD', countryName: 'Grenada', countryNameEn: 'Grenada St Georges',
+        flag: '🇬🇩', city: "St. George's", exchangeName: 'ECSE Grenada Desk (ECSE)', region: 'Nord America',
+        lat: 12.05, lng: -61.75, utcOffset: -4, openHour: 9, closeHour: 15, currency: 'XCD', fxPair: 'USD/XCD', fxRate: 2.7,
+        idxSym: 'GRDX', idxName: 'Grenada Sovereign Ref', idxPrice: 142.0, centralBank: 'ECCB', policyRate: 3.0, cpi: 2.6,
+        gdpGrowth: 4.1, gdpBn: 1.4, unemp: 11.4, debtGdp: 66.8, tradeBn: -0.4, reservesBn: 0.36, rating: 'NR', y10: 6.4, mktCapBn: 1, fdiProfile: 'balanced'
+    },
+    {
+        id: 'kn-skb', iso2: 'KN', iso3: 'KNA', countryName: 'Saint Kitts e Nevis', countryNameEn: 'Saint Kitts and Nevis Basseterre',
+        flag: '🇰🇳', city: 'Basseterre', exchangeName: 'Eastern Caribbean Securities Exchange (ECSE)', region: 'Nord America',
+        lat: 17.30, lng: -62.72, utcOffset: -4, openHour: 9, closeHour: 15, currency: 'XCD', fxPair: 'USD/XCD', fxRate: 2.7,
+        idxSym: 'ECSI', idxName: 'ECSE Share Index', idxPrice: 156.8, centralBank: 'ECCB', policyRate: 3.0, cpi: 2.5,
+        gdpGrowth: 3.2, gdpBn: 1.2, unemp: 5.1, debtGdp: 56.2, tradeBn: -0.3, reservesBn: 0.38, rating: 'NR', y10: 6.1, mktCapBn: 2, fdiProfile: 'finance'
+    },
+    {
+        id: 'dm-dom', iso2: 'DM', iso3: 'DMA', countryName: 'Dominica', countryNameEn: 'Dominica Roseau',
+        flag: '🇩🇲', city: 'Roseau', exchangeName: 'ECSE Dominica Desk (ECSE)', region: 'Nord America',
+        lat: 15.30, lng: -61.39, utcOffset: -4, openHour: 9, closeHour: 15, currency: 'XCD', fxPair: 'USD/XCD', fxRate: 2.7,
+        idxSym: 'DMAX', idxName: 'Dominica Bond Ref', idxPrice: 138.4, centralBank: 'ECCB', policyRate: 3.0, cpi: 3.2,
+        gdpGrowth: 4.3, gdpBn: 0.72, unemp: 10.5, debtGdp: 92.4, tradeBn: -0.25, reservesBn: 0.19, rating: 'NR', y10: 6.9, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'vc-svd', iso2: 'VC', iso3: 'VCT', countryName: 'Saint Vincent e Grenadine', countryNameEn: 'Saint Vincent Kingstown',
+        flag: '🇻🇨', city: 'Kingstown', exchangeName: 'ECSE Kingstown Desk (ECSE)', region: 'Nord America',
+        lat: 13.16, lng: -61.22, utcOffset: -4, openHour: 9, closeHour: 15, currency: 'XCD', fxPair: 'USD/XCD', fxRate: 2.7,
+        idxSym: 'VCTX', idxName: 'SVG Treasury Ref', idxPrice: 140.2, centralBank: 'ECCB', policyRate: 3.0, cpi: 3.4,
+        gdpGrowth: 4.8, gdpBn: 1.15, unemp: 16.2, debtGdp: 84.5, tradeBn: -0.35, reservesBn: 0.25, rating: 'B-', y10: 6.9, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ir-thr', iso2: 'IR', iso3: 'IRN', countryName: 'Iran', countryNameEn: 'Iran Tehran',
+        flag: '🇮🇷', city: 'Teheran', exchangeName: 'Tehran Stock Exchange (TSE)', region: 'Medio Oriente',
+        lat: 35.69, lng: 51.39, utcOffset: 3.5, openHour: 9, closeHour: 12, currency: 'IRR', fxPair: 'USD/IRR', fxRate: 42000.0,
+        idxSym: 'TEDPIX', idxName: 'TSE All-Share (TEDPIX)', idxPrice: 2145000.0, centralBank: 'CBI', policyRate: 23.0, cpi: 33.5,
+        gdpGrowth: 3.4, gdpBn: 434, unemp: 8.6, debtGdp: 34.0, tradeBn: 18.5, reservesBn: 31.0, rating: 'NR', y10: 26.0, mktCapBn: 190, fdiProfile: 'energy'
+    },
+    {
+        id: 'sy-dam', iso2: 'SY', iso3: 'SYR', countryName: 'Siria', countryNameEn: 'Syria Damascus',
+        flag: '🇸🇾', city: 'Damasco', exchangeName: 'Damascus Securities Exchange (DSE)', region: 'Medio Oriente',
+        lat: 33.51, lng: 36.28, utcOffset: 3, openHour: 10, closeHour: 13, currency: 'SYP', fxPair: 'USD/SYP', fxRate: 13500.0,
+        idxSym: 'DWX', idxName: 'DSE Weighted Index', idxPrice: 84250.0, centralBank: 'CBS', policyRate: 14.0, cpi: 45.0,
+        gdpGrowth: -1.5, gdpBn: 18.0, unemp: 14.0, debtGdp: 95.0, tradeBn: -4.1, reservesBn: 0.8, rating: 'NR', y10: 18.0, mktCapBn: 2, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ye-sah', iso2: 'YE', iso3: 'YEM', countryName: 'Yemen', countryNameEn: 'Yemen Sanaa',
+        flag: '🇾🇪', city: "Sana'a", exchangeName: 'Central Bank of Yemen Desk (CBY)', region: 'Medio Oriente',
+        lat: 15.37, lng: 44.19, utcOffset: 3, openHour: 9, closeHour: 14, currency: 'YER', fxPair: 'USD/YER', fxRate: 250.0,
+        idxSym: 'YEMX', idxName: 'Yemen Macro Benchmark', idxPrice: 82.0, centralBank: 'CBY', policyRate: 27.0, cpi: 18.5,
+        gdpGrowth: -1.0, gdpBn: 19.1, unemp: 17.2, debtGdp: 72.0, tradeBn: -6.4, reservesBn: 1.2, rating: 'NR', y10: 17.5, mktCapBn: 1, fdiProfile: 'energy'
+    },
+    {
+        id: 'ps-ram', iso2: 'PS', iso3: 'PSE', countryName: 'Palestina', countryNameEn: 'Palestine Ramallah Nablus',
+        flag: '🇵🇸', city: 'Ramallah', exchangeName: 'Palestine Exchange (PEX)', region: 'Medio Oriente',
+        lat: 31.90, lng: 35.20, utcOffset: 2, openHour: 10, closeHour: 14, currency: 'USD', fxPair: 'USD/ILS', fxRate: 3.74,
+        idxSym: 'PLE', idxName: 'Al-Quds Index', idxPrice: 492.5, centralBank: 'PMA', policyRate: 4.5, cpi: 5.2,
+        gdpGrowth: -4.5, gdpBn: 15.8, unemp: 28.0, debtGdp: 55.0, tradeBn: -5.4, reservesBn: 1.1, rating: 'NR', y10: 9.2, mktCapBn: 4, fdiProfile: 'emerging'
+    },
+    {
+        id: 'af-kbl', iso2: 'AF', iso3: 'AFG', countryName: 'Afghanistan', countryNameEn: 'Afghanistan Kabul',
+        flag: '🇦🇫', city: 'Kabul', exchangeName: 'Da Afghanistan Bank Desk (DAB)', region: 'Asia',
+        lat: 34.55, lng: 69.21, utcOffset: 4.5, openHour: 9, closeHour: 15, currency: 'AFN', fxPair: 'USD/AFN', fxRate: 68.5,
+        idxSym: 'DABX', idxName: 'Afghanistan Macro Ref', idxPrice: 91.5, centralBank: 'Da Afghanistan Bank', policyRate: 10.0, cpi: 3.8,
+        gdpGrowth: 2.2, gdpBn: 16.5, unemp: 14.3, debtGdp: 12.0, tradeBn: -5.8, reservesBn: 3.2, rating: 'NR', y10: 13.5, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'tm-asb', iso2: 'TM', iso3: 'TKM', countryName: 'Turkmenistan', countryNameEn: 'Turkmenistan Ashgabat',
+        flag: '🇹🇲', city: 'Ashgabat', exchangeName: 'Ashgabat Stock Exchange (AGB)', region: 'Asia',
+        lat: 37.96, lng: 58.33, utcOffset: 5, openHour: 9, closeHour: 16, currency: 'TMT', fxPair: 'USD/TMT', fxRate: 3.5,
+        idxSym: 'AGBX', idxName: 'Ashgabat Energy Index', idxPrice: 245.0, centralBank: 'CBT', policyRate: 5.0, cpi: 5.2,
+        gdpGrowth: 6.2, gdpBn: 81.8, unemp: 4.1, debtGdp: 5.2, tradeBn: 8.6, reservesBn: 24.0, rating: 'B+', y10: 7.2, mktCapBn: 8, fdiProfile: 'energy'
+    },
+    {
+        id: 'tj-dyu', iso2: 'TJ', iso3: 'TJK', countryName: 'Tagikistan', countryNameEn: 'Tajikistan Dushanbe',
+        flag: '🇹🇯', city: 'Dushanbe', exchangeName: 'Central Asian Stock Exchange (CASE)', region: 'Asia',
+        lat: 38.56, lng: 68.77, utcOffset: 5, openHour: 9, closeHour: 16, currency: 'TJS', fxPair: 'USD/TJS', fxRate: 10.65,
+        idxSym: 'CASE', idxName: 'CASE Composite', idxPrice: 178.4, centralBank: 'NBT', policyRate: 9.0, cpi: 4.4,
+        gdpGrowth: 7.4, gdpBn: 13.0, unemp: 6.9, debtGdp: 30.8, tradeBn: -3.2, reservesBn: 3.6, rating: 'B', y10: 8.9, mktCapBn: 2, fdiProfile: 'emerging'
+    },
+    {
+        id: 'la-vte', iso2: 'LA', iso3: 'LAO', countryName: 'Laos', countryNameEn: 'Laos Vientiane',
+        flag: '🇱🇦', city: 'Vientiane', exchangeName: 'Lao Securities Exchange (LSX)', region: 'Asia',
+        lat: 17.97, lng: 102.63, utcOffset: 7, openHour: 9, closeHour: 15, currency: 'LAK', fxPair: 'USD/LAK', fxRate: 21950.0,
+        idxSym: 'LSXC', idxName: 'LSX Composite Index', idxPrice: 1142.5, centralBank: 'Bank of Lao PDR', policyRate: 8.5, cpi: 21.4,
+        gdpGrowth: 4.1, gdpBn: 15.2, unemp: 2.4, debtGdp: 108.0, tradeBn: 0.4, reservesBn: 1.9, rating: 'CCC', y10: 12.6, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'mm-rgn', iso2: 'MM', iso3: 'MMR', countryName: 'Myanmar', countryNameEn: 'Myanmar Yangon',
+        flag: '🇲🇲', city: 'Yangon', exchangeName: 'Yangon Stock Exchange (YSX)', region: 'Asia',
+        lat: 16.87, lng: 96.20, utcOffset: 6.5, openHour: 9, closeHour: 13, currency: 'MMK', fxPair: 'USD/MMK', fxRate: 2100.0,
+        idxSym: 'MYANPIX', idxName: 'YSX MYANPIX', idxPrice: 412.8, centralBank: 'CBM', policyRate: 9.0, cpi: 18.2,
+        gdpGrowth: 1.4, gdpBn: 64.2, unemp: 3.2, debtGdp: 61.5, tradeBn: -1.1, reservesBn: 6.8, rating: 'NR', y10: 11.4, mktCapBn: 2, fdiProfile: 'emerging'
+    },
+    {
+        id: 'bt-pbh', iso2: 'BT', iso3: 'BTN', countryName: 'Bhutan', countryNameEn: 'Bhutan Thimphu',
+        flag: '🇧🇹', city: 'Thimphu', exchangeName: 'Royal Securities Exchange of Bhutan (RSEB)', region: 'Asia',
+        lat: 27.47, lng: 89.64, utcOffset: 6, openHour: 9, closeHour: 15, currency: 'BTN', fxPair: 'USD/BTN', fxRate: 84.35,
+        idxSym: 'BSI', idxName: 'Bhutan Share Index', idxPrice: 1285.0, centralBank: 'RMA Bhutan', policyRate: 6.5, cpi: 4.3,
+        gdpGrowth: 5.5, gdpBn: 3.1, unemp: 3.6, debtGdp: 112.0, tradeBn: -0.7, reservesBn: 0.65, rating: 'NR', y10: 7.1, mktCapBn: 1, fdiProfile: 'energy'
+    },
+    {
+        id: 'mv-mle', iso2: 'MV', iso3: 'MDV', countryName: 'Maldive', countryNameEn: 'Maldives Male',
+        flag: '🇲🇻', city: 'Malé', exchangeName: 'Maldives Stock Exchange (MSE)', region: 'Asia',
+        lat: 4.18, lng: 73.51, utcOffset: 5, openHour: 9, closeHour: 14, currency: 'MVR', fxPair: 'USD/MVR', fxRate: 15.42,
+        idxSym: 'MASIX', idxName: 'MSE MASIX Index', idxPrice: 368.4, centralBank: 'MMA', policyRate: 7.0, cpi: 2.9,
+        gdpGrowth: 5.2, gdpBn: 7.0, unemp: 4.6, debtGdp: 118.0, tradeBn: -2.9, reservesBn: 0.52, rating: 'CCC+', y10: 10.8, mktCapBn: 2, fdiProfile: 'balanced'
+    },
+    {
+        id: 'tl-dil', iso2: 'TL', iso3: 'TLS', countryName: 'Timor Est', countryNameEn: 'Timor-Leste Dili',
+        flag: '🇹🇱', city: 'Dili', exchangeName: 'Banco Central de Timor-Leste (BCTL)', region: 'Asia',
+        lat: -8.56, lng: 125.57, utcOffset: 9, openHour: 9, closeHour: 16, currency: 'USD', fxPair: 'DXY', fxRate: 104.25,
+        idxSym: 'TLPF', idxName: 'Timor Petroleum Fund Ref', idxPrice: 114.2, centralBank: 'BCTL (USD)', policyRate: 4.5, cpi: 3.5,
+        gdpGrowth: 3.4, gdpBn: 2.1, unemp: 4.9, debtGdp: 14.5, tradeBn: -0.8, reservesBn: 18.2, rating: 'NR', y10: 5.8, mktCapBn: 1, fdiProfile: 'energy'
+    },
+    {
+        id: 'kp-fnj', iso2: 'KP', iso3: 'PRK', countryName: 'Corea del Nord', countryNameEn: 'North Korea Pyongyang',
+        flag: '🇰🇵', city: 'Pyongyang', exchangeName: 'Central Bank DPRK Reference (CBD)', region: 'Asia',
+        lat: 39.04, lng: 125.76, utcOffset: 9, openHour: 9, closeHour: 16, currency: 'KPW', fxPair: 'USD/KPW', fxRate: 900.0,
+        idxSym: 'KPWX', idxName: 'DPRK Macro Monitor', idxPrice: 100.0, centralBank: 'Central Bank DPRK', policyRate: 0.0, cpi: 0.0,
+        gdpGrowth: 1.2, gdpBn: 30.0, unemp: 3.0, debtGdp: 0.0, tradeBn: -1.8, reservesBn: 0.5, rating: 'NR', y10: 0.0, mktCapBn: 1, fdiProfile: 'industrial'
+    },
+    {
+        id: 'sd-krt', iso2: 'SD', iso3: 'SDN', countryName: 'Sudan', countryNameEn: 'Sudan Khartoum',
+        flag: '🇸🇩', city: 'Khartum', exchangeName: 'Khartoum Stock Exchange (KSE)', region: 'Africa',
+        lat: 15.50, lng: 32.56, utcOffset: 2, openHour: 10, closeHour: 13, currency: 'SDG', fxPair: 'USD/SDG', fxRate: 601.0,
+        idxSym: 'KSE30', idxName: 'KSE General Index', idxPrice: 42150.0, centralBank: 'CBOS', policyRate: 25.0, cpi: 145.0,
+        gdpGrowth: -6.5, gdpBn: 29.8, unemp: 21.0, debtGdp: 186.0, tradeBn: -3.8, reservesBn: 1.1, rating: 'NR', y10: 19.5, mktCapBn: 3, fdiProfile: 'energy'
+    },
+    {
+        id: 'cd-fih', iso2: 'CD', iso3: 'COD', countryName: 'RD del Congo', countryNameEn: 'DR Congo Kinshasa',
+        flag: '🇨🇩', city: 'Kinshasa', exchangeName: 'Banque Centrale du Congo Desk (BCC)', region: 'Africa',
+        lat: -4.44, lng: 15.27, utcOffset: 1, openHour: 9, closeHour: 16, currency: 'CDF', fxPair: 'USD/CDF', fxRate: 2845.0,
+        idxSym: 'CDCM', idxName: 'DRC Cobalt & Copper Ref', idxPrice: 312.4, centralBank: 'BCC', policyRate: 25.0, cpi: 14.5,
+        gdpGrowth: 6.0, gdpBn: 72.5, unemp: 4.5, debtGdp: 14.2, tradeBn: 2.8, reservesBn: 5.9, rating: 'B-', y10: 11.4, mktCapBn: 6, fdiProfile: 'energy'
+    },
+    {
+        id: 'mg-tnr', iso2: 'MG', iso3: 'MDG', countryName: 'Madagascar', countryNameEn: 'Madagascar Antananarivo',
+        flag: '🇲🇬', city: 'Antananarivo', exchangeName: 'Banky Foiben’i Madagasikara (BFM)', region: 'Africa',
+        lat: -18.88, lng: 47.51, utcOffset: 3, openHour: 9, closeHour: 15, currency: 'MGA', fxPair: 'USD/MGA', fxRate: 4580.0,
+        idxSym: 'MDGX', idxName: 'Madagascar Treasury Ref', idxPrice: 124.5, centralBank: 'BFM', policyRate: 10.0, cpi: 7.8,
+        gdpGrowth: 4.4, gdpBn: 17.2, unemp: 3.1, debtGdp: 53.6, tradeBn: -1.6, reservesBn: 2.6, rating: 'B-', y10: 10.6, mktCapBn: 2, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ml-bko', iso2: 'ML', iso3: 'MLI', countryName: 'Mali', countryNameEn: 'Mali Bamako',
+        flag: '🇲🇱', city: 'Bamako', exchangeName: 'BRVM Bamako Desk (BRVM)', region: 'Africa',
+        lat: 12.64, lng: -8.00, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'XOF', fxPair: 'USD/XOF', fxRate: 608.0,
+        idxSym: 'BRVM-ML', idxName: 'BRVM Mali Gold Ref', idxPrice: 248.0, centralBank: 'BCEAO', policyRate: 3.5, cpi: 2.8,
+        gdpGrowth: 4.2, gdpBn: 21.7, unemp: 3.0, debtGdp: 53.8, tradeBn: -0.9, reservesBn: 1.8, rating: 'CCC+', y10: 8.8, mktCapBn: 3, fdiProfile: 'energy'
+    },
+    {
+        id: 'ne-nim', iso2: 'NE', iso3: 'NER', countryName: 'Niger', countryNameEn: 'Niger Niamey',
+        flag: '🇳🇪', city: 'Niamey', exchangeName: 'BRVM Niamey Desk (BRVM)', region: 'Africa',
+        lat: 13.51, lng: 2.13, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XOF', fxPair: 'USD/XOF', fxRate: 608.0,
+        idxSym: 'BRVM-NE', idxName: 'BRVM Niger Energy Ref', idxPrice: 214.0, centralBank: 'BCEAO', policyRate: 3.5, cpi: 4.6,
+        gdpGrowth: 8.8, gdpBn: 19.5, unemp: 0.7, debtGdp: 51.2, tradeBn: -1.4, reservesBn: 1.2, rating: 'CCC', y10: 9.4, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'bf-oua', iso2: 'BF', iso3: 'BFA', countryName: 'Burkina Faso', countryNameEn: 'Burkina Faso Ouagadougou',
+        flag: '🇧🇫', city: 'Ouagadougou', exchangeName: 'BRVM Ouagadougou Desk (BRVM)', region: 'Africa',
+        lat: 12.37, lng: -1.52, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'XOF', fxPair: 'USD/XOF', fxRate: 608.0,
+        idxSym: 'BRVM-BF', idxName: 'BRVM Burkina Composite', idxPrice: 236.5, centralBank: 'BCEAO', policyRate: 3.5, cpi: 3.1,
+        gdpGrowth: 4.9, gdpBn: 21.9, unemp: 5.3, debtGdp: 58.6, tradeBn: -0.6, reservesBn: 1.5, rating: 'CCC+', y10: 8.9, mktCapBn: 3, fdiProfile: 'energy'
+    },
+    {
+        id: 'td-ndj', iso2: 'TD', iso3: 'TCD', countryName: 'Ciad', countryNameEn: 'Chad Ndjamena',
+        flag: '🇹🇩', city: "N'Djamena", exchangeName: 'BVMAC Chad Desk (BVMAC)', region: 'Africa',
+        lat: 12.13, lng: 15.06, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XAF', fxPair: 'USD/XAF', fxRate: 608.0,
+        idxSym: 'BVMAC-TD', idxName: 'BVMAC Chad Energy Ref', idxPrice: 185.0, centralBank: 'BEAC', policyRate: 5.0, cpi: 4.1,
+        gdpGrowth: 3.6, gdpBn: 18.7, unemp: 1.1, debtGdp: 42.5, tradeBn: 1.2, reservesBn: 1.1, rating: 'CCC+', y10: 9.2, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'gn-cky', iso2: 'GN', iso3: 'GIN', countryName: 'Guinea', countryNameEn: 'Guinea Conakry',
+        flag: '🇬🇳', city: 'Conakry', exchangeName: 'Banque Centrale de Guinée (BCRG)', region: 'Africa',
+        lat: 9.64, lng: -13.58, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'GNF', fxPair: 'USD/GNF', fxRate: 8620.0,
+        idxSym: 'GINX', idxName: 'Guinea Bauxite & Iron Ref', idxPrice: 196.4, centralBank: 'BCRG', policyRate: 11.0, cpi: 8.4,
+        gdpGrowth: 5.8, gdpBn: 25.4, unemp: 5.2, debtGdp: 36.2, tradeBn: 2.1, reservesBn: 1.7, rating: 'NR', y10: 10.5, mktCapBn: 3, fdiProfile: 'energy'
+    },
+    {
+        id: 'bj-coo', iso2: 'BJ', iso3: 'BEN', countryName: 'Benin', countryNameEn: 'Benin Cotonou',
+        flag: '🇧🇯', city: 'Cotonou', exchangeName: 'BRVM Cotonou Desk (BRVM)', region: 'Africa',
+        lat: 6.37, lng: 2.39, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XOF', fxPair: 'USD/XOF', fxRate: 608.0,
+        idxSym: 'BRVM-BJ', idxName: 'BRVM Benin Composite', idxPrice: 262.4, centralBank: 'BCEAO', policyRate: 3.5, cpi: 2.4,
+        gdpGrowth: 6.5, gdpBn: 21.4, unemp: 1.7, debtGdp: 53.4, tradeBn: -1.3, reservesBn: 1.9, rating: 'BB-', y10: 7.4, mktCapBn: 4, fdiProfile: 'balanced'
+    },
+    {
+        id: 'tg-lfw', iso2: 'TG', iso3: 'TGO', countryName: 'Togo', countryNameEn: 'Togo Lome',
+        flag: '🇹🇬', city: 'Lomé', exchangeName: 'BRVM Lomé Banking Hub (BRVM)', region: 'Africa',
+        lat: 6.13, lng: 1.22, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'XOF', fxPair: 'USD/XOF', fxRate: 608.0,
+        idxSym: 'ETIT', idxName: 'Ecobank / BRVM Togo Ref', idxPrice: 254.0, centralBank: 'BCEAO', policyRate: 3.5, cpi: 3.6,
+        gdpGrowth: 5.3, gdpBn: 9.8, unemp: 2.0, debtGdp: 66.2, tradeBn: -1.1, reservesBn: 1.4, rating: 'B', y10: 7.8, mktCapBn: 3, fdiProfile: 'finance'
+    },
+    {
+        id: 'sl-fna', iso2: 'SL', iso3: 'SLE', countryName: 'Sierra Leone', countryNameEn: 'Sierra Leone Freetown',
+        flag: '🇸🇱', city: 'Freetown', exchangeName: 'Sierra Leone Stock Exchange (SLSE)', region: 'Africa',
+        lat: 8.46, lng: -13.23, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'SLE', fxPair: 'USD/SLE', fxRate: 22.6,
+        idxSym: 'SLSE', idxName: 'SLSE All Share', idxPrice: 132.5, centralBank: 'BSL', policyRate: 24.75, cpi: 22.0,
+        gdpGrowth: 4.3, gdpBn: 4.6, unemp: 3.4, debtGdp: 81.4, tradeBn: -0.6, reservesBn: 0.55, rating: 'NR', y10: 14.8, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'lr-mlw', iso2: 'LR', iso3: 'LBR', countryName: 'Liberia', countryNameEn: 'Liberia Monrovia',
+        flag: '🇱🇷', city: 'Monrovia', exchangeName: 'Central Bank of Liberia (CBL)', region: 'Africa',
+        lat: 6.30, lng: -10.80, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'LRD', fxPair: 'USD/LRD', fxRate: 193.0,
+        idxSym: 'CBLX', idxName: 'Liberia Maritime & Macro Ref', idxPrice: 118.0, centralBank: 'CBL', policyRate: 17.0, cpi: 7.6,
+        gdpGrowth: 5.1, gdpBn: 4.7, unemp: 2.9, debtGdp: 54.2, tradeBn: -0.7, reservesBn: 0.48, rating: 'NR', y10: 11.8, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'mr-nkc', iso2: 'MR', iso3: 'MRT', countryName: 'Mauritania', countryNameEn: 'Mauritania Nouakchott',
+        flag: '🇲🇷', city: 'Nouakchott', exchangeName: 'Banque Centrale de Mauritanie (BCM)', region: 'Africa',
+        lat: 18.07, lng: -15.96, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'MRU', fxPair: 'USD/MRU', fxRate: 39.8,
+        idxSym: 'MRTX', idxName: 'Mauritania Gas & Iron Ref', idxPrice: 164.2, centralBank: 'BCM', policyRate: 7.0, cpi: 3.2,
+        gdpGrowth: 4.6, gdpBn: 10.8, unemp: 10.4, debtGdp: 46.8, tradeBn: 0.3, reservesBn: 1.9, rating: 'NR', y10: 8.6, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'gm-bjl', iso2: 'GM', iso3: 'GMB', countryName: 'Gambia', countryNameEn: 'Gambia Banjul',
+        flag: '🇬🇲', city: 'Banjul', exchangeName: 'Central Bank of The Gambia (CBG)', region: 'Africa',
+        lat: 13.45, lng: -16.58, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'GMD', fxPair: 'USD/GMD', fxRate: 70.5,
+        idxSym: 'GMBX', idxName: 'Gambia Treasury Ref', idxPrice: 112.4, centralBank: 'CBG', policyRate: 17.0, cpi: 10.2,
+        gdpGrowth: 5.6, gdpBn: 2.6, unemp: 6.4, debtGdp: 71.8, tradeBn: -0.5, reservesBn: 0.45, rating: 'NR', y10: 13.4, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'gw-oxb', iso2: 'GW', iso3: 'GNB', countryName: 'Guinea-Bissau', countryNameEn: 'Guinea-Bissau Bissau',
+        flag: '🇬🇼', city: 'Bissau', exchangeName: 'BRVM Bissau Desk (BRVM)', region: 'Africa',
+        lat: 11.86, lng: -15.60, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'XOF', fxPair: 'USD/XOF', fxRate: 608.0,
+        idxSym: 'BRVM-GW', idxName: 'BRVM Bissau Ref', idxPrice: 192.0, centralBank: 'BCEAO', policyRate: 3.5, cpi: 4.2,
+        gdpGrowth: 5.0, gdpBn: 2.1, unemp: 2.6, debtGdp: 78.4, tradeBn: -0.2, reservesBn: 0.35, rating: 'NR', y10: 8.7, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'cv-rai', iso2: 'CV', iso3: 'CPV', countryName: 'Capo Verde', countryNameEn: 'Cape Verde Praia',
+        flag: '🇨🇻', city: 'Praia', exchangeName: 'Bolsa de Valores de Cabo Verde (BVC)', region: 'Africa',
+        lat: 14.93, lng: -23.51, utcOffset: -1, openHour: 9, closeHour: 16, currency: 'CVE', fxPair: 'EUR/CVE', fxRate: 110.265,
+        idxSym: 'BVC', idxName: 'BVC Composite', idxPrice: 145.6, centralBank: 'BCV', policyRate: 1.75, cpi: 1.9,
+        gdpGrowth: 5.1, gdpBn: 2.7, unemp: 10.3, debtGdp: 112.5, tradeBn: -0.8, reservesBn: 0.72, rating: 'B', y10: 6.4, mktCapBn: 1, fdiProfile: 'balanced'
+    },
+    {
+        id: 'sc-sez', iso2: 'SC', iso3: 'SYC', countryName: 'Seychelles', countryNameEn: 'Seychelles Victoria',
+        flag: '🇸🇨', city: 'Victoria', exchangeName: 'MERJ Exchange Seychelles (MERJ)', region: 'Africa',
+        lat: -4.62, lng: 55.45, utcOffset: 4, openHour: 10, closeHour: 16, currency: 'SCR', fxPair: 'USD/SCR', fxRate: 13.8,
+        idxSym: 'MERJ', idxName: 'MERJ Market Index', idxPrice: 218.5, centralBank: 'CBS', policyRate: 1.75, cpi: 1.2,
+        gdpGrowth: 3.8, gdpBn: 2.2, unemp: 3.0, debtGdp: 58.4, tradeBn: -0.6, reservesBn: 0.78, rating: 'BB-', y10: 6.1, mktCapBn: 2, fdiProfile: 'finance'
+    },
+    {
+        id: 'ga-lbv', iso2: 'GA', iso3: 'GAB', countryName: 'Gabon', countryNameEn: 'Gabon Libreville',
+        flag: '🇬🇦', city: 'Libreville', exchangeName: 'BVMAC Libreville Desk (BVMAC)', region: 'Africa',
+        lat: 0.42, lng: 9.47, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XAF', fxPair: 'USD/XAF', fxRate: 608.0,
+        idxSym: 'BVMAC-GA', idxName: 'BVMAC Gabon Energy', idxPrice: 245.0, centralBank: 'BEAC', policyRate: 5.0, cpi: 2.4,
+        gdpGrowth: 3.1, gdpBn: 21.0, unemp: 20.1, debtGdp: 71.2, tradeBn: 3.4, reservesBn: 1.4, rating: 'CCC+', y10: 9.6, mktCapBn: 3, fdiProfile: 'energy'
+    },
+    {
+        id: 'cg-bzv', iso2: 'CG', iso3: 'COG', countryName: 'Repubblica del Congo', countryNameEn: 'Republic of the Congo Brazzaville',
+        flag: '🇨🇬', city: 'Brazzaville', exchangeName: 'BVMAC Brazzaville Desk (BVMAC)', region: 'Africa',
+        lat: -4.27, lng: 15.28, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XAF', fxPair: 'USD/XAF', fxRate: 608.0,
+        idxSym: 'BVMAC-CG', idxName: 'BVMAC Congo Oil Ref', idxPrice: 212.0, centralBank: 'BEAC', policyRate: 5.0, cpi: 3.6,
+        gdpGrowth: 3.4, gdpBn: 15.6, unemp: 19.8, debtGdp: 92.4, tradeBn: 2.9, reservesBn: 1.1, rating: 'CCC+', y10: 9.9, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'gq-ssg', iso2: 'GQ', iso3: 'GNQ', countryName: 'Guinea Equatoriale', countryNameEn: 'Equatorial Guinea Malabo',
+        flag: '🇬🇶', city: 'Malabo', exchangeName: 'BVMAC Malabo Desk (BVMAC)', region: 'Africa',
+        lat: 3.75, lng: 8.78, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XAF', fxPair: 'USD/XAF', fxRate: 608.0,
+        idxSym: 'BVMAC-GQ', idxName: 'BVMAC LNG Benchmark', idxPrice: 198.0, centralBank: 'BEAC', policyRate: 5.0, cpi: 2.9,
+        gdpGrowth: 1.6, gdpBn: 12.8, unemp: 8.6, debtGdp: 38.0, tradeBn: 2.4, reservesBn: 0.85, rating: 'NR', y10: 9.4, mktCapBn: 2, fdiProfile: 'energy'
+    },
+    {
+        id: 'cf-bgf', iso2: 'CF', iso3: 'CAF', countryName: 'Rep. Centrafricana', countryNameEn: 'Central African Republic Bangui',
+        flag: '🇨🇫', city: 'Bangui', exchangeName: 'BVMAC Bangui Desk (BVMAC)', region: 'Africa',
+        lat: 4.39, lng: 18.56, utcOffset: 1, openHour: 9, closeHour: 15, currency: 'XAF', fxPair: 'USD/XAF', fxRate: 608.0,
+        idxSym: 'BVMAC-CF', idxName: 'CAR Sovereign Ref', idxPrice: 142.0, centralBank: 'BEAC', policyRate: 5.0, cpi: 4.5,
+        gdpGrowth: 1.4, gdpBn: 2.8, unemp: 6.4, debtGdp: 54.6, tradeBn: -0.4, reservesBn: 0.35, rating: 'NR', y10: 10.2, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'sz-sho', iso2: 'SZ', iso3: 'SWZ', countryName: 'Eswatini', countryNameEn: 'Eswatini Mbabane',
+        flag: '🇸🇿', city: 'Mbabane', exchangeName: 'Eswatini Stock Exchange (ESE)', region: 'Africa',
+        lat: -26.31, lng: 31.14, utcOffset: 2, openHour: 9, closeHour: 16, currency: 'SZL', fxPair: 'USD/SZL', fxRate: 17.88,
+        idxSym: 'ESE', idxName: 'ESE All Share Index', idxPrice: 486.2, centralBank: 'CBE', policyRate: 7.25, cpi: 4.1,
+        gdpGrowth: 3.6, gdpBn: 5.1, unemp: 34.4, debtGdp: 41.2, tradeBn: 0.2, reservesBn: 0.58, rating: 'B', y10: 9.5, mktCapBn: 1, fdiProfile: 'balanced'
+    },
+    {
+        id: 'ls-msu', iso2: 'LS', iso3: 'LSO', countryName: 'Lesotho', countryNameEn: 'Lesotho Maseru',
+        flag: '🇱🇸', city: 'Maseru', exchangeName: 'Maseru Securities Market (MSM)', region: 'Africa',
+        lat: -29.32, lng: 27.48, utcOffset: 2, openHour: 9, closeHour: 16, currency: 'LSL', fxPair: 'USD/LSL', fxRate: 17.88,
+        idxSym: 'MSMX', idxName: 'Maseru Bond & Equity Ref', idxPrice: 128.4, centralBank: 'CBL', policyRate: 7.5, cpi: 5.8,
+        gdpGrowth: 2.4, gdpBn: 2.4, unemp: 16.5, debtGdp: 58.2, tradeBn: -0.8, reservesBn: 0.82, rating: 'B', y10: 9.8, mktCapBn: 1, fdiProfile: 'balanced'
+    },
+    {
+        id: 'dj-jib', iso2: 'DJ', iso3: 'DJI', countryName: 'Gibuti', countryNameEn: 'Djibouti',
+        flag: '🇩🇯', city: 'Gibuti', exchangeName: 'Red Sea Logistics & BCD Desk (BCD)', region: 'Africa',
+        lat: 11.59, lng: 43.15, utcOffset: 3, openHour: 9, closeHour: 15, currency: 'DJF', fxPair: 'USD/DJF', fxRate: 177.72,
+        idxSym: 'DJIX', idxName: 'Djibouti Port & Logistics Ref', idxPrice: 168.0, centralBank: 'BCD', policyRate: 4.5, cpi: 2.1,
+        gdpGrowth: 6.2, gdpBn: 4.4, unemp: 26.0, debtGdp: 68.5, tradeBn: -0.9, reservesBn: 0.65, rating: 'NR', y10: 7.6, mktCapBn: 1, fdiProfile: 'industrial'
+    },
+    {
+        id: 'so-mgq', iso2: 'SO', iso3: 'SOM', countryName: 'Somalia', countryNameEn: 'Somalia Mogadishu',
+        flag: '🇸🇴', city: 'Mogadiscio', exchangeName: 'Somali Stock Exchange (SSE)', region: 'Africa',
+        lat: 2.05, lng: 45.32, utcOffset: 3, openHour: 9, closeHour: 14, currency: 'SOS', fxPair: 'USD/SOS', fxRate: 571.0,
+        idxSym: 'SSEX', idxName: 'SSE Frontier Index', idxPrice: 115.0, centralBank: 'CBS', policyRate: 8.0, cpi: 5.4,
+        gdpGrowth: 3.9, gdpBn: 12.8, unemp: 19.0, debtGdp: 6.4, tradeBn: -4.2, reservesBn: 0.45, rating: 'NR', y10: 11.2, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'er-asm', iso2: 'ER', iso3: 'ERI', countryName: 'Eritrea', countryNameEn: 'Eritrea Asmara',
+        flag: '🇪🇷', city: 'Asmara', exchangeName: 'Bank of Eritrea Reference (BoE)', region: 'Africa',
+        lat: 15.33, lng: 38.93, utcOffset: 3, openHour: 9, closeHour: 15, currency: 'ERN', fxPair: 'USD/ERN', fxRate: 15.0,
+        idxSym: 'ERIX', idxName: 'Eritrea Mining & Macro Ref', idxPrice: 104.0, centralBank: 'Bank of Eritrea', policyRate: 5.0, cpi: 4.8,
+        gdpGrowth: 2.9, gdpBn: 2.6, unemp: 5.8, debtGdp: 164.0, tradeBn: 0.2, reservesBn: 0.32, rating: 'NR', y10: 10.8, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ss-jub', iso2: 'SS', iso3: 'SSD', countryName: 'Sudan del Sud', countryNameEn: 'South Sudan Juba',
+        flag: '🇸🇸', city: 'Juba', exchangeName: 'Bank of South Sudan Desk (BoSS)', region: 'Africa',
+        lat: 4.85, lng: 31.58, utcOffset: 2, openHour: 9, closeHour: 15, currency: 'SSP', fxPair: 'USD/SSP', fxRate: 1580.0,
+        idxSym: 'SSDX', idxName: 'South Sudan Crude Ref', idxPrice: 95.4, centralBank: 'BoSS', policyRate: 15.0, cpi: 32.0,
+        gdpGrowth: -4.2, gdpBn: 6.5, unemp: 12.6, debtGdp: 52.0, tradeBn: 0.4, reservesBn: 0.28, rating: 'NR', y10: 14.5, mktCapBn: 1, fdiProfile: 'energy'
+    },
+    {
+        id: 'bi-bjm', iso2: 'BI', iso3: 'BDI', countryName: 'Burundi', countryNameEn: 'Burundi Bujumbura',
+        flag: '🇧🇮', city: 'Bujumbura', exchangeName: 'Banque de la République du Burundi (BRB)', region: 'Africa',
+        lat: -3.38, lng: 29.36, utcOffset: 2, openHour: 9, closeHour: 15, currency: 'BIF', fxPair: 'USD/BIF', fxRate: 2890.0,
+        idxSym: 'BDIX', idxName: 'Burundi Treasury Ref', idxPrice: 108.5, centralBank: 'BRB', policyRate: 12.0, cpi: 18.4,
+        gdpGrowth: 3.3, gdpBn: 3.4, unemp: 1.5, debtGdp: 72.5, tradeBn: -0.9, reservesBn: 0.14, rating: 'NR', y10: 13.8, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'km-hah', iso2: 'KM', iso3: 'COM', countryName: 'Comore', countryNameEn: 'Comoros Moroni',
+        flag: '🇰🇲', city: 'Moroni', exchangeName: 'Banque Centrale des Comores (BCC)', region: 'Africa',
+        lat: -11.70, lng: 43.25, utcOffset: 3, openHour: 9, closeHour: 15, currency: 'KMF', fxPair: 'EUR/KMF', fxRate: 491.97,
+        idxSym: 'COMX', idxName: 'Comoros Sovereign Ref', idxPrice: 110.0, centralBank: 'BCC', policyRate: 3.25, cpi: 4.1,
+        gdpGrowth: 3.5, gdpBn: 1.45, unemp: 5.8, debtGdp: 34.2, tradeBn: -0.3, reservesBn: 0.31, rating: 'NR', y10: 7.4, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'st-tms', iso2: 'ST', iso3: 'STP', countryName: 'São Tomé e Príncipe', countryNameEn: 'Sao Tome and Principe',
+        flag: '🇸🇹', city: 'São Tomé', exchangeName: 'Banco Central de STP (BCSTP)', region: 'Africa',
+        lat: 0.34, lng: 6.73, utcOffset: 0, openHour: 9, closeHour: 15, currency: 'STN', fxPair: 'EUR/STN', fxRate: 24.5,
+        idxSym: 'STPX', idxName: 'STP Treasury Ref', idxPrice: 106.5, centralBank: 'BCSTP', policyRate: 10.0, cpi: 14.2,
+        gdpGrowth: 1.8, gdpBn: 0.76, unemp: 9.2, debtGdp: 62.4, tradeBn: -0.15, reservesBn: 0.08, rating: 'NR', y10: 9.6, mktCapBn: 1, fdiProfile: 'emerging'
+    },
+    {
+        id: 'ws-apw', iso2: 'WS', iso3: 'WSM', countryName: 'Samoa', countryNameEn: 'Samoa Apia',
+        flag: '🇼🇸', city: 'Apia', exchangeName: 'Central Bank of Samoa Desk (CBS)', region: 'Oceania',
+        lat: -13.83, lng: -171.76, utcOffset: 13, openHour: 9, closeHour: 16, currency: 'WST', fxPair: 'USD/WST', fxRate: 2.74,
+        idxSym: 'WSMX', idxName: 'Samoa Pacific Ref', idxPrice: 118.4, centralBank: 'CBS', policyRate: 1.25, cpi: 3.4,
+        gdpGrowth: 6.4, gdpBn: 1.04, unemp: 4.6, debtGdp: 31.2, tradeBn: -0.35, reservesBn: 0.44, rating: 'NR', y10: 5.4, mktCapBn: 1, fdiProfile: 'balanced'
+    },
+    {
+        id: 'to-tbu', iso2: 'TO', iso3: 'TON', countryName: 'Tonga', countryNameEn: "Tonga Nuku'alofa",
+        flag: '🇹🇴', city: "Nuku'alofa", exchangeName: 'National Reserve Bank of Tonga (NRBT)', region: 'Oceania',
+        lat: -21.14, lng: -175.20, utcOffset: 13, openHour: 9, closeHour: 16, currency: 'TOP', fxPair: 'USD/TOP', fxRate: 2.36,
+        idxSym: 'TONX', idxName: 'Tonga Sovereign Ref', idxPrice: 112.0, centralBank: 'NRBT', policyRate: 2.0, cpi: 4.5,
+        gdpGrowth: 2.4, gdpBn: 0.58, unemp: 2.4, debtGdp: 41.5, tradeBn: -0.22, reservesBn: 0.36, rating: 'NR', y10: 5.6, mktCapBn: 1, fdiProfile: 'balanced'
+    },
+    {
+        id: 'vu-vli', iso2: 'VU', iso3: 'VUT', countryName: 'Vanuatu', countryNameEn: 'Vanuatu Port Vila',
+        flag: '🇻🇺', city: 'Port Vila', exchangeName: 'Reserve Bank of Vanuatu (RBV)', region: 'Oceania',
+        lat: -17.73, lng: 168.32, utcOffset: 11, openHour: 9, closeHour: 16, currency: 'VUV', fxPair: 'USD/VUV', fxRate: 119.5,
+        idxSym: 'VUTX', idxName: 'Vanuatu Finance Ref', idxPrice: 116.8, centralBank: 'RBV', policyRate: 2.25, cpi: 5.1,
+        gdpGrowth: 2.9, gdpBn: 1.18, unemp: 5.2, debtGdp: 45.2, tradeBn: -0.28, reservesBn: 0.62, rating: 'NR', y10: 5.8, mktCapBn: 1, fdiProfile: 'finance'
+    },
+    {
+        id: 'sb-hir', iso2: 'SB', iso3: 'SLB', countryName: 'Isole Salomone', countryNameEn: 'Solomon Islands Honiara',
+        flag: '🇸🇧', city: 'Honiara', exchangeName: 'Central Bank of Solomon Islands (CBSI)', region: 'Oceania',
+        lat: -9.44, lng: 159.97, utcOffset: 11, openHour: 9, closeHour: 16, currency: 'SBD', fxPair: 'USD/SBD', fxRate: 8.45,
+        idxSym: 'SLBX', idxName: 'Solomon Islands Macro Ref', idxPrice: 110.5, centralBank: 'CBSI', policyRate: 2.5, cpi: 3.8,
+        gdpGrowth: 2.7, gdpBn: 1.72, unemp: 1.5, debtGdp: 21.8, tradeBn: -0.18, reservesBn: 0.68, rating: 'NR', y10: 6.2, mktCapBn: 1, fdiProfile: 'emerging'
     }
 ];
 

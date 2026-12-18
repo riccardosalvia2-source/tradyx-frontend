@@ -21,9 +21,9 @@ const VARIANT_STYLES: Record<
     { border: string; glowColor: string; topHairline: string }
 > = {
     obsidian: {
-        border: 'border-white/15 hover:border-white/25',
-        glowColor: 'rgba(56, 189, 248, 0.13)',
-        topHairline: 'from-transparent via-white/30 to-transparent'
+        border: 'border-white/[0.12] hover:border-white/[0.22]',
+        glowColor: 'rgba(245, 158, 11, 0.10)',
+        topHairline: 'from-transparent via-white/25 to-transparent'
     },
     emerald: {
         border: 'border-[#10B981]/25 hover:border-[#10B981]/45',
@@ -91,7 +91,7 @@ export const GlowCard: React.FC<GlowCardProps> = ({
             ref={cardRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
-            className={`group relative w-full min-w-0 rounded-2xl bg-[#161F30]/75 backdrop-blur-xl border ${styles.border} shadow-[0_10px_32px_rgba(0,0,0,0.36)] transition-colors duration-300 overflow-hidden ${className}`.trim()}
+            className={`group relative w-full min-w-0 rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border ${styles.border} shadow-[0_10px_32px_rgba(0,0,0,0.38)] transition-colors duration-300 overflow-hidden ${className}`.trim()}
             {...rest}
         >
             {/* Subtle top glass hairline reflection */}

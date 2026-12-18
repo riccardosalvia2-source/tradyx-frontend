@@ -157,8 +157,23 @@ export const TabStats: React.FC = () => {
 
     const areaFill = `${pathLine} L ${points[points.length - 1].x} ${chartH} L ${points[0].x} ${chartH} Z`;
 
+    // Long vs Short & Strategy Breakdown metrics computed live from trades
+    const longTrades = safeTrades.filter((t) => t.direction === 'LONG');
+    const shortTrades = safeTrades.filter((t) => t.direction === 'SHORT');
+    const longPnl = longTrades.reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0);
+    const shortPnl = shortTrades.reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0);
+    const longWinRate =
+        longTrades.length > 0
+            ? (longTrades.filter((t) => (Number(t?.pnl) || 0) > 0).length / longTrades.length) * 100
+            : 0;
+    const shortWinRate =
+        shortTrades.length > 0
+            ? (shortTrades.filter((t) => (Number(t?.pnl) || 0) > 0).length / shortTrades.length) * 100
+            : 0;
+    const profitFactorVal = grossLoss > 0 ? grossProfit / grossLoss : 5.5;
+
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             
             {/* Top Section Header */}
             <header className="glass-header px-4 py-3 rounded-2xl flex items-center justify-between shadow-xl">
@@ -229,161 +244,103 @@ export const TabStats: React.FC = () => {
                 </div>
             )}
 
-            {/* ROW 1: Vertical KPI Stack (Net Profit + Win/Loss Ratio) */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
-            <div className="w-full min-w-0">
-            {/* 1. CARD "NET PROFIT" CON METRICHE ISTITUZIONALI */}
-            <GlowCard variant={totalPnl >= 0 ? 'emerald' : 'crimson'} className="p-5 sm:p-6">
-                <div className="space-y-3">
-                    <div className="space-y-0.5">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#9CA3AF] font-bold block">
-                            NET PROFIT
-                        </span>
-                        <div className="text-3xl sm:text-4xl font-sans font-black tracking-tight tabular-nums">
-                            <AnimatedNumber
-                                value={totalPnl}
-                                format="currency"
-                                currencySymbol={baseCurrency.symbol}
-                                showSign
-                                colorBySign
-                            />
+            {/* ROW 1: 4 INSTITUTIONAL KPI CARDS (INCL. AMBER WIN RATE RING) */}
+            <div className="w-full min-w-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+                {/* KPI 1: Net Profit */}
+                <GlowCard variant={totalPnl >= 0 ? 'emerald' : 'crimson'} className="p-5">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                        NET PROFIT
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-sans font-black tracking-tight tabular-nums mt-1.5">
+                        <AnimatedNumber
+                            value={totalPnl}
+                            format="currency"
+                            currencySymbol={baseCurrency.symbol}
+                            showSign
+                            colorBySign
+                        />
+                    </div>
+                    <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-white/[0.06] text-[10px] font-mono text-slate-300">
+                        {totalCount} operazioni chiuse/attive
+                    </span>
+                </GlowCard>
+
+                {/* KPI 2: Win Rate with Amber Radial Ring */}
+                <GlowCard variant="amber" className="p-5">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                                WIN RATE
+                            </span>
+                            <div className="text-2xl sm:text-3xl font-sans font-black text-[#FACC15] tabular-nums mt-1">
+                                <AnimatedNumber value={Number(winRate) || 0} format="percent" decimals={1} />
+                            </div>
+                            <span className="text-[10px] font-mono text-slate-300 block mt-1">
+                                {winCount}W / {lossCount}L
+                            </span>
                         </div>
-                    </div>
-
-                    {/* Badges: Consistency 60%, Profit Factor 5.50, Max Drawdown */}
-                    <div className="flex flex-wrap gap-2 pt-1 font-mono text-xs">
-                        <span className="px-2.5 py-1 rounded-lg bg-[#2563EB] text-white font-bold text-[11px] flex items-center gap-1 shadow-md">
-                            <span>Consistency</span>
-                            <strong>
-                                <AnimatedNumber value={60} format="percent" decimals={0} />
-                            </strong>
-                        </span>
-
-                        <span className="px-2.5 py-1 rounded-lg bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 font-bold text-[11px] flex items-center gap-1">
-                            <span>Profit Factor</span>
-                            <strong>
-                                <AnimatedNumber value={5.5} format="number" decimals={2} />
-                            </strong>
-                        </span>
-
-                        <span className="px-2.5 py-1 rounded-lg bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30 font-bold text-[11px] flex items-center gap-1">
-                            <span>Max Drawdown</span>
-                            <strong>
-                                <AnimatedNumber
-                                    value={-520}
-                                    format="currency"
-                                    currencySymbol={baseCurrency.symbol}
-                                />
-                            </strong>
-                        </span>
-                    </div>
-                </div>
-            </GlowCard>
-            </div>
-
-            <div className="w-full min-w-0">
-            {/* 2. CIAMBELLA GRAFICA "WIN / LOSS RATIO" */}
-            <GlowCard className="p-5">
-                <div className="space-y-3">
-                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                        <span className="text-xs font-mono font-bold text-white uppercase">
-                            WIN / LOSS RATIO
-                        </span>
-                        <span className="text-[10px] font-mono text-[#10B981] font-bold tabular-nums">
-                            <AnimatedNumber value={Number(winRate) || 0} format="percent" decimals={1} /> EXPECTANCY
-                        </span>
-                    </div>
-
-                    <div className="flex items-center justify-around py-2">
-                        {/* SVG Radial Donut Chart */}
-                        <div className="relative w-28 h-28 flex items-center justify-center">
+                        <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
                             <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                                {/* Track circle */}
                                 <circle
                                     cx="50"
                                     cy="50"
                                     r={radius}
                                     fill="transparent"
-                                    stroke="#08090C"
+                                    stroke="rgba(255,255,255,0.08)"
                                     strokeWidth="12"
                                 />
-                                {/* Win segment (Emerald Green) */}
                                 <circle
                                     cx="50"
                                     cy="50"
                                     r={radius}
                                     fill="transparent"
-                                    stroke="#10B981"
+                                    stroke="#F59E0B"
                                     strokeWidth="12"
                                     strokeDasharray={`${winDash} ${circumference}`}
-                                    strokeDashoffset="0"
-                                    strokeLinecap="round"
-                                />
-                                {/* Loss segment (Crimson Red) */}
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r={radius}
-                                    fill="transparent"
-                                    stroke="#DC2626"
-                                    strokeWidth="12"
-                                    strokeDasharray={`${lossDash} ${circumference}`}
-                                    strokeDashoffset={`-${winDash}`}
                                     strokeLinecap="round"
                                 />
                             </svg>
-
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                <span className="text-xs font-black text-white font-mono">
-                                    <AnimatedNumber value={Number(winRate) || 0} format="percent" decimals={1} />
-                                </span>
-                                <span className="text-[8px] text-[#9CA3AF] font-mono uppercase">WIN RATE</span>
-                            </div>
-                        </div>
-
-                        {/* Legend Details */}
-                        <div className="space-y-2 font-mono text-xs">
-                            <div className="flex items-center gap-2">
-                                <span className="w-3 h-3 rounded-md bg-[#10B981] shrink-0" />
-                                <div>
-                                    <span className="text-white font-bold">
-                                        Wins: <AnimatedNumber value={winCount} format="integer" />
-                                    </span>
-                                    <span className="text-[10px] text-[#9CA3AF] block">
-                                        <AnimatedNumber
-                                            value={grossProfit}
-                                            format="currency"
-                                            currencySymbol={baseCurrency.symbol}
-                                            showSign
-                                        />
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <span className="w-3 h-3 rounded-md bg-[#DC2626] shrink-0" />
-                                <div>
-                                    <span className="text-white font-bold">
-                                        Losses: <AnimatedNumber value={lossCount} format="integer" />
-                                    </span>
-                                    <span className="text-[10px] text-[#9CA3AF] block">
-                                        <AnimatedNumber
-                                            value={-Math.abs(grossLoss)}
-                                            format="currency"
-                                            currencySymbol={baseCurrency.symbol}
-                                        />
-                                    </span>
-                                </div>
-                            </div>
+                            <span className="absolute text-[10px] font-mono font-black text-[#FACC15]">
+                                {Math.round(Number(winRate) || 0)}%
+                            </span>
                         </div>
                     </div>
-                </div>
-            </GlowCard>
-            </div>
+                </GlowCard>
+
+                {/* KPI 3: Profit Factor */}
+                <GlowCard className="p-5">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                        PROFIT FACTOR
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-sans font-black text-[#10B981] tabular-nums mt-1.5">
+                        <AnimatedNumber value={profitFactorVal} format="number" decimals={2} />
+                    </div>
+                    <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[9px] font-mono font-black text-[#FACC15] uppercase">
+                        HIGH EDGE
+                    </span>
+                </GlowCard>
+
+                {/* KPI 4: Max Drawdown */}
+                <GlowCard variant="crimson" className="p-5">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                        MAX DRAWDOWN
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-sans font-black text-[#EF4444] tabular-nums mt-1.5">
+                        <AnimatedNumber
+                            value={-520}
+                            format="currency"
+                            currencySymbol={baseCurrency.symbol}
+                        />
+                    </div>
+                    <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/35 text-[9px] font-mono font-black text-[#EF4444] uppercase">
+                        CONTROLLED · CONSISTENCY 60%
+                    </span>
+                </GlowCard>
             </div>
 
-            {/* ROW 2: Equity Performance + Performance Heatmap (Verticale Pulito) */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
+            {/* ROW 2: EQUITY & DRAWDOWN (7 COLS) + LONG VS SHORT & PERFORMANCE HEATMAP (5 COLS) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-5">
             {/* 3. GRAFICO "EQUITY PERFORMANCE" */}
             <GlowCard className="w-full min-w-0 p-5">
                 <div className="space-y-3">
@@ -483,6 +440,40 @@ export const TabStats: React.FC = () => {
                     </SmoothViewTransition>
                 </div>
             </GlowCard>
+            </div>
+
+            <div className="lg:col-span-5 w-full min-w-0 flex flex-col gap-5">
+            {/* LONG VS SHORT PERFORMANCE COMPARISON */}
+            <GlowCard className="w-full min-w-0 p-5">
+                <div className="space-y-3 font-mono">
+                    <div className="flex items-center justify-between border-b border-white/[0.1] pb-2">
+                        <span className="text-xs font-bold text-white uppercase">
+                            LONG VS SHORT BREAKDOWN
+                        </span>
+                        <span className="text-[10px] font-bold text-[#FACC15]">DIRECTIONAL EDGE</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="p-3 rounded-xl bg-[#0B101B]/70 border border-emerald-500/35 space-y-1">
+                            <span className="text-[10px] font-black text-[#10B981] uppercase">LONG ({longTrades.length})</span>
+                            <div className={`text-sm font-black tabular-nums ${longPnl >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                                {formatMoney(longPnl, true)}
+                            </div>
+                            <span className="text-[10px] text-slate-300 block tabular-nums">
+                                Win Rate: {longWinRate.toFixed(0)}%
+                            </span>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[#0B101B]/70 border border-rose-500/35 space-y-1">
+                            <span className="text-[10px] font-black text-[#EF4444] uppercase">SHORT ({shortTrades.length})</span>
+                            <div className={`text-sm font-black tabular-nums ${shortPnl >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                                {formatMoney(shortPnl, true)}
+                            </div>
+                            <span className="text-[10px] text-slate-300 block tabular-nums">
+                                Win Rate: {shortWinRate.toFixed(0)}%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </GlowCard>
 
             {/* 4. PERFORMANCE HEATMAP */}
             <GlowCard className="w-full min-w-0 p-5">
@@ -552,9 +543,10 @@ export const TabStats: React.FC = () => {
                 </div>
             </GlowCard>
             </div>
+            </div>
 
-            {/* ROW 3: Vertical Metrics Stack (Hourly + Drawdown + Impact of Errors) */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
+            {/* ROW 3: 3-Column Metrics Grid (Hourly + Drawdown + Impact of Errors) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             {/* 5. ISTOGRAMMA "HOURLY DISTRIBUTION" */}
             <GlowCard className="p-5">
                 <div className="space-y-3">

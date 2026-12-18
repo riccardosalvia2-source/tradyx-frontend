@@ -104,15 +104,15 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
             <TopGlobalTickerBar onSelectAsset={onTickerBarAssetClick} />
 
             {/* TIER 2: Institutional Obsidian Glass Desktop Navbar (>= 768px) */}
-            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#141D2E]/88 backdrop-blur-2xl border-b border-white/15 items-center justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.34)]">
+            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#111829]/90 backdrop-blur-2xl border-b border-white/[0.12] items-center justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.36)]">
                 {/* Left: TRADYX Logo + Subtitle */}
                 <button
                     type="button"
                     onClick={() => setActiveTab('home')}
                     className="flex items-center gap-2.5 shrink-0 cursor-pointer group text-left"
                 >
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#10B981]/25 via-[#0B101B] to-[#2563EB]/25 border border-[#10B981]/45 flex items-center justify-center shadow-[0_0_18px_rgba(16,185,129,0.22)] group-hover:border-[#10B981]/80 transition">
-                        <span className="font-sans font-black text-sm text-[#10B981] tracking-tighter">
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B]/25 via-[#131B2E] to-[#FACC15]/20 border border-[#F59E0B]/50 flex items-center justify-center shadow-[0_0_18px_rgba(245,158,11,0.22)] group-hover:border-[#FACC15]/85 transition">
+                        <span className="font-sans font-black text-sm text-[#FACC15] tracking-tighter">
                             T
                         </span>
                     </div>
@@ -121,8 +121,8 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                             <span className="font-sans font-black text-sm tracking-[0.14em] text-white">
                                 TRADYX
                             </span>
-                            <span className="hidden xl:inline-block w-1 h-1 rounded-full bg-[#10B981]" />
-                            <span className="hidden xl:inline-block text-[9px] font-mono font-bold tracking-wider uppercase text-slate-400">
+                            <span className="hidden xl:inline-block w-1 h-1 rounded-full bg-[#F59E0B]" />
+                            <span className="hidden xl:inline-block text-[9px] font-mono font-bold tracking-wider uppercase text-slate-300">
                                 ATLAS • GLOBAL MACRO INTELLIGENCE
                             </span>
                         </div>
@@ -302,7 +302,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         type="button"
                         onClick={() => setActiveTab('coach')}
                         title="Apri Tradyx AI Copilot"
-                        className="w-9 h-9 rounded-xl bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/45 text-[#10B981] flex items-center justify-center transition cursor-pointer"
+                        className="w-9 h-9 rounded-xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/45 text-[#FACC15] flex items-center justify-center transition cursor-pointer"
                     >
                         <Sparkles className="w-4 h-4" />
                     </button>
@@ -312,9 +312,9 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         type="button"
                         onClick={onOpenLogout}
                         title={userName ? `Profilo ${userName} / Esci` : 'Profilo / Esci'}
-                        className="h-9 px-3 rounded-xl bg-[#101726]/90 hover:bg-white/[0.1] border border-white/15 hover:border-rose-400/50 text-[10px] font-mono font-bold text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                        className="h-9 px-3 rounded-xl bg-[#131B2E]/90 hover:bg-white/[0.1] border border-white/[0.12] hover:border-rose-400/50 text-[10px] font-mono font-bold text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
                     >
-                        <User className="w-3.5 h-3.5 text-[#10B981]" />
+                        <User className="w-3.5 h-3.5 text-[#FACC15]" />
                         <span className="hidden lg:inline">Profilo</span>
                         <LogOut className="w-3.5 h-3.5 text-rose-400" />
                     </button>

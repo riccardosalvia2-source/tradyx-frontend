@@ -521,11 +521,74 @@ export const TradyxAiCopilot: React.FC = () => {
         return -1;
     }, [messages]);
 
+    const disciplineScore = useMemo(() => {
+        const revengePenalty = (liveContext.biasTelemetry.revengeTrading.countWithin10MinAfterLoss || 0) * 14;
+        const tiltPenalty = (liveContext.biasTelemetry.tiltOversizing.sizeMultiplierAfterLoss || 1) > 1.25 ? 16 : 0;
+        const overtradePenalty = liveContext.biasTelemetry.overtrading.isAlert ? 12 : 0;
+        return Math.max(24, Math.min(98, Math.round(92 - revengePenalty - tiltPenalty - overtradePenalty)));
+    }, [liveContext.biasTelemetry]);
+
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
-            <div className="w-full min-w-0 flex flex-col gap-4">
-                {/* TELEMETRY HEADER + TRADYX PLUS PREVIEW */}
-                <div className="w-full min-w-0 flex flex-col gap-4">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-40 md:pb-24 text-white select-none overflow-x-hidden relative">
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* RIGHT SIDEBAR ON DESKTOP (4 COLS): DISCIPLINE GAUGE + PSYCH ALERTS + TRADYX PLUS */}
+                <div className="lg:col-span-4 lg:order-2 lg:sticky lg:top-24 w-full min-w-0 flex flex-col gap-4">
+            {/* DISCIPLINE SCORE RADIAL GAUGE + PSYCHOLOGICAL ALERTS */}
+            <GlowCard variant="amber" className="p-4">
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.1] pb-2">
+                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-[#FACC15]">
+                            DISCIPLINE SCORE
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black border ${emotionalPillStyle}`}>
+                            {liveContext.biasTelemetry.emotionalStatusLabel}
+                        </span>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                        <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                            <svg className="w-full h-full -rotate-90" viewBox="0 0 88 88">
+                                <circle cx="44" cy="44" r="34" fill="transparent" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
+                                <circle
+                                    cx="44"
+                                    cy="44"
+                                    r="34"
+                                    fill="transparent"
+                                    stroke={disciplineScore >= 75 ? '#F59E0B' : '#EF4444'}
+                                    strokeWidth="9"
+                                    strokeDasharray={`${(disciplineScore / 100) * 213.6} 213.6`}
+                                    strokeLinecap="round"
+                                />
+                            </svg>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
+                                <span className="text-base font-black text-white tabular-nums">{disciplineScore}</span>
+                                <span className="text-[7.5px] text-slate-400 uppercase">/ 100</span>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-1.5 font-mono text-[10px]">
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-400">Revenge Entries</span>
+                                <strong className={liveContext.biasTelemetry.revengeTrading.countWithin10MinAfterLoss > 0 ? 'text-[#EF4444]' : 'text-[#10B981]'}>
+                                    {liveContext.biasTelemetry.revengeTrading.countWithin10MinAfterLoss}
+                                </strong>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-400">Tilt Size Index</span>
+                                <strong className="text-white tabular-nums">
+                                    {liveContext.biasTelemetry.tiltOversizing.sizeMultiplierAfterLoss.toFixed(2)}x
+                                </strong>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-400">Overtrading</span>
+                                <strong className={liveContext.biasTelemetry.overtrading.isAlert ? 'text-amber-300' : 'text-[#10B981]'}>
+                                    {liveContext.biasTelemetry.overtrading.isAlert ? 'ALERT' : 'OK'}
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </GlowCard>
             {/* =============================================================== */}
             {/* LIVE NEURAL TELEMETRY HEADER                                    */}
             {/* =============================================================== */}
@@ -684,10 +747,10 @@ export const TradyxAiCopilot: React.FC = () => {
                 </div>
             )}
 
-            {/* CONVERSATIONAL CHAT STREAM */}
+            {/* LEFT 8 COLS ON DESKTOP: CONVERSATIONAL BEHAVIORAL CHAT WITH ALICE & CORRADO */}
             </div>
-            <div className="w-full min-w-0 flex flex-col">
-            <GlowCard as="div" className="w-full min-w-0 p-4 sm:p-5">
+            <div className="lg:col-span-8 lg:order-1 w-full min-w-0 flex flex-col">
+            <GlowCard as="div" className="w-full min-w-0 p-4 sm:p-5 min-h-[540px]">
                 <div className="w-full space-y-4">
                 {messages.length === 0 && (
                     <div className="py-5 flex flex-col items-center text-center space-y-5 animate-in fade-in">
@@ -931,7 +994,7 @@ export const TradyxAiCopilot: React.FC = () => {
                         e.preventDefault();
                         void sendMessage();
                     }}
-                    className="w-full max-w-3xl mx-auto flex items-center gap-2 px-2 sm:px-4"
+                    className="w-full max-w-[1440px] mx-auto flex items-center gap-2 px-2 sm:px-4"
                 >
                     <input
                         type="text"

@@ -131,7 +131,7 @@ const SwipeableTradeCard: React.FC<SwipeableTradeCardProps> = ({
                         onSelect(trade);
                     }
                 }}
-                className={`w-full min-w-0 rounded-2xl p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col gap-3 relative z-10 bg-[#161F30]/80 backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.34)] ${
+                className={`w-full min-w-0 rounded-xl p-4 transition-colors duration-200 cursor-grab active:cursor-grabbing flex flex-col gap-3 relative z-10 bg-[#131B2E]/85 backdrop-blur-xl shadow-[0_8px_28px_rgba(0,0,0,0.34)] ${
                     isProfit
                         ? 'border border-emerald-500/60 hover:border-emerald-400/80'
                         : 'border border-rose-500/60 hover:border-rose-400/80'
@@ -558,7 +558,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
     }, [closingTrade, exitPriceDraft]);
 
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             {/* Top Glass Header */}
             <header className="glass-header px-4 py-3 rounded-2xl flex items-center justify-between shadow-xl">
                 <div className="flex items-center gap-2.5">

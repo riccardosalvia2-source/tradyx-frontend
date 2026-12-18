@@ -209,7 +209,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                 hideInternalTicker
                     ? 'h-[calc(100dvh-2.25rem)] md:h-[calc(100dvh-5.75rem)]'
                     : 'h-[100dvh]'
-            } bg-[#0D131F] overflow-hidden select-none flex flex-col`}
+            } bg-[#0B101B] overflow-hidden select-none flex flex-col`}
         >
             {/* Optional standalone ticker bar if AtlasTerminalView is mounted outside MobileAppLayout */}
             {!hideInternalTicker && !hideGlobeOnMobileOverlay && (
@@ -223,7 +223,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                 {/* COLUMN 1 (LEFT — DESKTOP): COLLAPSIBLE OBSIDIAN GLASS ATLAS DIRECTORY */}
                 {isDesktop && isDirectoryOpen && (
                     <aside className="w-[268px] xl:w-[292px] shrink-0 h-full p-3 pr-0 z-20 flex flex-col">
-                        <div className="w-full h-full rounded-2xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15 shadow-[0_10px_32px_rgba(0,0,0,0.38)] flex flex-col overflow-hidden">
+                        <div className="w-full h-full rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12] shadow-[0_10px_32px_rgba(0,0,0,0.38)] flex flex-col overflow-hidden">
                             {/* Directory Header */}
                             <div className="p-3 border-b border-white/15 space-y-2.5">
                                 <div className="flex items-center justify-between gap-2">

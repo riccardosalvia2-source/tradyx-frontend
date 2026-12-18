@@ -25,6 +25,7 @@ import { triggerHaptic } from '../../services/circuitBreakerService';
 import { checkCurrentSessionDoomRisk } from '../../services/correlationOfDoomService';
 import { StoryCardModal } from '../StoryCardModal';
 import { UlyssesProtocolModal } from '../UlyssesProtocolModal';
+import { TradeLiveChartCard } from '../trade/TradeLiveChartCard';
 import { 
     TrendingUp, 
     TrendingDown, 
@@ -615,7 +616,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     };
 
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             
             {/* Top Compact Section Header */}
             <header className="w-full flex items-center justify-between py-2.5 px-3 rounded-2xl glass-header">
@@ -719,6 +720,26 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     </div>
                 </div>
             )}
+
+            {/* 2K SPLIT WORKSPACE: LEFT 7 COLS (LIVE CHART + VOICE/OCR) | RIGHT 5 COLS (ORDER TICKET + R:R) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-4">
+            {/* LIVE INTERACTIVE CANDLESTICK / LINE CHART + BIG LONG/SHORT BUTTONS */}
+            <TradeLiveChartCard
+                symbol={assetPair}
+                entryPriceStr={entryPrice}
+                stopLossStr={stopLoss}
+                takeProfitStr={takeProfit}
+                direction={direction}
+                onSelectDirection={(dir) => {
+                    triggerHaptic('click');
+                    setDirection(dir);
+                }}
+                onSyncLivePrice={(livePx) => {
+                    const dec = livePx < 5 ? 4 : 2;
+                    setEntryPrice(livePx.toFixed(dec));
+                }}
+            />
 
             {/* DUAL MODE ENGINE ACTION BAR: VOICE-TO-TRADE & SCREENSHOT CON ANTEPRIMA */}
             <div className="w-full space-y-3 font-mono">
@@ -965,9 +986,12 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     })()}
                 </div>
             </div>
+            </div>
 
+            {/* RIGHT 5 COLS: COMPLETE ORDER TICKET + AUTOMATIC R:R CALCULATOR */}
+            <div className="lg:col-span-5 w-full min-w-0">
             {/* MAIN FLEXIBLE JOURNALING FORM */}
-            <form onSubmit={handleFormSubmit} className="w-full rounded-2xl glass-panel p-4 sm:p-5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] space-y-4">
+            <form onSubmit={handleFormSubmit} className="w-full rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12] p-4 sm:p-5 shadow-[0_10px_32px_rgba(0,0,0,0.38)] space-y-4">
                 
                 {/* 1. SELETTORI ASSET / SYMBOL & STRATEGY */}
                 <div className="space-y-2 font-mono">
@@ -1338,23 +1362,60 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     />
                 </div>
 
-                {/* 8. PULSANTE SEMPRE VERDE, PULITO E ATTIVO: "COMMIT SESSION LOG" */}
+                {/* LIVE RISK / REWARD (R:R) CALCULATOR STRIP */}
+                {(() => {
+                    const ePx = parseOptionalTradeNumber(entryPrice);
+                    const sPx = parseOptionalTradeNumber(stopLoss);
+                    const tPx = parseOptionalTradeNumber(takeProfit);
+                    const qty = parseOptionalTradeNumber(positionSize) ?? 1;
+                    const riskPerUnit = ePx && sPx ? Math.abs(ePx - sPx) : 0;
+                    const rewardPerUnit = ePx && tPx ? Math.abs(tPx - ePx) : 0;
+                    const rrVal = riskPerUnit > 0 && rewardPerUnit > 0 ? rewardPerUnit / riskPerUnit : null;
+                    const riskTotal = riskPerUnit * qty;
+                    const rewardTotal = rewardPerUnit * qty;
+                    return (
+                        <div className="p-3 rounded-xl bg-[#0B101B]/75 border border-white/[0.1] grid grid-cols-3 gap-2 font-mono text-center tabular-nums">
+                            <div className="min-w-0">
+                                <span className="text-[9px] uppercase text-slate-400 block">Risk (SL)</span>
+                                <strong className="text-xs font-black text-[#EF4444]">
+                                    {riskTotal > 0 ? formatMoney(-riskTotal, true) : '—'}
+                                </strong>
+                            </div>
+                            <div className="min-w-0">
+                                <span className="text-[9px] uppercase text-slate-400 block">Reward (TP)</span>
+                                <strong className="text-xs font-black text-[#10B981]">
+                                    {rewardTotal > 0 ? formatMoney(rewardTotal, true) : '—'}
+                                </strong>
+                            </div>
+                            <div className="min-w-0">
+                                <span className="text-[9px] uppercase text-slate-400 block">R:R Ratio</span>
+                                <strong className="text-xs font-black text-[#FACC15]">
+                                    {rrVal ? `1 : ${rrVal.toFixed(2)}` : riskReward || '—'}
+                                </strong>
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {/* 8. PULSANTE PRIMARIO "AGGIUNGI TRADE" */}
                 <button
                     type="submit"
                     disabled={isSubmitting}
                     className={`w-full min-h-[52px] h-13 rounded-xl font-sans font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
                         isSubmitting
                             ? 'bg-slate-800 text-slate-500 border border-white/5 cursor-wait opacity-70'
-                            : 'bg-[#10B981] hover:bg-[#059669] text-white shadow-[#10B981]/25'
+                            : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#0B101B] shadow-[#F59E0B]/25'
                     }`}
                 >
-                    <Zap className="w-4 h-4 text-white" />
+                    <Zap className="w-4 h-4" />
                     <span>
-                        {isSubmitting ? 'COMMITTING TO VAULT...' : 'COMMIT SESSION LOG'}
+                        {isSubmitting ? 'SALVATAGGIO IN CORSO...' : 'AGGIUNGI TRADE'}
                     </span>
                 </button>
 
             </form>
+            </div>
+            </div>
 
             {/* LUXURY STORY CARD MODAL (POST-COMMIT SHARING) */}
             {showStoryModal && lastCommittedTrade && (

@@ -334,7 +334,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                         <div className="w-full min-w-0 flex flex-col gap-4">
                             {/* Macro Key Indicators Grid (Spacious 2x2) */}
                             <div className="grid grid-cols-2 gap-2.5 font-mono">
-                                <div className="p-3 rounded-xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15">
+                                <div className="p-3 rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12]">
                                     <span className="text-[9px] uppercase text-slate-300 block">
                                         PIL YoY
                                     </span>
@@ -349,7 +349,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.gdpGrowth.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-3 rounded-xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15">
+                                <div className="p-3 rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12]">
                                     <span className="text-[9px] uppercase text-slate-300 block">
                                         Inflazione CPI
                                     </span>
@@ -357,7 +357,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.inflationCpi.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-3 rounded-xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15">
+                                <div className="p-3 rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12]">
                                     <span className="text-[9px] uppercase text-slate-300 block">
                                         Tasso Centrale
                                     </span>
@@ -365,7 +365,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.policyRate.toFixed(2)}%
                                     </strong>
                                 </div>
-                                <div className="p-3 rounded-xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15">
+                                <div className="p-3 rounded-xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12]">
                                     <span className="text-[9px] uppercase text-slate-300 block">
                                         Bond 10Y
                                     </span>
@@ -376,7 +376,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             </div>
 
                             {/* FDI Donut Ring + Sectoral Horizontal Bars */}
-                            <div className="p-3.5 rounded-2xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15 space-y-3">
+                            <div className="p-3.5 rounded-2xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12] space-y-3">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-1.5">
                                         <LayoutGrid className="w-3.5 h-3.5 text-[#10B981]" />
@@ -453,7 +453,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             </div>
 
                             {/* Compact Markets Table with Green/Red Mini-Sparklines */}
-                            <div className="p-3.5 rounded-2xl bg-[#161F30]/75 backdrop-blur-xl border border-white/15 space-y-2.5">
+                            <div className="p-3.5 rounded-2xl bg-[#131B2E]/85 backdrop-blur-xl border border-white/[0.12] space-y-2.5">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
@@ -1075,7 +1075,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full h-full bg-[#161F30]/78 backdrop-blur-2xl border-l border-white/15 shadow-[-12px_0_36px_rgba(0,0,0,0.38)] overflow-y-auto text-white"
+                className="w-full h-full bg-[#131B2E]/85 backdrop-blur-2xl border-l border-white/[0.12] shadow-[-12px_0_36px_rgba(0,0,0,0.4)] overflow-y-auto text-white"
             >
                 {drawerInner}
             </motion.aside>

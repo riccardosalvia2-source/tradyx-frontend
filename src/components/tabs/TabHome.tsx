@@ -130,11 +130,11 @@ export const TabHome: React.FC<TabHomeProps> = ({
     const displayInitial = displayName ? displayName.charAt(0).toUpperCase() : 'T';
 
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             
-            {/* 1. WELCOME + ATLAS + BALANCE/KPI (LAYOUT VERTICALE PULITO) */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
-                <div className="w-full min-w-0 flex flex-col gap-4">
+            {/* 1. ROW 1 (BENTO 12-COL): WELCOME + ATLAS LAUNCHER (5 COLS) | AVAILABLE BALANCE + 4 KPI (7 COLS) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-5 w-full min-w-0 flex flex-col gap-4">
                     <header className="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl glass-header">
                         <div className="flex items-center gap-3 min-w-0">
                             <button
@@ -228,9 +228,9 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     </GlowCard>
                 </div>
 
-                {/* Main Available Balance & Key KPIs */}
-                <div className="w-full min-w-0">
-                    <GlowCard variant="emerald" className="p-5 sm:p-6">
+                {/* Right 7 cols: Main Available Balance & 4 Key KPIs */}
+                <div className="lg:col-span-7 w-full min-w-0">
+                    <GlowCard variant="amber" className="p-5 sm:p-6">
                 <div className="absolute top-0 right-0 w-44 h-44 bg-[#10B981]/5 blur-[60px] rounded-full pointer-events-none" />
                 <div className="absolute bottom-0 left-0 w-36 h-36 bg-[#2563EB]/10 blur-[50px] rounded-full pointer-events-none" />
 
@@ -338,10 +338,10 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 </div>
             </div>
 
-            {/* 2. PERFORMANCE FLOW + MONTHLY ALLOCATION & WATCHLIST (VERTICALE ARIOSO) */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
-                {/* Performance Flow Institutional Chart */}
-                <GlowCard className="w-full min-w-0 p-5 sm:p-6">
+            {/* 2. ROW 2 (BENTO 12-COL): PERFORMANCE FLOW (8 COLS) + MONTHLY CAPITAL ALLOCATION DONUT (4 COLS) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left 8 cols: Performance Flow Institutional Chart */}
+                <GlowCard className="lg:col-span-8 w-full min-w-0 p-5 sm:p-6">
                     <div className="space-y-4">
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-white">
@@ -412,60 +412,97 @@ export const TabHome: React.FC<TabHomeProps> = ({
                     </div>
                 </GlowCard>
 
-                {/* Monthly Allocation + Watchlist Live */}
-                <div className="w-full min-w-0 flex flex-col gap-4">
+                {/* Right 4 cols: Monthly Capital Allocation with Donut Ring */}
+                <div className="lg:col-span-4 w-full min-w-0 flex flex-col gap-5">
                     <GlowCard className="p-5">
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
-                                <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-300 min-w-0">
-                                    <Layers className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-between gap-2 border-b border-white/[0.1] pb-2.5">
+                                <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-200 min-w-0">
+                                    <Layers className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
                                     <span className="truncate">MONTHLY ALLOCATION</span>
                                 </div>
-                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40 uppercase shrink-0">
+                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#F59E0B]/20 text-[#FACC15] border border-[#F59E0B]/40 uppercase shrink-0">
                                     OPTIMAL
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-                                <div className="space-y-0.5">
-                                    <span className="text-[10px] text-[#9CA3AF] uppercase">Monthly Budget:</span>
-                                    <div className="text-sm sm:text-base font-extrabold text-white">
-                                        <AnimatedNumber
-                                            value={startingCapital}
-                                            format="currency"
-                                            currencySymbol={baseCurrency.symbol}
+                            {/* Crisp Allocation Donut Ring + Figures */}
+                            <div className="flex items-center gap-4">
+                                <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                                    <svg className="w-full h-full -rotate-90" viewBox="0 0 96 96">
+                                        <circle
+                                            cx="48"
+                                            cy="48"
+                                            r="36"
+                                            fill="transparent"
+                                            stroke="rgba(255,255,255,0.08)"
+                                            strokeWidth="10"
                                         />
+                                        <circle
+                                            cx="48"
+                                            cy="48"
+                                            r="36"
+                                            fill="transparent"
+                                            stroke="#F59E0B"
+                                            strokeWidth="10"
+                                            strokeDasharray={`${(Math.min(100, Math.max(8, Number(utilizationRate) || 12)) / 100) * 226.2} 226.2`}
+                                            strokeLinecap="round"
+                                        />
+                                    </svg>
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
+                                        <span className="text-xs font-black text-[#FACC15] tabular-nums">
+                                            <AnimatedNumber value={Number(utilizationRate) || 0} format="percent" decimals={1} />
+                                        </span>
+                                        <span className="text-[8px] text-slate-400 uppercase">USED</span>
                                     </div>
                                 </div>
-                                <div className="space-y-0.5 text-right">
-                                    <span className="text-[10px] text-[#9CA3AF] uppercase">Remaining:</span>
-                                    <div className="text-sm sm:text-base font-extrabold text-[#10B981]">
-                                        <AnimatedNumber
-                                            value={budgetRemaining}
-                                            format="currency"
-                                            currencySymbol={baseCurrency.symbol}
-                                        />
+
+                                <div className="flex-1 min-w-0 space-y-2.5 text-xs font-mono">
+                                    <div className="space-y-0.5">
+                                        <span className="text-[10px] text-slate-400 uppercase block">Monthly Budget</span>
+                                        <div className="text-sm sm:text-base font-extrabold text-white tabular-nums">
+                                            <AnimatedNumber
+                                                value={startingCapital}
+                                                format="currency"
+                                                currencySymbol={baseCurrency.symbol}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <span className="text-[10px] text-slate-400 uppercase block">Remaining</span>
+                                        <div className="text-sm sm:text-base font-extrabold text-[#10B981] tabular-nums">
+                                            <AnimatedNumber
+                                                value={budgetRemaining}
+                                                format="currency"
+                                                currencySymbol={baseCurrency.symbol}
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
                             <div className="space-y-1 pt-1 font-mono">
-                                <div className="flex justify-between text-[10px] text-[#9CA3AF]">
-                                    <span>Utilization</span>
-                                    <span className="font-bold text-[#10B981]">
+                                <div className="flex justify-between text-[10px] text-slate-400">
+                                    <span>Capital Utilization</span>
+                                    <span className="font-bold text-[#FACC15]">
                                         <AnimatedNumber value={Number(utilizationRate) || 0} format="percent" decimals={1} />
                                     </span>
                                 </div>
-                                <div className="w-full h-2 rounded-full bg-[#08090C] overflow-hidden border border-white/5">
+                                <div className="w-full h-2 rounded-full bg-[#0B101B] overflow-hidden border border-white/10">
                                     <div 
-                                        className="h-full bg-gradient-to-r from-[#10B981] to-[#2563EB] rounded-full transition-all duration-500"
-                                        style={{ width: `${Math.max(4, Number(utilizationRate))}%` }}
+                                        className="h-full bg-gradient-to-r from-[#F59E0B] to-[#FACC15] rounded-full transition-all duration-500"
+                                        style={{ width: `${Math.max(6, Number(utilizationRate))}%` }}
                                     />
                                 </div>
                             </div>
                         </div>
                     </GlowCard>
+                </div>
+            </div>
 
+            {/* 3. ROW 3 (BENTO 12-COL): LIVE WATCHLIST (5 COLS) + RECENT TRADES & AI INSIGHT (7 COLS) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-5 w-full min-w-0">
                     {/* Watchlist Live Card */}
                     <GlowCard className="p-5">
                         <div className="space-y-3">
@@ -577,12 +614,11 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 </div>
             </GlowCard>
                 </div>
-            </div>
 
-            {/* 3. ULTIME OPERAZIONI + AI INSIGHT & QUICK ACTIONS */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
-                {/* Ultime Operazioni */}
-                <GlowCard className="w-full min-w-0 p-5">
+                {/* Right 7 cols: Ultime Operazioni + Alice & Corrado AI Insight & Quick Actions */}
+                <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-5">
+                    {/* Ultime Operazioni */}
+                    <GlowCard className="w-full min-w-0 p-5">
                     <div className="space-y-3">
                         <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                             <span className="text-xs font-mono font-black text-white uppercase tracking-wider">
@@ -709,6 +745,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                             <ChevronRight className="w-4 h-4 text-[#050A08] shrink-0" />
                         </button>
                     </div>
+                </div>
                 </div>
             </div>
 

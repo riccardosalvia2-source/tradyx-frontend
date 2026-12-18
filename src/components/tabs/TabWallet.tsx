@@ -64,7 +64,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
     };
 
     return (
-        <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none overflow-x-hidden">
             
             {/* Top Compact Section Header */}
             <header className="w-full flex items-center justify-between py-2.5 px-3 rounded-2xl glass-header">
@@ -95,9 +95,9 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                 </div>
             )}
 
-            {/* Clean Vertical Wallet Stack */}
-            <div className="w-full min-w-0 flex flex-col gap-4">
-            <div className="w-full min-w-0 flex flex-col gap-4">
+            {/* 2K WALLET SPLIT GRID: LEFT 7 COLS (EQUITY + RISK PROTOCOL + GROWTH CURVE + DEPOSIT) | RIGHT 5 COLS (MULTI-ASSET DONUT + PROP SHIELD + SECURITY) */}
+            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7 w-full min-w-0 flex flex-col gap-5">
             {/* 1. BOX "DEPOSITO FONDO MENSILE" */}
             <GlowCard className="p-4 sm:p-5">
                 <div className="space-y-3">
@@ -200,9 +200,87 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                 </div>
             </GlowCard>
 
+            {/* 3. CAPITAL GROWTH CURVE */}
+            <GlowCard className="p-5">
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.1] pb-2">
+                        <span className="text-xs font-mono font-bold text-white uppercase">
+                            CAPITAL GROWTH CURVE
+                        </span>
+                        <span className="text-[10px] font-mono font-bold text-[#FACC15]">
+                            NET EQUITY PROGRESSION
+                        </span>
+                    </div>
+                    <div className="w-full h-36 rounded-xl bg-[#0B101B]/75 border border-white/[0.08] p-3">
+                        <svg viewBox="0 0 360 110" className="w-full h-full overflow-visible">
+                            <defs>
+                                <linearGradient id="walletEquityGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.32" />
+                                    <stop offset="100%" stopColor="#0B101B" stopOpacity="0" />
+                                </linearGradient>
+                            </defs>
+                            <line x1="0" y1="25" x2="360" y2="25" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+                            <line x1="0" y1="65" x2="360" y2="65" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+                            <path
+                                d="M 8 88 L 78 72 L 148 78 L 218 48 L 288 34 L 352 20 L 352 106 L 8 106 Z"
+                                fill="url(#walletEquityGrad)"
+                            />
+                            <path
+                                d="M 8 88 L 78 72 L 148 78 L 218 48 L 288 34 L 352 20"
+                                fill="none"
+                                stroke="#F59E0B"
+                                strokeWidth="2.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                    </div>
+                </div>
+            </GlowCard>
+
             </div>
 
-            <div className="w-full min-w-0 flex flex-col gap-4">
+            <div className="lg:col-span-5 w-full min-w-0 flex flex-col gap-5">
+            {/* MULTI-ASSET ALLOCATION DONUT CARD */}
+            <GlowCard variant="amber" className="p-5">
+                <div className="space-y-3.5">
+                    <div className="flex items-center justify-between border-b border-white/[0.1] pb-2">
+                        <span className="text-xs font-mono font-bold text-white uppercase">
+                            MULTI-ASSET ALLOCATION
+                        </span>
+                        <span className="text-[10px] font-mono font-bold text-[#FACC15]">PORTFOLIO MIX</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                            <svg className="w-full h-full -rotate-90" viewBox="0 0 96 96">
+                                <circle cx="48" cy="48" r="36" fill="transparent" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+                                <circle cx="48" cy="48" r="36" fill="transparent" stroke="#F59E0B" strokeWidth="10" strokeDasharray="95 226.2" strokeDashoffset="0" />
+                                <circle cx="48" cy="48" r="36" fill="transparent" stroke="#10B981" strokeWidth="10" strokeDasharray="65 226.2" strokeDashoffset="-95" />
+                                <circle cx="48" cy="48" r="36" fill="transparent" stroke="#38BDF8" strokeWidth="10" strokeDasharray="66.2 226.2" strokeDashoffset="-160" />
+                            </svg>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
+                                <span className="text-[10px] font-black text-white">100%</span>
+                                <span className="text-[8px] text-slate-400">ALLOC</span>
+                            </div>
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1.5 font-mono text-[11px]">
+                            <div className="flex items-center justify-between">
+                                <span className="flex items-center gap-1.5 text-slate-200"><span className="w-2 h-2 rounded-full bg-[#F59E0B]" /> Cash Reserve</span>
+                                <strong className="text-white tabular-nums">42%</strong>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="flex items-center gap-1.5 text-slate-200"><span className="w-2 h-2 rounded-full bg-[#10B981]" /> Crypto &amp; FX</span>
+                                <strong className="text-white tabular-nums">29%</strong>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="flex items-center gap-1.5 text-slate-200"><span className="w-2 h-2 rounded-full bg-[#38BDF8]" /> Equities &amp; Indices</span>
+                                <strong className="text-white tabular-nums">29%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </GlowCard>
+
             {/* PROP FIRM SHIELD PRESET WIDGET (4% ALERT / 5% DRAWDOWN GUARD) */}
             <PropFirmShieldWidget />
 
@@ -305,6 +383,65 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
             </GlowCard>
             </div>
             </div>
+
+            {/* FULL-WIDTH CAPITAL LEDGER TABLE */}
+            <GlowCard className="p-5">
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.1] pb-2">
+                        <span className="text-xs font-mono font-bold text-white uppercase">
+                            CAPITAL LEDGER
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400">
+                            ULTIME MOVIMENTAZIONI REALIZZATE
+                        </span>
+                    </div>
+                    <div className="w-full overflow-x-auto">
+                        <table className="w-full text-left border-collapse font-mono text-xs tabular-nums">
+                            <thead>
+                                <tr className="border-b border-white/[0.08] text-[10px] uppercase text-slate-400">
+                                    <th className="py-2 pr-3">Data</th>
+                                    <th className="py-2 px-3">Asset / Voce</th>
+                                    <th className="py-2 px-3">Tipo</th>
+                                    <th className="py-2 pl-3 text-right">Impatto</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.06]">
+                                <tr>
+                                    <td className="py-2.5 pr-3 text-slate-400">Ciclo Corrente</td>
+                                    <td className="py-2.5 px-3 font-bold text-white">Deposito Budget Mensile</td>
+                                    <td className="py-2.5 px-3">
+                                        <span className="px-2 py-0.5 rounded bg-[#F59E0B]/15 text-[#FACC15] text-[9px] font-black">
+                                            ALLOCATION
+                                        </span>
+                                    </td>
+                                    <td className="py-2.5 pl-3 text-right font-black text-white">
+                                        {formatMoney(safeBudget, false)}
+                                    </td>
+                                </tr>
+                                {(safeTrades.length > 0 ? safeTrades : DEFAULT_MOCK_TRADES).slice(0, 6).map((t) => {
+                                    const pnlNum = Number(t?.pnl) || 0;
+                                    return (
+                                        <tr key={t.id}>
+                                            <td className="py-2.5 pr-3 text-slate-400">
+                                                {new Date(t.created_at).toLocaleDateString('it-IT')}
+                                            </td>
+                                            <td className="py-2.5 px-3 font-bold text-white">{t.asset_pair}</td>
+                                            <td className="py-2.5 px-3">
+                                                <span className={`px-2 py-0.5 rounded text-[9px] font-black ${t.direction === 'LONG' ? 'bg-emerald-500/15 text-[#10B981]' : 'bg-rose-500/15 text-[#EF4444]'}`}>
+                                                    {t.direction}
+                                                </span>
+                                            </td>
+                                            <td className={`py-2.5 pl-3 text-right font-black ${pnlNum >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
+                                                {formatMoney(pnlNum, true)}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </GlowCard>
 
         </div>
     );

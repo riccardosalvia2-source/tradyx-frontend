@@ -330,7 +330,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 )}
 
                 {/* LIVE 1s Controls + Ticker Filter */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#161F30]/75 border border-white/15">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#131B2E]/85 border border-white/[0.12]">
                     <div className="flex items-center justify-between sm:justify-start gap-2.5">
                         <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black border ${
@@ -482,7 +482,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                             ? 'bg-emerald-500/[0.10] border-emerald-500/45'
                             : asset.flash === 'down'
                             ? 'bg-rose-500/[0.10] border-rose-500/45'
-                            : 'bg-[#161F30]/78 border-white/15 hover:border-white/25';
+                            : 'bg-[#131B2E]/85 border-white/[0.12] hover:border-white/25';
 
                         return (
                             <div
