@@ -41,6 +41,11 @@ export interface ClientCandlesResult {
     candles: ChartCandle[];
     source: ChartDataSource;
     isLive: boolean;
+    lastPrice?: number | null;
+    high24h?: number | null;
+    low24h?: number | null;
+    changeAbs?: number;
+    changePct?: number;
     marketClosed?: boolean;
     marketStatusLabel?: string;
     hasMoreHistory: boolean;
@@ -265,21 +270,52 @@ export async function fetchCandlesHistory(params: {
             const payload = (await res.json()) as ClientCandlesResult;
             if (payload && Array.isArray(payload.candles)) {
                 const validCandles = mergeAndSortCandles([], payload.candles);
-                if (validCandles.length > 0 && payload.isLive) {
+                // Accept ALL real historical candles (whether exchange is OPEN or CLOSED on weekend!)
+                if (validCandles.length > 0) {
                     if (!params.to) {
                         writePersistedCandleCache(cleanSymbol, params.interval, validCandles);
                     }
+                    const lastBar = validCandles[validCandles.length - 1];
+                    const priorBar =
+                        validCandles.length >= 2 ? validCandles[validCandles.length - 2] : lastBar;
+                    const sessionBars = validCandles.slice(
+                        -Math.min(validCandles.length, isIntraday ? 24 : 1)
+                    );
+                    const high24h =
+                        payload.high24h && payload.high24h > 0
+                            ? payload.high24h
+                            : Math.max(...sessionBars.map((b) => b.high));
+                    const low24h =
+                        payload.low24h && payload.low24h > 0
+                            ? payload.low24h
+                            : Math.min(...sessionBars.map((b) => b.low));
+                    const lastPrice =
+                        payload.lastPrice && payload.lastPrice > 0 ? payload.lastPrice : lastBar.close;
+
                     const normalized: ClientCandlesResult = {
                         symbol: payload.symbol || cleanSymbol,
                         interval: params.interval,
                         candles: validCandles,
                         source: payload.source || 'yahoo',
-                        isLive: true,
+                        isLive: Boolean(payload.isLive),
+                        lastPrice,
+                        high24h,
+                        low24h,
+                        changeAbs:
+                            payload.changeAbs ??
+                            Number((lastBar.close - priorBar.close).toFixed(4)),
+                        changePct:
+                            payload.changePct ??
+                            (priorBar.close > 0
+                                ? Number(
+                                      (((lastBar.close - priorBar.close) / priorBar.close) * 100).toFixed(2)
+                                  )
+                                : 0),
                         marketClosed: payload.marketClosed,
                         marketStatusLabel: payload.marketStatusLabel,
                         hasMoreHistory: Boolean(payload.hasMoreHistory),
                         earliestTime: validCandles[0]?.time ?? null,
-                        latestTime: validCandles[validCandles.length - 1]?.time ?? null,
+                        latestTime: lastBar?.time ?? null,
                         cached: payload.cached,
                         cacheLayer: payload.cacheLayer,
                         notice: payload.notice

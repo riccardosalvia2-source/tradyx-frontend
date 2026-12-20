@@ -15,6 +15,7 @@
 import { NormalizedQuote } from './types';
 import { fetchEodhdRealTimeQuotes, isEodhdConfigured } from './eodhdClient';
 import { fetchYahooQuotes } from './yahooClient';
+import { fetchStooqCandles } from './stooqClient';
 import { resolveSymbol } from './symbolMapper';
 import { isMarketOpenNow, logProviderDiagnostic } from './marketHours';
 
@@ -280,6 +281,36 @@ export async function fetchOrderedMultiAssetQuotes(symbols: string[]): Promise<{
         if (missingAfterYh.length > 0 && isConfiguredKey(twelveKey, 'your_twelvedata_api_key')) {
             const tdBatch = await fetchTwelveDataBatched(missingAfterYh, twelveKey);
             recordFreshQuotes(tdBatch, 'twelvedata');
+        }
+
+        // 6. Step E: Stooq real last-close CSV fallback (zero API key, never blocked on Vercel)
+        const missingAfterTd = needFetch.filter((s) => !quotes[s]).slice(0, 6);
+        if (missingAfterTd.length > 0) {
+            const stooqBatch: Record<string, NormalizedQuote> = {};
+            const nowIso = new Date().toISOString();
+            await Promise.all(
+                missingAfterTd.map(async (sym) => {
+                    const bars = await fetchStooqCandles({ symbol: sym, interval: '1D', limit: 5 });
+                    if (!bars || bars.length === 0) return;
+                    const last = bars[bars.length - 1];
+                    const prev = bars.length >= 2 ? bars[bars.length - 2] : last;
+                    const pct =
+                        prev.close > 0
+                            ? Number((((last.close - prev.close) / prev.close) * 100).toFixed(2))
+                            : 0;
+                    stooqBatch[sym.toUpperCase()] = {
+                        symbol: sym.toUpperCase(),
+                        price: last.close,
+                        changePct: pct,
+                        dayHigh: last.high,
+                        dayLow: last.low,
+                        volume: last.volume,
+                        source: 'yahoo',
+                        updatedAt: nowIso
+                    };
+                })
+            );
+            recordFreshQuotes(stooqBatch, 'stooq_eod');
         }
     }
 

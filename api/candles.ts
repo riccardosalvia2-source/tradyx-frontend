@@ -110,10 +110,37 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             `${result.source}${result.cached ? ` (${result.cacheLayer || 'cache'})` : ''}`
         );
 
+        // Derive exact last-session summary metrics directly from real historical candles
+        // so closed/weekend markets NEVER show 0.00!
+        const bars = result.candles;
+        const lastBar = bars.length > 0 ? bars[bars.length - 1] : null;
+        const priorBar = bars.length >= 2 ? bars[bars.length - 2] : lastBar;
+        const sessionWindow = bars.slice(-Math.min(bars.length, isIntradayInterval(result.interval) ? 24 : 1));
+        const derivedHigh =
+            sessionWindow.length > 0
+                ? Math.max(...sessionWindow.map((b) => b.high))
+                : lastBar?.high ?? null;
+        const derivedLow =
+            sessionWindow.length > 0
+                ? Math.min(...sessionWindow.map((b) => b.low))
+                : lastBar?.low ?? null;
+        const derivedLastPrice = lastBar?.close ?? null;
+        const derivedChangeAbs =
+            lastBar && priorBar ? Number((lastBar.close - priorBar.close).toFixed(4)) : 0;
+        const derivedChangePct =
+            lastBar && priorBar && priorBar.close > 0
+                ? Number((((lastBar.close - priorBar.close) / priorBar.close) * 100).toFixed(2))
+                : 0;
+
         res.status(200).json({
             ...result,
+            lastPrice: derivedLastPrice,
+            high24h: derivedHigh,
+            low24h: derivedLow,
+            changeAbs: derivedChangeAbs,
+            changePct: derivedChangePct,
             marketClosed: !marketSession.isOpen,
-            marketStatusLabel: marketSession.badgeLabel
+            marketStatusLabel: marketSession.isOpen ? 'LIVE 1s' : 'CHIUSO • Ultima seduta'
         });
     } catch {
         // Never emit unhandled 500s to the chart UI

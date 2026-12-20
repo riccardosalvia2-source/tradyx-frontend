@@ -27,6 +27,8 @@ import { useTradeStore } from '../../store/useTradeStore';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 import { parseTradeNumber, parseOptionalTradeNumber } from '../../utils/tradeMath';
 import { triggerHaptic } from '../../services/circuitBreakerService';
+import { fetchCandlesHistory, ChartTimeframe } from '../../services/candleService';
+import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 
 export type InlineTimeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D';
 export type InlineChartMode = 'CANDLE' | 'LINE';
@@ -174,22 +176,65 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
     });
     const livePriceRef = useRef<number>(asset?.price ?? 0);
 
-    const dec = asset ? asset.decimals ?? (asset.price < 5 ? 4 : 2) : 2;
+    const dec = asset ? asset.decimals ?? (asset.price > 0 && asset.price < 5 ? 4 : 2) : 2;
+    const inlineMarketSession = isMarketOpenNow(asset?.category || 'STOCKS');
 
-    // Reset state when asset or timeframe changes
+    // Load REAL historical candles from /api/candles (even when markets are CLOSED on weekends!)
+    // and auto-derive lastPrice & Prezzo Entrata from the last candle close so it's NEVER 0.00!
     useEffect(() => {
         if (!asset) return;
-        setCandles(buildCandleSeries(asset, timeframe));
-        setLivePrice(asset.price);
-        livePriceRef.current = asset.price;
+        let cancelled = false;
+        const apiTf: ChartTimeframe =
+            timeframe === '1H' ? '1h' : timeframe === '4H' ? '4h' : timeframe;
+
+        if (asset.price > 0) {
+            setLivePrice(asset.price);
+            livePriceRef.current = asset.price;
+            setCandles(buildCandleSeries(asset, timeframe));
+        }
         setHoverIdx(null);
-    }, [asset?.id, asset?.symbol, timeframe]);
+
+        fetchCandlesHistory({
+            symbol: asset.symbol,
+            interval: apiTf,
+            limit: 120,
+            fallbackAnchorPrice: asset.price,
+            category: asset.category
+        }).then((res) => {
+            if (cancelled || res.candles.length === 0) return;
+            const mapped: CandlePoint[] = res.candles.slice(-80).map((b) => ({
+                timestamp: b.time * 1000,
+                open: b.open,
+                high: b.high,
+                low: b.low,
+                close: b.close
+            }));
+            setCandles(mapped);
+            const lastClose = res.lastPrice && res.lastPrice > 0 ? res.lastPrice : mapped[mapped.length - 1].close;
+            if (lastClose > 0) {
+                livePriceRef.current = lastClose;
+                setLivePrice(lastClose);
+                setEntryInput((prev) => {
+                    const parsed = parseOptionalTradeNumber(prev);
+                    return !parsed || parsed <= 0 ? lastClose.toFixed(dec) : prev;
+                });
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [asset?.id, asset?.symbol, timeframe, dec]);
 
     // Reset order drawer when switching asset
     useEffect(() => {
         if (!asset) return;
         setSelectedSide(null);
-        setEntryInput(asset.price.toFixed(asset.decimals ?? (asset.price < 5 ? 4 : 2)));
+        setEntryInput(
+            asset.price > 0
+                ? asset.price.toFixed(asset.decimals ?? (asset.price < 5 ? 4 : 2))
+                : ''
+        );
         setQtyInput('1.0');
         setLeverage('5x');
         setSlInput('');
@@ -268,8 +313,11 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 ? 0.00018
                 : 0.00045;
         const timer = setInterval(() => {
+            // Pause 1s auto-tick when the exchange is CLOSED (keep exact Friday close steady!)
+            if (!isMarketOpenNow(asset.category).isOpen) return;
             if (Date.now() - lastWsAt < 2500) return;
-            const base = livePriceRef.current || asset.price || 100;
+            const base = livePriceRef.current || asset.price;
+            if (!Number.isFinite(base) || base <= 0) return;
             const delta = (Math.random() - 0.495) * base * vol;
             applyTick(Number(Math.max(0.0001, base + delta).toFixed(dec)));
         }, 1000);
@@ -478,9 +526,21 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 <span className="px-1.5 py-0.5 rounded bg-white/[0.07] text-[9px] font-mono font-bold text-slate-300 uppercase">
                                     {asset.category}
                                 </span>
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-[9px] font-mono font-black text-[#10B981]">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                                    LIVE 1s
+                                <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-mono font-black ${
+                                        inlineMarketSession.isOpen
+                                            ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]'
+                                            : 'bg-slate-700/60 border-white/15 text-slate-200'
+                                    }`}
+                                >
+                                    <span
+                                        className={`w-1.5 h-1.5 rounded-full ${
+                                            inlineMarketSession.isOpen
+                                                ? 'bg-[#10B981] animate-pulse'
+                                                : 'bg-[#FACC15]'
+                                        }`}
+                                    />
+                                    {inlineMarketSession.isOpen ? 'LIVE 1s' : 'CHIUSO • Ultima seduta'}
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-400 truncate mt-0.5">

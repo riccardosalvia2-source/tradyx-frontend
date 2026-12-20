@@ -244,22 +244,29 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     ) => {
         const dir = overrideDirection ?? direction;
         const dec = asset.decimals;
+        const hasPrice = Number.isFinite(asset.price) && asset.price > 0;
         const slOffset =
             asset.category === 'FOREX' ? 0.0035 : asset.category === 'BONDS' ? 0.025 : 0.01;
         const tpOffset =
             asset.category === 'FOREX' ? 0.009 : asset.category === 'BONDS' ? 0.055 : 0.027;
-        const nextSl =
-            dir === 'LONG' ? asset.price * (1 - slOffset) : asset.price * (1 + slOffset);
-        const nextTp =
-            dir === 'LONG' ? asset.price * (1 + tpOffset) : asset.price * (1 - tpOffset);
+        const nextSl = hasPrice
+            ? dir === 'LONG'
+                ? asset.price * (1 - slOffset)
+                : asset.price * (1 + slOffset)
+            : 0;
+        const nextTp = hasPrice
+            ? dir === 'LONG'
+                ? asset.price * (1 + tpOffset)
+                : asset.price * (1 - tpOffset)
+            : 0;
 
         setSelectedAsset(asset);
         setAssetPair(asset.symbol);
         if (overrideDirection) setDirection(overrideDirection);
-        setLiveChartPrice(asset.price);
-        setEntryPrice(asset.price.toFixed(dec));
-        setStopLoss(nextSl.toFixed(dec));
-        setTakeProfit(nextTp.toFixed(dec));
+        setLiveChartPrice(hasPrice ? asset.price : 0);
+        setEntryPrice(hasPrice ? asset.price.toFixed(dec) : '');
+        setStopLoss(hasPrice ? nextSl.toFixed(dec) : '');
+        setTakeProfit(hasPrice ? nextTp.toFixed(dec) : '');
         setExitPrice('');
         setNetPnlInput('');
     };
@@ -967,7 +974,33 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     triggerHaptic('click');
                     setDirection(dir);
                 }}
-                onLivePriceTick={(px) => setLiveChartPrice(px)}
+                onLivePriceTick={(px) => {
+                    if (!Number.isFinite(px) || px <= 0) return;
+                    setLiveChartPrice(px);
+                    const currentEntry = parseOptionalTradeNumber(entryPrice);
+                    if (!currentEntry || currentEntry <= 0) {
+                        const dec = selectedAsset.decimals;
+                        const slOff =
+                            selectedAsset.category === 'FOREX'
+                                ? 0.0035
+                                : selectedAsset.category === 'BONDS'
+                                ? 0.025
+                                : 0.01;
+                        const tpOff =
+                            selectedAsset.category === 'FOREX'
+                                ? 0.009
+                                : selectedAsset.category === 'BONDS'
+                                ? 0.055
+                                : 0.027;
+                        setEntryPrice(px.toFixed(dec));
+                        setStopLoss(
+                            (direction === 'LONG' ? px * (1 - slOff) : px * (1 + slOff)).toFixed(dec)
+                        );
+                        setTakeProfit(
+                            (direction === 'LONG' ? px * (1 + tpOff) : px * (1 - tpOff)).toFixed(dec)
+                        );
+                    }
+                }}
                 openPositionsCount={openPositionsList.length || 1}
                 openPositionSummary={openPositionSummary}
                 isListening={isListening}
