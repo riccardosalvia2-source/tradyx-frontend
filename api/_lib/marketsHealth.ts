@@ -1,14 +1,15 @@
 // ============================================================================
-// TRADYX API DIAGNOSTICS — MARKET DATA PROVIDERS HEALTH CHECK
-// (api/health/markets.ts)
-// GET /api/health/markets (cached 60s)
+// TRADYX API DIAGNOSTICS HELPER — MARKET DATA PROVIDERS HEALTH CHECK
+// (api/_lib/marketsHealth.ts)
+// Shared helper invoked by api/atlas/markets.ts when rewritten from
+// GET /api/health/markets (keeps total Vercel Serverless Functions <= 10).
 // Lightly tests Binance, Finnhub, Twelve Data, Yahoo Finance, EODHD & CoinGecko
 // and reports HTTP status + env var presence (`configured: true/false`).
 // NEVER exposes any secret key value!
 // ============================================================================
 
-import { ApiRequest, ApiResponse, handleCorsAndMethod } from '../_lib/http';
-import { withCache } from '../_lib/cacheAndRateLimit';
+import { ApiResponse } from './http';
+import { withCache } from './cacheAndRateLimit';
 import {
     getMarketStatusInfo,
     isEodhdConfigured,
@@ -28,7 +29,7 @@ interface ProviderHealth {
     note?: string;
 }
 
-interface MarketsHealthResponse {
+export interface MarketsHealthResponse {
     status: 'OK' | 'DEGRADED' | 'DOWN';
     checkedAt: string;
     marketStatus: {
@@ -77,9 +78,7 @@ async function probeHttpJson(
     }
 }
 
-export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-    if (!handleCorsAndMethod(req, res, ['GET'])) return;
-
+export async function sendMarketsHealthResponse(res: ApiResponse): Promise<void> {
     const cacheKey = 'tradyx:health:markets:v1';
 
     try {
@@ -151,7 +150,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
                     ? {
                           configured: true,
                           requiresKey: true,
-                          ok: Boolean(finnhubProbe.ok && (finnhubProbe.json?.c > 0 || finnhubProbe.json?.pc > 0)),
+                          ok: Boolean(
+                              finnhubProbe.ok &&
+                                  (finnhubProbe.json?.c > 0 || finnhubProbe.json?.pc > 0)
+                          ),
                           httpStatus: finnhubProbe.status,
                           latencyMs: finnhubProbe.latencyMs,
                           samplePrice: finnhubProbe.json?.c || finnhubProbe.json?.pc
@@ -172,7 +174,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
                           httpStatus: tdProbe.json?.code || tdProbe.status,
                           latencyMs: tdProbe.latencyMs,
                           samplePrice: Number(tdProbe.json?.price) || undefined,
-                          note: tdProbe.json?.status === 'error' ? String(tdProbe.json?.message || 'API error') : undefined
+                          note:
+                              tdProbe.json?.status === 'error'
+                                  ? String(tdProbe.json?.message || 'API error')
+                                  : undefined
                       }
                     : {
                           configured: false,
@@ -209,7 +214,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
                 providers.eodhd.ok;
 
             return {
-                status: cryptoHealthy && tradHealthy ? 'OK' : cryptoHealthy || tradHealthy ? 'DEGRADED' : 'DOWN',
+                status:
+                    cryptoHealthy && tradHealthy
+                        ? 'OK'
+                        : cryptoHealthy || tradHealthy
+                        ? 'DEGRADED'
+                        : 'DOWN',
                 checkedAt: new Date().toISOString(),
                 marketStatus: {
                     crypto: getMarketStatusInfo('CRYPTO').status,
