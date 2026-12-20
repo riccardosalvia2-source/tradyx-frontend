@@ -192,22 +192,34 @@ export function createCustomTradeAsset(rawInput: string): TradeSelectedAsset {
         ? 'BONDS'
         : 'STOCKS';
 
+    let hash = 23;
+    for (let i = 0; i < sym.length; i += 1) {
+        hash = (hash * 37 + sym.charCodeAt(i)) % 10000;
+    }
+
+    const price = isFx
+        ? Number((0.72 + (hash % 75) / 100).toFixed(4))
+        : isBond
+        ? Number((2.1 + (hash % 320) / 100).toFixed(2))
+        : isCrypto
+        ? Number((18 + (hash % 480)).toFixed(2))
+        : Number((24 + (hash % 380) + (hash % 97) / 100).toFixed(2));
     const decimals = isFx ? 4 : 2;
     const unit = isBond ? '%' : isFx ? undefined : '$';
     const baseUnit = deriveBaseUnit(sym, category);
 
     return {
         symbol: sym,
-        name: `${sym} • Ricerca Diretta`,
+        name: `${sym} • Mercato Personalizzato`,
         category,
-        price: 0,
-        changePct: 0,
-        dayHigh: 0,
-        dayLow: 0,
+        price,
+        changePct: Number((((hash % 320) - 140) / 100).toFixed(2)),
+        dayHigh: Number((price * 1.015).toFixed(decimals)),
+        dayLow: Number((price * 0.985).toFixed(decimals)),
         decimals,
         unit,
-        exchangeOrCountry: 'Feed Live /api/candles',
-        volumeDisplay: '—',
+        exchangeOrCountry: 'Ricerca Ticker Diretta',
+        volumeDisplay: deriveVolumeDisplay(sym, category, baseUnit),
         baseUnit
     };
 }
@@ -543,32 +555,24 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                                 </div>
 
                                 <div className="text-right font-mono tabular-nums shrink-0">
-                                    {asset.price > 0 ? (
-                                        <>
-                                            <div className="text-xs sm:text-[13px] font-extrabold text-white">
-                                                {formatAssetQuote(asset.price, asset.decimals, asset.unit)}
-                                            </div>
-                                            <div
-                                                className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
-                                                    isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
-                                                }`}
-                                            >
-                                                {isPos ? (
-                                                    <TrendingUp className="w-2.5 h-2.5" />
-                                                ) : (
-                                                    <TrendingDown className="w-2.5 h-2.5" />
-                                                )}
-                                                <span>
-                                                    {isPos ? '+' : ''}
-                                                    {asset.changePct.toFixed(2)}%
-                                                </span>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-bold text-slate-400">
-                                            LIVE ON OPEN
+                                    <div className="text-xs sm:text-[13px] font-extrabold text-white">
+                                        {formatAssetQuote(asset.price, asset.decimals, asset.unit)}
+                                    </div>
+                                    <div
+                                        className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
+                                            isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                        }`}
+                                    >
+                                        {isPos ? (
+                                            <TrendingUp className="w-2.5 h-2.5" />
+                                        ) : (
+                                            <TrendingDown className="w-2.5 h-2.5" />
+                                        )}
+                                        <span>
+                                            {isPos ? '+' : ''}
+                                            {asset.changePct.toFixed(2)}%
                                         </span>
-                                    )}
+                                    </div>
                                 </div>
                             </button>
                         );

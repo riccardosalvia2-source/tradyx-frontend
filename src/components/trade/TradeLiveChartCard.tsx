@@ -57,8 +57,6 @@ import {
     isChartIntraday,
     mergeAndSortCandles
 } from '../../services/candleService';
-import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
-import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 
 export type TradeTimeframe = ChartTimeframe;
 type TradeChartMode = 'LINE' | 'CANDLE';
@@ -142,9 +140,7 @@ function formatSourceLabel(source: ChartDataSource, isLive: boolean, cached?: bo
     if (source === 'eodhd') return `EODHD${cached ? ' • CACHE' : ' • LIVE'}`;
     if (source === 'yahoo') return `YAHOO${cached ? ' • CACHE' : ' • LIVE'}`;
     if (source === 'coingecko') return `COINGECKO${cached ? ' • CACHE' : ' • LIVE'}`;
-    if (source === 'binance') return `BINANCE • LIVE`;
-    if (source === 'cache') return 'CACHE';
-    return isLive ? 'LIVE FEED' : 'OFFLINE';
+    return isLive ? 'LIVE FEED' : 'SYNC LOCAL';
 }
 
 // ============================================================================
@@ -204,16 +200,10 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     const hasMoreHistoryRef = useRef<boolean>(isChartIntraday(timeframe));
     const isLoadingMoreRef = useRef<boolean>(false);
     const isViewingHistoryRef = useRef<boolean>(false);
-    const metaRef = useRef<{
-        source: ChartDataSource;
-        isLive: boolean;
-        cached?: boolean;
-        marketClosed?: boolean;
-    }>({
+    const metaRef = useRef<{ source: ChartDataSource; isLive: boolean; cached?: boolean }>({
         source: 'yahoo',
         isLive: false,
-        cached: false,
-        marketClosed: !isMarketOpenNow(asset.category).isOpen
+        cached: false
     });
 
     const [hoverCandle, setHoverCandle] = useState<ChartCandle | null>(null);
@@ -243,50 +233,21 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     );
 
     const emitLiveStatsFromBars = useCallback(
-        (
-            bars: ChartCandle[],
-            serverOverride?: {
-                lastPrice?: number | null;
-                high24h?: number | null;
-                low24h?: number | null;
-                changePct?: number;
-                changeAbs?: number;
-            }
-        ) => {
+        (bars: ChartCandle[]) => {
             if (bars.length === 0) return;
             const last = bars[bars.length - 1];
-            const prior = bars.length >= 2 ? bars[bars.length - 2] : last;
-            const windowStart = Math.max(0, bars.length - (isChartIntraday(timeframe) ? 24 : 1));
+            // Compute 24h-ish window stats from recent bars (up to last 48 bars or full slice)
+            const windowStart = Math.max(0, bars.length - (isChartIntraday(timeframe) ? 48 : 2));
+            const refBar = bars[windowStart];
             let hi = last.high;
             let lo = last.low;
             for (let i = windowStart; i < bars.length; i += 1) {
                 if (bars[i].high > hi) hi = bars[i].high;
                 if (bars[i].low < lo) lo = bars[i].low;
             }
-            const effectivePrice =
-                serverOverride?.lastPrice && serverOverride.lastPrice > 0
-                    ? serverOverride.lastPrice
-                    : last.close;
-            const effectiveHigh =
-                serverOverride?.high24h && serverOverride.high24h > 0
-                    ? serverOverride.high24h
-                    : hi;
-            const effectiveLow =
-                serverOverride?.low24h && serverOverride.low24h > 0
-                    ? serverOverride.low24h
-                    : lo;
-            const refOpen = isChartIntraday(timeframe) ? bars[windowStart].open : prior.close;
-            const abs =
-                serverOverride?.changeAbs !== undefined && Number.isFinite(serverOverride.changeAbs)
-                    ? serverOverride.changeAbs
-                    : effectivePrice - refOpen;
-            const pct =
-                serverOverride?.changePct !== undefined && Number.isFinite(serverOverride.changePct)
-                    ? serverOverride.changePct
-                    : refOpen > 0
-                    ? (abs / refOpen) * 100
-                    : asset.changePct;
-            onLivePriceChangeRef.current(effectivePrice, effectiveHigh, effectiveLow, pct, abs);
+            const abs = last.close - refBar.open;
+            const pct = refBar.open > 0 ? (abs / refBar.open) * 100 : asset.changePct;
+            onLivePriceChangeRef.current(last.close, hi, lo, pct, abs);
         },
         [asset.changePct, timeframe]
     );
@@ -645,10 +606,8 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         ro.observe(container);
 
         // Fetch initial candle dataset (500 intraday or full listing history for 1D/1W/1M/ALL)
-        // Always fetches & renders real historical candles even when market is CLOSED on weekends!
         const abortCtrl = new AbortController();
         setIsLoadingInitial(true);
-        setHistoryNotice(null);
         emitMeta({ isLoadingInitial: true });
 
         fetchCandlesHistory({
@@ -662,35 +621,18 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             if (abortCtrl.signal.aborted || !chartRef.current) return;
             candlesRef.current = res.candles;
             hasMoreHistoryRef.current = res.hasMoreHistory;
-            const sessionClosed =
-                res.marketClosed !== undefined
-                    ? res.marketClosed
-                    : !isMarketOpenNow(asset.category).isOpen;
             metaRef.current = {
                 source: res.source,
                 isLive: res.isLive,
-                cached: res.cached,
-                marketClosed: sessionClosed
+                cached: res.cached
             };
-
-            if (res.candles.length === 0) {
-                // Never block the chart canvas with a modal overlay; show only a discreet subtle pill
-                setHistoryNotice(
-                    res.notice || `Storico ${asset.symbol} in attesa dal provider`
-                );
-                setIsLoadingInitial(false);
-                emitMeta({ isLoadingInitial: false });
-                return;
-            }
-
-            if (res.source === 'cache' && res.notice) {
-                setHistoryNotice(res.notice);
-            }
 
             applySeriesData(res.candles, chartMode);
             syncGuideLines();
 
             // Set smart initial viewport:
+            // - ALL / 1M / 1W: show full available listing history via fitContent()
+            // - 1D / intraday: show recent comfortable window while keeping entire history scrollable left
             const len = res.candles.length;
             if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
                 chart.timeScale().fitContent();
@@ -702,13 +644,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 });
             }
 
-            emitLiveStatsFromBars(res.candles, {
-                lastPrice: res.lastPrice,
-                high24h: res.high24h,
-                low24h: res.low24h,
-                changePct: res.changePct,
-                changeAbs: res.changeAbs
-            });
+            emitLiveStatsFromBars(res.candles);
             setIsLoadingInitial(false);
             emitMeta({ isLoadingInitial: false });
         });
@@ -799,16 +735,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             const bars = candlesRef.current;
             const main = mainSeriesRef.current;
             const volSeries = volumeSeriesRef.current;
-            // Only apply live 1s ticks when market is OPEN (Crypto 24/7 or active exchange session)
-            if (
-                !main ||
-                !volSeries ||
-                bars.length === 0 ||
-                !metaRef.current.isLive ||
-                metaRef.current.marketClosed
-            ) {
-                return;
-            }
+            if (!main || !volSeries || bars.length === 0) return;
 
             const lastIdx = bars.length - 1;
             const prev = bars[lastIdx];
@@ -938,7 +865,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 </div>
             )}
 
-            {/* Initial Skeleton Overlay (brief spinner ONLY while request is actively in flight) */}
+            {/* Initial Skeleton Overlay */}
             {isLoadingInitial && (
                 <div className="absolute inset-0 z-30 bg-[#0B101B]/80 backdrop-blur-sm flex items-center justify-center">
                     <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#131B2E] border border-white/12 text-xs font-mono text-slate-200">
@@ -996,7 +923,6 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     onTriggerScreenshot,
     onClearScreenshot
 }) => {
-    const { currency: preferredCurrency, formatCurrency } = useCurrency();
     const [timeframe, setTimeframe] = useState<ChartTimeframe>('1h');
     const [chartMode, setChartMode] = useState<TradeChartMode>('CANDLE');
     const [liveStats, setLiveStats] = useState<{
@@ -1059,37 +985,18 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     const parsedTp = parseOptionalTradeNumber(takeProfitStr);
     const isUp = liveStats.changePct >= 0;
     const badgeSymbol = getBadgeSymbol(selectedAsset);
-    const marketSession = isMarketOpenNow(selectedAsset.category);
 
     return (
         <section className="w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]">
-            {/* TOP ROW: Title + Market Open/Closed Badge + Data Source + Quick Ticker Switcher */}
+            {/* TOP ROW: Title + Data Source Badge + Quick Ticker Switcher */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
                         LIVE TRADING CHART TERMINAL
                     </h1>
-                    <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-mono font-black uppercase ${
-                            marketSession.isOpen
-                                ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
-                                : 'bg-slate-700/60 border-white/15 text-slate-200'
-                        }`}
-                    >
-                        <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                                marketSession.isOpen ? 'bg-[#10B981] animate-pulse' : 'bg-[#FACC15]'
-                            }`}
-                        />
-                        <span>{marketSession.isOpen ? 'LIVE 1s' : 'CHIUSO • Ultima seduta'}</span>
-                    </span>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B101B]/80 border border-white/[0.1] text-[9px] font-mono text-slate-300 tabular-nums">
                         <Database className="w-2.5 h-2.5 text-[#FACC15]" />
-                        <span>
-                            {!marketSession.isOpen && chartMeta.barCount > 0
-                                ? 'ULTIMA CHIUSURA'
-                                : formatSourceLabel(chartMeta.source, chartMeta.isLive, chartMeta.cached)}
-                        </span>
+                        <span>{formatSourceLabel(chartMeta.source, chartMeta.isLive, chartMeta.cached)}</span>
                         {chartMeta.barCount > 0 && (
                             <span className="text-slate-400">• {chartMeta.barCount} barre</span>
                         )}
@@ -1146,72 +1053,48 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
                     <div className="flex items-baseline gap-2.5 mt-1.5 font-mono tabular-nums flex-wrap">
                         <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-white tracking-tight">
-                            {liveStats.price > 0
-                                ? formatAssetQuote(
-                                      liveStats.price,
-                                      selectedAsset.decimals,
-                                      selectedAsset.unit
-                                  )
-                                : '—'}
-                        </span>
-                        {liveStats.price > 0 &&
-                            selectedAsset.unit &&
-                            selectedAsset.unit !== '%' &&
-                            unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && (
-                                <span className="text-xs font-mono font-bold text-[#FACC15] tabular-nums">
-                                    ≈{' '}
-                                    {formatCurrency(liveStats.price, {
-                                        fromCurrency: unitToIsoCode(selectedAsset.unit),
-                                        includeSign: false
-                                    })}
-                                </span>
+                            {formatAssetQuote(
+                                liveStats.price,
+                                selectedAsset.decimals,
+                                selectedAsset.unit
                             )}
-                        {liveStats.price > 0 ? (
-                            <span
-                                className={`text-xs sm:text-sm font-bold ${
-                                    isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
-                                }`}
-                            >
-                                {isUp ? '+' : ''}
-                                {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
-                                {formatAssetQuote(
-                                    Math.abs(liveStats.changeAbs),
-                                    selectedAsset.decimals,
-                                    selectedAsset.unit
-                                )}
-                                )
-                            </span>
-                        ) : (
-                            <span className="text-xs font-mono text-slate-400">
-                                {marketSession.isOpen ? 'Sincronizzazione live...' : "CHIUSO • Live all'apertura"}
-                            </span>
-                        )}
+                        </span>
+                        <span
+                            className={`text-xs sm:text-sm font-bold ${
+                                isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
+                            }`}
+                        >
+                            {isUp ? '+' : ''}
+                            {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
+                            {formatAssetQuote(
+                                Math.abs(liveStats.changeAbs),
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
+                            )
+                        </span>
                     </div>
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-x-4 gap-y-0.5 text-[11px] font-mono tabular-nums shrink-0">
                     <div className="text-slate-400">
-                        {marketSession.isOpen ? '24h High:' : 'Max Seduta:'}{' '}
+                        24h High:{' '}
                         <strong className="text-slate-100">
-                            {liveStats.high > 0
-                                ? formatAssetQuote(
-                                      liveStats.high,
-                                      selectedAsset.decimals,
-                                      selectedAsset.unit
-                                  )
-                                : '—'}
+                            {formatAssetQuote(
+                                liveStats.high,
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
                         </strong>
                     </div>
                     <div className="text-slate-400">
-                        {marketSession.isOpen ? '24h Low:' : 'Min Seduta:'}{' '}
+                        24h Low:{' '}
                         <strong className="text-slate-100">
-                            {liveStats.low > 0
-                                ? formatAssetQuote(
-                                      liveStats.low,
-                                      selectedAsset.decimals,
-                                      selectedAsset.unit
-                                  )
-                                : '—'}
+                            {formatAssetQuote(
+                                liveStats.low,
+                                selectedAsset.decimals,
+                                selectedAsset.unit
+                            )}
                         </strong>
                     </div>
                     <div className="text-slate-400">

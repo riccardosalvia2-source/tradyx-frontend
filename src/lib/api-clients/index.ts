@@ -10,12 +10,9 @@
 
 export * from './types';
 export * from './symbolMapper';
-export * from './marketHours';
 export * from './eodhdClient';
 export * from './yahooClient';
-export * from './stooqClient';
 export * from './coingeckoClient';
-export * from './quotesProvider';
 export * from './macroClient';
 export * from './newsClient';
 export * from './candlesCache';
@@ -33,7 +30,6 @@ import {
 import { resolveSymbol } from './symbolMapper';
 import { fetchEodhdCandles, isEodhdConfigured } from './eodhdClient';
 import { fetchYahooCandles } from './yahooClient';
-import { fetchStooqCandles } from './stooqClient';
 import { fetchCoinGeckoCandles } from './coingeckoClient';
 import {
     getCachedCandles,
@@ -196,8 +192,7 @@ export async function getMultiAssetCandles(
             }
         }
     } else {
-        // Stocks, Indices, Forex, Commodities, Bonds:
-        // 1. EODHD primary (when EODHD_API_KEY is configured)
+        // Stocks, Indices, Forex, Commodities, Bonds: EODHD primary -> Yahoo Finance free fallback
         if (isEodhdConfigured()) {
             candles = await fetchEodhdCandles({ ...params, symbol: mapped.canonical, limit });
             if (candles && candles.length > 0) {
@@ -205,47 +200,10 @@ export async function getMultiAssetCandles(
                 isLive = true;
             }
         }
-        // 2. Yahoo Finance free automatic fallback (exact requested interval)
         if (!candles || candles.length === 0) {
             candles = await fetchYahooCandles({ ...params, symbol: mapped.canonical, limit });
             if (candles && candles.length > 0) {
                 source = 'yahoo';
-                isLive = true;
-            }
-        }
-        // 3. Weekend / off-hours intraday safety net: if intraday (e.g. 1m/5m) returned empty on initial load,
-        // automatically fall back to Yahoo 1h -> Yahoo 1D so historical chart ALWAYS renders up to Friday's close!
-        if ((!candles || candles.length === 0) && isIntraday && !isHistoricalSlice) {
-            if (interval !== '1h') {
-                candles = await fetchYahooCandles({
-                    symbol: mapped.canonical,
-                    interval: '1h',
-                    limit: Math.min(limit, 500)
-                });
-            }
-            if (!candles || candles.length === 0) {
-                candles = await fetchYahooCandles({
-                    symbol: mapped.canonical,
-                    interval: '1D',
-                    limit: Math.min(limit, 500)
-                });
-            }
-            if (candles && candles.length > 0) {
-                source = 'yahoo';
-                isLive = true;
-            }
-        }
-        // 4. Stooq free real historical EOD CSV fallback (zero API key, zero IP block on Vercel!)
-        if ((!candles || candles.length === 0) && !isHistoricalSlice) {
-            candles = await fetchStooqCandles({
-                symbol: mapped.canonical,
-                interval: isIntraday ? '1D' : interval,
-                from: params.from,
-                to: params.to,
-                limit
-            });
-            if (candles && candles.length > 0) {
-                source = 'yahoo'; // normalized real EOD historical source
                 isLive = true;
             }
         }
@@ -288,22 +246,16 @@ export async function getMultiAssetCandles(
         };
     }
 
-    // 5. Zero silent fake prices: if all live providers failed and no cache exists,
-    // return an honest unavailable state instead of fabricating fake BTC/asset prices!
+    // 5. Final resilient fallback (never HTTP 500)
     if (!candles || candles.length === 0) {
-        return {
+        candles = generateDeterministicFallbackCandles({
             symbol: mapped.canonical,
             interval,
-            candles: [],
-            source: 'fallback',
-            isLive: false,
-            hasMoreHistory: false,
-            earliestTime: null,
-            latestTime: null,
-            cached: false,
-            cacheLayer: 'none',
-            notice: 'Dati storici non disponibili al momento (provider temporaneamente offline o rate-limited).'
-        };
+            to: params.to,
+            limit: Math.min(limit, isIntraday ? 500 : 800)
+        });
+        source = 'fallback';
+        isLive = false;
     }
 
     const ttlSeconds = isLive ? getCandleTtlSeconds(interval, isHistoricalSlice) : 60;

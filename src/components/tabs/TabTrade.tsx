@@ -38,13 +38,8 @@ import {
     buildGlobalBaselineAssets,
     buildCountryLocalAssets,
     fetchPublicLiveQuotes,
-    hydrateAssetsWithLiveQuotes,
-    applyOneSecondTick,
-    LIVE_POLL_INTERVAL_MS
+    applyOneSecondTick
 } from '../../services/atlasMarketService';
-import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
-import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
-import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 import { AtlasLiveAsset } from '../../types/atlas';
 import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
 import { 
@@ -82,7 +77,6 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     onClearPreselectedAsset
 }) => {
     const { trades, addTrade, draftTradeAsset, setDraftTradeAsset } = useTradeStore();
-    const { currency: preferredCurrency, formatCurrency } = useCurrency();
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
     const {
         baseCurrency,
@@ -108,60 +102,48 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     const liveCatalogRef = useRef<AtlasLiveAsset[]>(liveCatalog);
     liveCatalogRef.current = liveCatalog;
 
-    const wsOverridesRef = useRef<Record<string, { price: number; change24h: number }>>({});
-
     useEffect(() => {
         let isMounted = true;
-        marketWebSocketService.start();
-        const unsub = marketWebSocketService.subscribe((tick: MarketTick) => {
-            if (tick.symbol && tick.price > 0) {
-                wsOverridesRef.current[tick.symbol] = {
-                    price: tick.price,
-                    change24h: Number(tick.change24h.toFixed(2))
-                };
-            }
-        });
+        fetchPublicLiveQuotes()
+            .then((quotes) => {
+                if (!isMounted || !quotes) return;
+                setLiveCatalog((prev) =>
+                    prev.map((a) => {
+                        const q = quotes[a.symbol.toUpperCase()];
+                        if (!q || !Number.isFinite(q.price) || q.price <= 0) return a;
+                        const dec = a.decimals ?? (q.price < 5 ? 4 : 2);
+                        return {
+                            ...a,
+                            price: Number(q.price.toFixed(dec)),
+                            changePct: q.changePct ?? a.changePct
+                        };
+                    })
+                );
+            })
+            .catch(() => {
+                /* keep baseline quotes on transient network error */
+            });
 
-        const syncLive = (force = false) => {
-            fetchPublicLiveQuotes(force)
-                .then((snapshot) => {
-                    if (!isMounted) return;
-                    setLiveCatalog((prev) => hydrateAssetsWithLiveQuotes(prev, snapshot));
-                })
-                .catch(() => {
-                    /* keep cached real quotes on transient network error */
-                });
-        };
-
-        // Immediate live fetch + 30s polling
-        syncLive(true);
-        const pollTimer = setInterval(() => syncLive(true), LIVE_POLL_INTERVAL_MS);
-
-        const tickTimer = setInterval(() => {
-            setLiveCatalog((prev) => applyOneSecondTick(prev, wsOverridesRef.current));
+        const timer = setInterval(() => {
+            setLiveCatalog((prev) => applyOneSecondTick(prev, {}));
         }, 1000);
         return () => {
             isMounted = false;
-            unsub();
-            clearInterval(pollTimer);
-            clearInterval(tickTimer);
+            clearInterval(timer);
         };
     }, []);
 
     // Helper: resolve any symbol string against live ATLAS global & country catalogs
     const resolveAssetBySymbol = (rawSym: string): TradeSelectedAsset => {
         const clean = (rawSym || 'BTC/USD').trim().toUpperCase();
-        const baseClean = clean.replace(/\/(USD|USDT)$/i, '');
         const globalMatch = liveCatalogRef.current.find(
             (a) =>
                 a.symbol.toUpperCase() === clean ||
-                a.symbol.toUpperCase() === baseClean ||
                 a.symbol.toUpperCase().replace('/', '') === clean.replace('/', '') ||
                 (clean === 'FTSE MIB' && a.symbol.toUpperCase() === 'FTSEMIB')
         );
         if (globalMatch) {
-            const converted = atlasAssetToSelectedTradeAsset(globalMatch, null);
-            return clean === 'BTC/USD' ? { ...converted, symbol: 'BTC/USD' } : converted;
+            return atlasAssetToSelectedTradeAsset(globalMatch, null);
         }
 
         for (const hub of GLOBAL_HUBS) {
@@ -184,12 +166,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     const [isAssetPickerOpen, setIsAssetPickerOpen] = useState<boolean>(false);
     const [selectedAsset, setSelectedAsset] = useState<TradeSelectedAsset>(() => {
         const initialPool = buildGlobalBaselineAssets();
-        const btc = initialPool.find(
-            (a) => a.symbol.toUpperCase() === 'BTC' || a.symbol.toUpperCase() === 'BTC/USD'
-        );
-        if (btc) {
-            return { ...atlasAssetToSelectedTradeAsset(btc, null), symbol: 'BTC/USD' };
-        }
+        const btc = initialPool.find((a) => a.symbol.toUpperCase() === 'BTC/USD');
+        if (btc) return atlasAssetToSelectedTradeAsset(btc, null);
         return createCustomTradeAsset('BTC/USD');
     });
 
@@ -201,41 +179,17 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     const [liveChartPrice, setLiveChartPrice] = useState<number>(() => selectedAsset.price);
     const [showAdvancedFields, setShowAdvancedFields] = useState<boolean>(false);
     const [entryPrice, setEntryPrice] = useState<string>(() =>
-        selectedAsset.price > 0 ? selectedAsset.price.toFixed(selectedAsset.decimals) : ''
+        selectedAsset.price.toFixed(selectedAsset.decimals)
     );
     const [netPnlInput, setNetPnlInput] = useState<string>('');
 
     // 2. Stop Loss, Take Profit & Optional Secondary Fields
     const [stopLoss, setStopLoss] = useState<string>(() =>
-        selectedAsset.price > 0 ? (selectedAsset.price * 0.99).toFixed(selectedAsset.decimals) : ''
+        (selectedAsset.price * 0.99).toFixed(selectedAsset.decimals)
     );
     const [takeProfit, setTakeProfit] = useState<string>(() =>
-        selectedAsset.price > 0 ? (selectedAsset.price * 1.027).toFixed(selectedAsset.decimals) : ''
+        (selectedAsset.price * 1.027).toFixed(selectedAsset.decimals)
     );
-
-    // Hydrate selectedAsset & order ticket immediately once the first real live quote arrives
-    useEffect(() => {
-        const baseSym = selectedAsset.symbol.toUpperCase().replace(/\/(USD|USDT)$/i, '');
-        const match = liveCatalog.find(
-            (a) =>
-                a.symbol.toUpperCase() === selectedAsset.symbol.toUpperCase() ||
-                a.symbol.toUpperCase() === baseSym
-        );
-        if (match && match.price > 0 && selectedAsset.price <= 0) {
-            const dec = selectedAsset.decimals;
-            setSelectedAsset((prev) => ({
-                ...prev,
-                price: match.price,
-                changePct: match.changePct,
-                dayHigh: match.dayHigh || Number((match.price * 1.012).toFixed(dec)),
-                dayLow: match.dayLow || Number((match.price * 0.988).toFixed(dec))
-            }));
-            setLiveChartPrice(match.price);
-            setEntryPrice(match.price.toFixed(dec));
-            setStopLoss((match.price * 0.99).toFixed(dec));
-            setTakeProfit((match.price * 1.027).toFixed(dec));
-        }
-    }, [liveCatalog, selectedAsset.decimals, selectedAsset.price, selectedAsset.symbol]);
 
     // Unified sync function: updates chart header, keyed chart, entry price, SL/TP scale & unit
     const handleSelectTradeAsset = (
@@ -244,29 +198,22 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     ) => {
         const dir = overrideDirection ?? direction;
         const dec = asset.decimals;
-        const hasPrice = Number.isFinite(asset.price) && asset.price > 0;
         const slOffset =
             asset.category === 'FOREX' ? 0.0035 : asset.category === 'BONDS' ? 0.025 : 0.01;
         const tpOffset =
             asset.category === 'FOREX' ? 0.009 : asset.category === 'BONDS' ? 0.055 : 0.027;
-        const nextSl = hasPrice
-            ? dir === 'LONG'
-                ? asset.price * (1 - slOffset)
-                : asset.price * (1 + slOffset)
-            : 0;
-        const nextTp = hasPrice
-            ? dir === 'LONG'
-                ? asset.price * (1 + tpOffset)
-                : asset.price * (1 - tpOffset)
-            : 0;
+        const nextSl =
+            dir === 'LONG' ? asset.price * (1 - slOffset) : asset.price * (1 + slOffset);
+        const nextTp =
+            dir === 'LONG' ? asset.price * (1 + tpOffset) : asset.price * (1 - tpOffset);
 
         setSelectedAsset(asset);
         setAssetPair(asset.symbol);
         if (overrideDirection) setDirection(overrideDirection);
-        setLiveChartPrice(hasPrice ? asset.price : 0);
-        setEntryPrice(hasPrice ? asset.price.toFixed(dec) : '');
-        setStopLoss(hasPrice ? nextSl.toFixed(dec) : '');
-        setTakeProfit(hasPrice ? nextTp.toFixed(dec) : '');
+        setLiveChartPrice(asset.price);
+        setEntryPrice(asset.price.toFixed(dec));
+        setStopLoss(nextSl.toFixed(dec));
+        setTakeProfit(nextTp.toFixed(dec));
         setExitPrice('');
         setNetPnlInput('');
     };
@@ -908,7 +855,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             type="button"
                             onClick={() => {
                                 onClearPreselectedAsset();
-                                handleSelectTradeAsset(resolveAssetBySymbol('BTC/USD'));
+                                setAssetPair('BTC/USD');
+                                setEntryPrice('64213.66');
                             }}
                             className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-[10px] font-mono font-bold text-slate-200 hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer transition"
                             title="Azzera strumento importato da ATLAS"
@@ -974,33 +922,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     triggerHaptic('click');
                     setDirection(dir);
                 }}
-                onLivePriceTick={(px) => {
-                    if (!Number.isFinite(px) || px <= 0) return;
-                    setLiveChartPrice(px);
-                    const currentEntry = parseOptionalTradeNumber(entryPrice);
-                    if (!currentEntry || currentEntry <= 0) {
-                        const dec = selectedAsset.decimals;
-                        const slOff =
-                            selectedAsset.category === 'FOREX'
-                                ? 0.0035
-                                : selectedAsset.category === 'BONDS'
-                                ? 0.025
-                                : 0.01;
-                        const tpOff =
-                            selectedAsset.category === 'FOREX'
-                                ? 0.009
-                                : selectedAsset.category === 'BONDS'
-                                ? 0.055
-                                : 0.027;
-                        setEntryPrice(px.toFixed(dec));
-                        setStopLoss(
-                            (direction === 'LONG' ? px * (1 - slOff) : px * (1 + slOff)).toFixed(dec)
-                        );
-                        setTakeProfit(
-                            (direction === 'LONG' ? px * (1 + tpOff) : px * (1 - tpOff)).toFixed(dec)
-                        );
-                    }
-                }}
+                onLivePriceTick={(px) => setLiveChartPrice(px)}
                 openPositionsCount={openPositionsList.length || 1}
                 openPositionSummary={openPositionSummary}
                 isListening={isListening}
@@ -1257,39 +1179,19 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 inputMode="decimal"
                                 value={entryPrice}
                                 onChange={(e) => setEntryPrice(e.target.value)}
-                                placeholder="Prezzo live..."
+                                placeholder="64,213.66"
                                 className="w-full h-10 pl-3 pr-20 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-sm font-mono font-bold text-white tabular-nums focus:border-[#10B981] focus:outline-none transition"
                             />
                             <button
                                 type="button"
                                 onClick={() => {
-                                    if (liveChartPrice > 0) {
-                                        setEntryPrice(liveChartPrice.toFixed(selectedAsset.decimals));
-                                    }
+                                    setEntryPrice(liveChartPrice.toFixed(selectedAsset.decimals));
                                 }}
-                                title={
-                                    isMarketOpenNow(selectedAsset.category).isOpen
-                                        ? 'Sincronizza con prezzo live 1s'
-                                        : 'Usa ultimo prezzo di chiusura reale'
-                                }
-                                className={`absolute right-2 px-2 py-0.5 rounded-full border text-[9px] font-mono font-black inline-flex items-center gap-1 cursor-pointer transition ${
-                                    isMarketOpenNow(selectedAsset.category).isOpen
-                                        ? 'bg-[#10B981]/15 hover:bg-[#10B981]/25 border-[#10B981]/45 text-[#10B981]'
-                                        : 'bg-slate-700/60 hover:bg-slate-700 border-white/15 text-slate-200'
-                                }`}
+                                title="Sincronizza con prezzo live 1s"
+                                className="absolute right-2 px-2 py-0.5 rounded-full bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/45 text-[9px] font-mono font-black text-[#10B981] inline-flex items-center gap-1 cursor-pointer transition"
                             >
-                                <span
-                                    className={`w-1.5 h-1.5 rounded-full ${
-                                        isMarketOpenNow(selectedAsset.category).isOpen
-                                            ? 'bg-[#10B981] animate-pulse'
-                                            : 'bg-[#FACC15]'
-                                    }`}
-                                />
-                                <span>
-                                    {isMarketOpenNow(selectedAsset.category).isOpen
-                                        ? 'LIVE 1s'
-                                        : 'ULT. CHIUSURA'}
-                                </span>
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                <span>LIVE 1s</span>
                             </button>
                         </div>
                     </div>
@@ -1319,12 +1221,6 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                     minimumFractionDigits: 2,
                                     maximumFractionDigits: 2
                                 })}
-                                {unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && notionalTotal > 0
-                                    ? ` ≈ ${formatCurrency(notionalTotal, {
-                                          fromCurrency: unitToIsoCode(selectedAsset.unit),
-                                          includeSign: false
-                                      })}`
-                                    : ''}
                                 )
                             </span>
                         </div>
@@ -1412,10 +1308,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 Rischio Stimato:{' '}
                                 <strong className="text-[#EF4444]">
                                     {plannedRiskTarget.slRisk !== undefined
-                                        ? formatCurrency(-Math.abs(plannedRiskTarget.slRisk), {
-                                              fromCurrency: unitToIsoCode(selectedAsset.unit),
-                                              includeSign: true
-                                          })
+                                        ? `${quotePrefix}${plannedRiskTarget.slRisk.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                                         : '—'}
                                 </strong>
                             </span>
@@ -1424,10 +1317,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 Target Stimato:{' '}
                                 <strong className="text-[#10B981]">
                                     {plannedRiskTarget.tpTarget !== undefined
-                                        ? formatCurrency(Math.abs(plannedRiskTarget.tpTarget), {
-                                              fromCurrency: unitToIsoCode(selectedAsset.unit),
-                                              includeSign: true
-                                          })
+                                        ? `+${quotePrefix}${Math.abs(plannedRiskTarget.tpTarget).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                                         : '—'}
                                 </strong>
                             </span>
@@ -1437,12 +1327,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     {/* 6. MARGINE RICHIESTO */}
                     <div className="space-y-0.5 font-mono">
                         <span className="text-[11px] font-sans text-slate-400 block">
-                            Margine Richiesto ({preferredCurrency.code})
+                            Margine Richiesto
                         </span>
                         <div className="text-sm font-extrabold text-white tabular-nums">
-                            {formatCurrency(marginRequired, {
-                                fromCurrency: unitToIsoCode(selectedAsset.unit),
-                                includeSign: false
+                            {quotePrefix}
+                            {marginRequired.toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
                             })}{' '}
                             <span className="text-xs font-normal text-slate-400">
                                 ({marginPctOfTotal}% del totale)

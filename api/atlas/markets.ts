@@ -1,62 +1,31 @@
 // ============================================================================
 // TRADYX API GATEWAY — ATLAS LIVE MARKETS PROXY (api/atlas/markets.ts)
-// Ordered low-rate-limit multi-asset cascade + adaptive SWR caching:
-// - Crypto (24/7 LIVE): Binance Public -> Kraken/Coinbase -> CoinGecko backup
-// - FX: Frankfurter API (ECB) + Open ExchangeRate API
-// - Equities/Indices/Commodities/Bonds/ETFs: EODHD (if key) -> Finnhub -> Yahoo -> TwelveData (throttled)
-// - On closed markets (weekends/off-hours): returns exact last close price with
-//   adaptive 20m cache & marketClosed flag — NEVER an error!
+// Server-side authenticated proxy for Twelve Data, Finnhub, CoinGecko,
+// Open ExchangeRate API, and Yahoo Finance with 10s distributed caching.
 // ============================================================================
 
 import { ApiRequest, ApiResponse, getQueryParam, handleCorsAndMethod } from '../_lib/http';
 import { verifyAuth } from '../_lib/authGuard';
 import { marketsQuerySchema, sendValidationError } from '../_lib/validators';
-import { withCache } from '../_lib/cacheAndRateLimit';
-import {
-    EnrichedMarketQuote,
-    fetchCoinGeckoSimplePrices,
-    fetchOrderedMultiAssetQuotes,
-    isMarketOpenNow
-} from '../../src/lib/api-clients/index';
+import { CACHE_TTL, withCache } from '../_lib/cacheAndRateLimit';
+
+export interface NormalizedMarketQuote {
+    symbol: string;
+    price: number;
+    changePct: number;
+    source: 'twelvedata' | 'finnhub' | 'coingecko' | 'yahoo' | 'fx_api';
+    updatedAt: string;
+}
 
 export interface MarketsGatewayResponse {
     crypto: Record<string, { price: number; change24h: number }>;
     fx: Record<string, number>;
-    quotes: Record<string, EnrichedMarketQuote>;
+    quotes: Record<string, NormalizedMarketQuote>;
     providersUsed: string[];
-    marketClosed: boolean;
-    marketStatusLabel: string;
-    isLive: boolean;
     cachedAt: string;
     cacheHit?: boolean;
-    cacheStale?: boolean;
     cacheLayer?: 'upstash_redis' | 'memory';
 }
-
-const CORE_GLOBAL_SYMBOLS = [
-    'SPX',
-    'NDX',
-    'DJI',
-    'DAX',
-    'FTSEMIB',
-    'FTSE100',
-    'CAC40',
-    'N225',
-    'HSI',
-    'NVDA',
-    'AAPL',
-    'MSFT',
-    'TSLA',
-    'UCG.MI',
-    'RACE.MI',
-    'XAU/USD',
-    'XAG/USD',
-    'WTI',
-    'BRENT',
-    'US10Y',
-    'SPY',
-    'QQQ'
-];
 
 async function fetchWithTimeout(url: string, timeoutMs = 3500): Promise<Response | null> {
     const controller = new AbortController();
@@ -66,7 +35,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 3500): Promise<Response
             signal: controller.signal,
             headers: {
                 Accept: 'application/json',
-                'User-Agent': 'Tradyx-API-Gateway/2.6'
+                'User-Agent': 'Tradyx-API-Gateway/2.0'
             }
         });
         return res.ok ? res : null;
@@ -77,42 +46,168 @@ async function fetchWithTimeout(url: string, timeoutMs = 3500): Promise<Response
     }
 }
 
-async function fetchRealExchangeRates(): Promise<Record<string, number>> {
-    const rates: Record<string, number> = { USD: 1 };
+async function fetchCoinGeckoQuotes(): Promise<Record<string, { price: number; change24h: number }>> {
+    const result: Record<string, { price: number; change24h: number }> = {};
+    const res = await fetchWithTimeout(
+        'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin,ripple,chainlink&vs_currencies=usd&include_24hr_change=true',
+        3200
+    );
+    if (!res) return result;
 
-    const [frankfurterRes, openErRes] = await Promise.all([
-        fetchWithTimeout('https://api.frankfurter.app/latest?from=USD', 3200),
-        fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 3200)
-    ]);
-
-    if (openErRes) {
-        try {
-            const data = (await openErRes.json()) as { rates?: Record<string, number> };
-            if (data?.rates && typeof data.rates === 'object') {
-                Object.assign(rates, data.rates);
+    try {
+        const data = (await res.json()) as Record<string, { usd?: number; usd_24h_change?: number }>;
+        const mapping: Record<string, string> = {
+            bitcoin: 'BTC',
+            ethereum: 'ETH',
+            solana: 'SOL',
+            binancecoin: 'BNB',
+            ripple: 'XRP',
+            chainlink: 'LINK'
+        };
+        for (const [cgId, sym] of Object.entries(mapping)) {
+            const entry = data?.[cgId];
+            if (entry && typeof entry.usd === 'number' && Number.isFinite(entry.usd)) {
+                result[sym] = {
+                    price: Number(entry.usd),
+                    change24h: Number((entry.usd_24h_change ?? 0).toFixed(2))
+                };
             }
-        } catch {
-            // ignore
         }
+    } catch {
+        // Ignore parse error
     }
+    return result;
+}
 
-    if (frankfurterRes) {
-        try {
-            const data = (await frankfurterRes.json()) as { rates?: Record<string, number> };
-            if (data?.rates && typeof data.rates === 'object') {
-                Object.assign(rates, data.rates);
+async function fetchExchangeRates(): Promise<Record<string, number>> {
+    const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 3200);
+    if (!res) return {};
+    try {
+        const data = (await res.json()) as { rates?: Record<string, number> };
+        if (data?.rates && typeof data.rates === 'object') {
+            return data.rates;
+        }
+    } catch {
+        // Ignore parse error
+    }
+    return {};
+}
+
+async function fetchTwelveDataQuotes(
+    symbols: string[],
+    apiKey: string
+): Promise<Record<string, NormalizedMarketQuote>> {
+    const quotes: Record<string, NormalizedMarketQuote> = {};
+    if (!apiKey || symbols.length === 0) return quotes;
+
+    const batch = symbols.slice(0, 8).join(',');
+    const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(batch)}&apikey=${encodeURIComponent(apiKey)}`;
+    const res = await fetchWithTimeout(url, 3800);
+    if (!res) return quotes;
+
+    try {
+        const payload = (await res.json()) as Record<string, any>;
+        const nowIso = new Date().toISOString();
+        const entries =
+            payload?.symbol && payload?.close
+                ? [[String(payload.symbol), payload]]
+                : Object.entries(payload || {});
+
+        for (const [sym, raw] of entries) {
+            const price = Number(raw?.close ?? raw?.price);
+            const changePct = Number(raw?.percent_change ?? 0);
+            if (Number.isFinite(price) && price > 0) {
+                quotes[sym.toUpperCase()] = {
+                    symbol: sym.toUpperCase(),
+                    price,
+                    changePct: Number.isFinite(changePct) ? Number(changePct.toFixed(2)) : 0,
+                    source: 'twelvedata',
+                    updatedAt: nowIso
+                };
             }
-        } catch {
-            // ignore
         }
+    } catch {
+        // Ignore parse error
     }
+    return quotes;
+}
 
-    return Object.keys(rates).length > 1 ? rates : {};
+async function fetchFinnhubQuotes(
+    symbols: string[],
+    apiKey: string
+): Promise<Record<string, NormalizedMarketQuote>> {
+    const quotes: Record<string, NormalizedMarketQuote> = {};
+    if (!apiKey || symbols.length === 0) return quotes;
+
+    const nowIso = new Date().toISOString();
+    const subset = symbols.slice(0, 6);
+    await Promise.all(
+        subset.map(async (sym) => {
+            const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(apiKey)}`;
+            const res = await fetchWithTimeout(url, 2800);
+            if (!res) return;
+            try {
+                const raw = (await res.json()) as { c?: number; dp?: number };
+                if (typeof raw?.c === 'number' && raw.c > 0) {
+                    quotes[sym.toUpperCase()] = {
+                        symbol: sym.toUpperCase(),
+                        price: raw.c,
+                        changePct: typeof raw.dp === 'number' ? Number(raw.dp.toFixed(2)) : 0,
+                        source: 'finnhub',
+                        updatedAt: nowIso
+                    };
+                }
+            } catch {
+                // Ignore parse error
+            }
+        })
+    );
+    return quotes;
+}
+
+async function fetchYahooFallbackQuotes(
+    symbols: string[]
+): Promise<Record<string, NormalizedMarketQuote>> {
+    const quotes: Record<string, NormalizedMarketQuote> = {};
+    if (symbols.length === 0) return quotes;
+
+    const nowIso = new Date().toISOString();
+    const subset = symbols.slice(0, 4);
+    await Promise.all(
+        subset.map(async (sym) => {
+            const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=2d`;
+            const res = await fetchWithTimeout(url, 2600);
+            if (!res) return;
+            try {
+                const json = (await res.json()) as any;
+                const meta = json?.chart?.result?.[0]?.meta;
+                const price = Number(meta?.regularMarketPrice);
+                const prevClose = Number(meta?.chartPreviousClose || meta?.previousClose);
+                if (Number.isFinite(price) && price > 0) {
+                    const changePct =
+                        Number.isFinite(prevClose) && prevClose > 0
+                            ? Number((((price - prevClose) / prevClose) * 100).toFixed(2))
+                            : 0;
+                    quotes[sym.toUpperCase()] = {
+                        symbol: sym.toUpperCase(),
+                        price,
+                        changePct,
+                        source: 'yahoo',
+                        updatedAt: nowIso
+                    };
+                }
+            } catch {
+                // Ignore parse error
+            }
+        })
+    );
+    return quotes;
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
     if (!handleCorsAndMethod(req, res, ['GET'])) return;
 
+    // Optional auth identification (non-blocking for public market quotes, verifies JWT if provided)
     await verifyAuth(req, res, { requireAuth: false });
 
     const parsed = marketsQuerySchema.safeParse({
@@ -127,41 +222,55 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const { iso2, symbols = [], category = 'ALL' } = parsed.data;
-    const equitySession = isMarketOpenNow('STOCKS');
-    // Crypto stays fresh every 30s; per-ticker cache inside fetchOrderedMultiAssetQuotes holds closed stocks for 20m!
-    const gatewayTtlSec = 30;
-    const cacheKey = `tradyx:atlas:markets:v3:${iso2 || 'GLOBAL'}:${category}:${symbols.join(',') || 'CORE'}`;
+    const cacheKey = `tradyx:atlas:markets:v1:${iso2 || 'GLOBAL'}:${category}:${symbols.join(',') || 'CORE'}`;
 
     try {
         const cached = await withCache<MarketsGatewayResponse>(
             cacheKey,
-            gatewayTtlSec,
+            CACHE_TTL.MARKETS_SECONDS,
             async () => {
-                const targetSymbols = symbols.length > 0 ? symbols : CORE_GLOBAL_SYMBOLS;
+                const providersUsed: string[] = [];
+                const twelveDataKey = (process.env.TWELVEDATA_API_KEY || '').trim();
+                const finnhubKey = (process.env.FINNHUB_API_KEY || '').trim();
 
-                const [crypto, fx, ordered] = await Promise.all([
-                    fetchCoinGeckoSimplePrices(),
-                    fetchRealExchangeRates(),
-                    fetchOrderedMultiAssetQuotes(targetSymbols)
+                const targetEquitySymbols =
+                    symbols.length > 0 ? symbols : ['SPY', 'QQQ', 'NVDA', 'AAPL', 'MSFT', 'TSLA'];
+
+                const [crypto, fx] = await Promise.all([
+                    fetchCoinGeckoQuotes(),
+                    fetchExchangeRates()
                 ]);
 
-                const providersUsed = [...ordered.providersUsed];
-                if (Object.keys(crypto).length > 0) providersUsed.unshift('binance_kraken_crypto');
-                if (Object.keys(fx).length > 0) providersUsed.push('frankfurter_fx');
+                if (Object.keys(crypto).length > 0) providersUsed.push('coingecko');
+                if (Object.keys(fx).length > 0) providersUsed.push('open_er_api');
 
-                const hasAnyRealData =
-                    Object.keys(crypto).length > 0 ||
-                    Object.keys(fx).length > 0 ||
-                    Object.keys(ordered.quotes).length > 0;
+                let quotes: Record<string, NormalizedMarketQuote> = {};
+
+                if (twelveDataKey) {
+                    const tdQuotes = await fetchTwelveDataQuotes(targetEquitySymbols, twelveDataKey);
+                    quotes = { ...quotes, ...tdQuotes };
+                    if (Object.keys(tdQuotes).length > 0) providersUsed.push('twelvedata');
+                }
+
+                const missingAfterTd = targetEquitySymbols.filter((s) => !quotes[s]);
+                if (finnhubKey && missingAfterTd.length > 0) {
+                    const fhQuotes = await fetchFinnhubQuotes(missingAfterTd, finnhubKey);
+                    quotes = { ...quotes, ...fhQuotes };
+                    if (Object.keys(fhQuotes).length > 0) providersUsed.push('finnhub');
+                }
+
+                const missingAfterFh = targetEquitySymbols.filter((s) => !quotes[s]);
+                if (missingAfterFh.length > 0 && symbols.length > 0) {
+                    const yhQuotes = await fetchYahooFallbackQuotes(missingAfterFh);
+                    quotes = { ...quotes, ...yhQuotes };
+                    if (Object.keys(yhQuotes).length > 0) providersUsed.push('yahoo');
+                }
 
                 return {
                     crypto,
                     fx,
-                    quotes: ordered.quotes,
+                    quotes,
                     providersUsed,
-                    marketClosed: !equitySession.isOpen,
-                    marketStatusLabel: equitySession.badgeLabel,
-                    isLive: hasAnyRealData,
                     cachedAt: new Date().toISOString()
                 };
             },
@@ -173,7 +282,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             }
         );
 
-        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+        res.setHeader('Cache-Control', 'public, s-maxage=12, stale-while-revalidate=30');
         res.setHeader(
             'X-Tradyx-Cache',
             cached.stale ? 'STALE-FALLBACK' : `${cached.hit ? 'HIT' : 'MISS'} (${cached.layer})`
@@ -190,10 +299,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             fx: {},
             quotes: {},
             providersUsed: [],
-            marketClosed: !equitySession.isOpen,
-            marketStatusLabel: equitySession.badgeLabel,
-            isLive: false,
-            cachedAt: new Date().toISOString()
+            cachedAt: new Date().toISOString(),
+            degraded: true
         });
     }
 }

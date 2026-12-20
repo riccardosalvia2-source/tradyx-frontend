@@ -1288,7 +1288,7 @@ const HUB_SEEDS: CompactHubSeed[] = [
     {
         id: 'sv-sal', iso2: 'SV', iso3: 'SLV', countryName: 'El Salvador', countryNameEn: 'El Salvador',
         flag: '🇸🇻', city: 'San Salvador', exchangeName: 'Bolsa de Valores El Salvador', region: 'Nord America',
-        lat: 13.69, lng: -89.22, utcOffset: -6, currency: 'USD', fxPair: 'USD/SVC', fxRate: 1.0,
+        lat: 13.69, lng: -89.22, utcOffset: -6, currency: 'USD', fxPair: 'BTC/USD', fxRate: 92400.0,
         idxSym: 'BVES', idxName: 'BVES Index', idxPrice: 482.0, centralBank: 'BCR El Salvador', policyRate: 4.5, cpi: 1.4,
         gdpGrowth: 3.0, gdpBn: 36, unemp: 4.1, debtGdp: 84.2, tradeBn: -9.1, reservesBn: 3.4, rating: 'B-', y10: 8.95, mktCapBn: 4.2, fdiProfile: 'tech'
     },
