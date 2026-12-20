@@ -25,7 +25,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true
+        detectSessionInUrl: true,
+        storage: typeof window !== 'undefined' ? window.localStorage : undefined
     }
 });
 
@@ -280,10 +281,33 @@ export function loadPersistedAuthSession(): UserAccount | null {
 }
 
 /**
+ * Removes Supabase persisted auth tokens (`sb-*-auth-token`) from localStorage.
+ * Invoked ONLY on explicit user Logout or Account Deletion.
+ */
+export function clearSupabaseAuthStorageKeys(): void {
+    if (typeof window === 'undefined') return;
+    try {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (
+                key &&
+                (/^sb-.*-auth-token/i.test(key) || key === 'supabase.auth.token')
+            ) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
+    } catch (err) {
+        console.warn('[Tradyx Auth] Failed to clear Supabase storage keys:', err);
+    }
+}
+
+/**
  * Option 1 Logout (GDPR 30-Day Retention):
- * Closes the active session (`tradyx_auth_session` removed) and schedules
- * automatic deletion in exactly 30 days (`tradyx_data_expires_at`), keeping
- * trades, wallet, watchlist and settings intact for quick re-login.
+ * Closes the active session (`tradyx_auth_session` and Supabase auth token removed)
+ * and schedules automatic deletion in exactly 30 days (`tradyx_data_expires_at`),
+ * keeping trades, wallet, watchlist and settings intact for quick re-login.
  */
 export function logoutKeepDataFor30Days(): number {
     const expiresAt = Date.now() + THIRTY_DAYS_MS;
@@ -291,6 +315,7 @@ export function logoutKeepDataFor30Days(): number {
     try {
         localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
         localStorage.removeItem(LEGACY_USER_STORAGE_KEY);
+        clearSupabaseAuthStorageKeys();
         localStorage.setItem(DATA_EXPIRES_AT_KEY, String(expiresAt));
     } catch (err) {
         console.warn('[Tradyx Auth] Failed to set 30-day retention logout:', err);
@@ -299,12 +324,13 @@ export function logoutKeepDataFor30Days(): number {
 }
 
 /**
- * Option 2 Logout (Immediate Full Device Wipe):
+ * Option 2 Logout / Delete Account (Immediate Full Device Wipe):
  * Permanently clears all localStorage and sessionStorage immediately.
  */
 export function logoutAndWipeAllData(): void {
     if (typeof window === 'undefined') return;
     try {
+        clearSupabaseAuthStorageKeys();
         localStorage.clear();
         sessionStorage.clear();
     } catch (err) {
@@ -313,7 +339,7 @@ export function logoutAndWipeAllData(): void {
 }
 
 /**
- * Explicitly clears all persisted session keys ONLY when user presses Logout.
+ * Explicitly clears all persisted session keys ONLY when user presses Logout or Delete Account.
  */
 export function clearPersistedAuthSession(): void {
     if (typeof window === 'undefined') return;
@@ -322,6 +348,7 @@ export function clearPersistedAuthSession(): void {
         localStorage.removeItem(USER_PROFILE_STORAGE_KEY);
         localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
         localStorage.removeItem(LEGACY_USER_STORAGE_KEY);
+        clearSupabaseAuthStorageKeys();
     } catch (err) {
         console.warn('[Tradyx Auth] Failed to clear persisted session:', err);
     }
@@ -487,7 +514,7 @@ export async function signUpUser(
                     username: username,
                     role: assignedRole 
                 },
-                emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/demo` : undefined
+                emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined
             }
         });
 
@@ -510,6 +537,7 @@ export async function signUpUser(
                 created_at: new Date().toISOString()
             };
             mockUsers.unshift(newUser);
+            persistAuthSession(newUser, 'email');
             addSystemLog('AUTH_SIGNUP', `Registrazione effettuata (Ruolo: ${assignedRole.toUpperCase()}): ${email}`, email);
 
             return {
@@ -539,6 +567,7 @@ export async function signUpUser(
             mockUsers.unshift(registeredUser);
         }
 
+        persistAuthSession(registeredUser, isSupabaseConfigured() && data?.session ? 'supabase' : 'email');
         addSystemLog('AUTH_SIGNUP', `Registrazione effettuata (Ruolo: ${assignedRole.toUpperCase()}): ${email}`, email, { user_id: user?.id, verification_sent: needsVerification, role: assignedRole });
 
         return {
@@ -580,6 +609,7 @@ export async function signInUser(email: string, password: string) {
             if (existingMock) {
                 existingMock.last_sign_in_at = new Date().toISOString();
                 existingMock.role = assignedRole; // Guarantee RBAC role
+                persistAuthSession(existingMock, 'email');
                 addSystemLog('AUTH_SIGNIN', `Login utente riuscito: ${email} (${assignedRole.toUpperCase()})`, email);
                 return {
                     success: true,
@@ -600,6 +630,7 @@ export async function signInUser(email: string, password: string) {
                     last_sign_in_at: new Date().toISOString()
                 };
                 mockUsers.unshift(tempUser);
+                persistAuthSession(tempUser, 'email');
                 addSystemLog('AUTH_SIGNIN', `Login utente effettuato: ${email} (${assignedRole.toUpperCase()})`, email);
                 return {
                     success: true,
@@ -633,6 +664,7 @@ export async function signInUser(email: string, password: string) {
             mockUsers.unshift(loggedInUser);
         }
 
+        persistAuthSession(loggedInUser, isSupabaseConfigured() && data?.session ? 'supabase' : 'email');
         addSystemLog('AUTH_SIGNIN', `Login effettuato: ${email} (Ruolo: ${assignedRole.toUpperCase()})`, email);
 
         return {
@@ -691,6 +723,7 @@ export async function signInWithGoogle() {
             last_sign_in_at: new Date().toISOString()
         };
         mockUsers.unshift(googleDemoUser);
+        persistAuthSession(googleDemoUser, 'google');
         addSystemLog('AUTH_SIGNIN', `Accesso Google completato: ${googleDemoUser.email}`, googleDemoUser.email, {
             provider: 'google'
         });
@@ -710,9 +743,13 @@ export async function signInWithGoogle() {
     }
 }
 
-// 4. SIGN OUT
+// 4. SIGN OUT (ONLY invoked when user explicitly confirms Logout or Delete Account)
 export async function signOutUser() {
-    await supabase.auth.signOut();
+    try {
+        await supabase.auth.signOut();
+    } finally {
+        clearSupabaseAuthStorageKeys();
+    }
     addSystemLog('AUTH_SIGNIN', 'Logout effettuato da sessione attiva');
 }
 

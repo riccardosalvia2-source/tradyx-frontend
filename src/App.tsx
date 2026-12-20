@@ -12,12 +12,15 @@ import { UserAccount } from './types/auth';
 import { DiagnosticAnswers, DiagnosticResult } from './types/onboarding';
 import {
     supabase,
+    isSupabaseConfigured,
     persistAuthSession,
     loadPersistedAuthSession,
     checkAndEnforceDataRetention,
     clearDataRetentionExpiry,
+    clearSupabaseAuthStorageKeys,
     logoutKeepDataFor30Days,
     logoutAndWipeAllData,
+    AUTH_SESSION_STORAGE_KEY,
     DATA_EXPIRES_AT_KEY
 } from './services/authService';
 import { LogoutMode } from './components/LogoutConfirmModal';
@@ -38,7 +41,9 @@ export const App: React.FC = () => {
     const initialPersistedUser = useRef<UserAccount | null>(loadPersistedAuthSession());
 
     const [authUser, setAuthUser] = useState<UserAccount | null>(initialPersistedUser.current);
-    const [isInitializing, setIsInitializing] = useState<boolean>(!initialPersistedUser.current);
+    const [isInitializing, setIsInitializing] = useState<boolean>(
+        !initialPersistedUser.current && isSupabaseConfigured()
+    );
     const explicitLogoutRef = useRef<boolean>(false);
 
     const [currentPath, setCurrentPath] = useState<string>(() => {
@@ -91,6 +96,23 @@ export const App: React.FC = () => {
         let isMounted = true;
         let isSettled = false;
 
+        const mapSupabaseUserToAccount = (user: {
+            id: string;
+            email?: string | null;
+            user_metadata?: Record<string, any>;
+            email_confirmed_at?: string | null;
+            created_at?: string;
+        }): UserAccount => ({
+            id: user.id,
+            email: user.email || '',
+            full_name: user.user_metadata?.full_name || user.email?.split('@')[0],
+            email_confirmed: !!user.email_confirmed_at,
+            role:
+                user.user_metadata?.role ||
+                (user.email?.toLowerCase().includes('admin') ? 'admin' : 'user'),
+            created_at: user.created_at || new Date().toISOString()
+        });
+
         // 1. GDPR 30-Day Retention Check: auto-wipe expired local data on app startup
         const wasExpiredAndWiped = checkAndEnforceDataRetention();
         if (wasExpiredAndWiped) {
@@ -99,7 +121,7 @@ export const App: React.FC = () => {
             setPreAuthView('WELCOME');
         }
 
-        // 2. If user already has a persisted local session, hydrate trades & preferences immediately
+        // 2. If user already has a persisted local session, enter HOME immediately and hydrate
         const persisted = loadPersistedAuthSession();
         if (persisted) {
             clearDataRetentionExpiry();
@@ -110,47 +132,45 @@ export const App: React.FC = () => {
             isSettled = true;
         }
 
-        // Safety fallback timer: guarantee initialization unblocks after max 0.8s
+        const supabaseEnabled = isSupabaseConfigured();
+
+        // Safety fallback timer: guarantee initialization never hangs on slow/offline networks
         const safetyTimer = setTimeout(() => {
             if (!isSettled && isMounted) {
                 isSettled = true;
                 setIsInitializing(false);
             }
-        }, 800);
+        }, supabaseEnabled ? 2600 : 100);
 
-        // Check active Supabase session (e.g. OAuth return or persisted Supabase JWT)
+        // Check active Supabase session (e.g. OAuth return, persisted Supabase JWT, or token refresh)
         const initializeSession = async () => {
+            if (!supabaseEnabled) {
+                if (!isSettled && isMounted) {
+                    isSettled = true;
+                    clearTimeout(safetyTimer);
+                    setIsInitializing(false);
+                }
+                return;
+            }
+
             try {
                 const getSessionPromise = supabase.auth.getSession();
                 const timeoutPromise = new Promise<{ data: { session: null } }>((resolve) =>
-                    setTimeout(() => resolve({ data: { session: null } }), 700)
+                    setTimeout(() => resolve({ data: { session: null } }), 2500)
                 );
 
                 const result = await Promise.race([getSessionPromise, timeoutPromise]);
                 const session = result?.data?.session;
 
-                if (session?.user && isMounted) {
-                    const activeUser: UserAccount = {
-                        id: session.user.id,
-                        email: session.user.email || '',
-                        full_name:
-                            session.user.user_metadata?.full_name ||
-                            session.user.email?.split('@')[0],
-                        email_confirmed: !!session.user.email_confirmed_at,
-                        role:
-                            session.user.user_metadata?.role ||
-                            (session.user.email?.toLowerCase().includes('admin')
-                                ? 'admin'
-                                : 'user'),
-                        created_at: session.user.created_at
-                    };
+                if (session?.user && isMounted && !explicitLogoutRef.current) {
+                    const activeUser = mapSupabaseUserToAccount(session.user);
                     explicitLogoutRef.current = false;
                     persistAuthSession(activeUser, 'supabase');
                     setAuthUser(activeUser);
                     applyOnboardingPreferencesForUser(activeUser);
                     fetchTrades(activeUser.id);
                 } else if (!session && isMounted) {
-                    // Never drop an existing persisted local session unless Logout was explicitly clicked
+                    // Never drop an existing persisted local session due to temporary network errors
                     const localUser = loadPersistedAuthSession();
                     if (localUser) {
                         setAuthUser(localUser);
@@ -159,10 +179,13 @@ export const App: React.FC = () => {
                     }
                 }
             } catch (err) {
+                // Keep user connected on transient network failures
                 console.warn('[Tradyx Auth] Supabase Session check notice:', err);
                 if (isMounted) {
                     const localUser = loadPersistedAuthSession();
-                    setAuthUser(localUser);
+                    if (localUser) {
+                        setAuthUser(localUser);
+                    }
                 }
             } finally {
                 if (!isSettled && isMounted) {
@@ -173,25 +196,21 @@ export const App: React.FC = () => {
             }
         };
 
-        initializeSession();
+        void initializeSession();
 
-        // Listen for real-time authentication state changes (e.g. Google OAuth redirect)
+        // Listen for real-time authentication state changes (initial session, OAuth, refresh, explicit logout)
         const {
             data: { subscription }
         } = supabase.auth.onAuthStateChange((event, session) => {
-            if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-                const activeUser: UserAccount = {
-                    id: session.user.id,
-                    email: session.user.email || '',
-                    full_name:
-                        session.user.user_metadata?.full_name ||
-                        session.user.email?.split('@')[0],
-                    email_confirmed: !!session.user.email_confirmed_at,
-                    role:
-                        session.user.user_metadata?.role ||
-                        (session.user.email?.toLowerCase().includes('admin') ? 'admin' : 'user'),
-                    created_at: session.user.created_at
-                };
+            if (
+                (event === 'INITIAL_SESSION' ||
+                    event === 'SIGNED_IN' ||
+                    event === 'TOKEN_REFRESHED' ||
+                    event === 'USER_UPDATED') &&
+                session?.user &&
+                !explicitLogoutRef.current
+            ) {
+                const activeUser = mapSupabaseUserToAccount(session.user);
                 explicitLogoutRef.current = false;
                 persistAuthSession(activeUser, 'supabase');
                 setAuthUser(activeUser);
@@ -203,6 +222,7 @@ export const App: React.FC = () => {
                     setIsInitializing(false);
                 }
             } else if (event === 'SIGNED_OUT' && explicitLogoutRef.current) {
+                // Only sign out when explicitly triggered by user Logout or Delete Account
                 if (typeof window !== 'undefined' && !localStorage.getItem(DATA_EXPIRES_AT_KEY)) {
                     logoutAndWipeAllData();
                 }
@@ -211,10 +231,39 @@ export const App: React.FC = () => {
             }
         });
 
+        // Sync explicit login/logout across multiple open browser tabs
+        const handleStorageSync = (e: StorageEvent) => {
+            if (!isMounted) return;
+            if (e.key === null) {
+                // Full localStorage.clear() from another tab (Delete Account / Wipe Logout)
+                explicitLogoutRef.current = true;
+                setAuthUser(null);
+                setPreAuthView('WELCOME');
+                return;
+            }
+            if (e.key === AUTH_SESSION_STORAGE_KEY) {
+                if (e.newValue === null) {
+                    explicitLogoutRef.current = true;
+                    setAuthUser(null);
+                    setPreAuthView('LOGIN');
+                } else {
+                    const restored = loadPersistedAuthSession();
+                    if (restored) {
+                        explicitLogoutRef.current = false;
+                        setAuthUser(restored);
+                        applyOnboardingPreferencesForUser(restored);
+                        fetchTrades(restored.id);
+                    }
+                }
+            }
+        };
+        window.addEventListener('storage', handleStorageSync);
+
         return () => {
             isMounted = false;
             clearTimeout(safetyTimer);
             subscription.unsubscribe();
+            window.removeEventListener('storage', handleStorageSync);
         };
     }, [applyOnboardingPreferencesForUser, fetchTrades, recalculateBubbleConfig]);
 
@@ -259,9 +308,13 @@ export const App: React.FC = () => {
 
         setAuthUser(null);
         try {
-            await supabase.auth.signOut();
+            if (isSupabaseConfigured()) {
+                await supabase.auth.signOut();
+            }
         } catch (e) {
             console.warn('Signout notice:', e);
+        } finally {
+            clearSupabaseAuthStorageKeys();
         }
         recalculateBubbleConfig();
     };
@@ -298,21 +351,21 @@ export const App: React.FC = () => {
         );
     }
 
-    // Failsafe loading screen: only shown on cold unauthenticated startup
+    // Lightweight Obsidian Glass loading screen while verifying active session on startup
     if (isInitializing) {
         return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B101B] text-white min-h-[100dvh] w-full">
                 <div className="flex flex-col items-center gap-4 p-6 text-center">
                     <div className="relative w-14 h-14 flex items-center justify-center">
-                        <div className="absolute inset-0 rounded-full border-2 border-[#10B981]/20 animate-ping" />
-                        <div className="w-12 h-12 rounded-full border-2 border-[#10B981] border-t-transparent animate-spin" />
+                        <div className="absolute inset-0 rounded-full border-2 border-[#F59E0B]/20 animate-ping" />
+                        <div className="w-12 h-12 rounded-full border-2 border-[#F59E0B] border-t-transparent animate-spin" />
                     </div>
                     <div className="space-y-1">
-                        <span className="text-xs font-black tracking-widest text-[#10B981] uppercase block font-mono">
-                            TRADYX OS
+                        <span className="text-xs font-black tracking-widest text-[#F59E0B] uppercase block font-mono">
+                            TRADYX TERMINAL
                         </span>
                         <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase animate-pulse block font-mono">
-                            Inizializzazione...
+                            Verifica sessione...
                         </span>
                     </div>
                 </div>
