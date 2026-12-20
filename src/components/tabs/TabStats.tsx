@@ -39,7 +39,7 @@ import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 
 export const TabStats: React.FC = () => {
     const { trades } = useTradeStore();
-    const { baseCurrency, formatMoney } = useSettingsStore();
+    const { baseCurrency, formatMoney, convertFromLedger } = useSettingsStore();
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
 
     const [chartMode, setChartMode] = useState<'LINE' | 'CANDLE'>('LINE');
@@ -253,7 +253,7 @@ export const TabStats: React.FC = () => {
                     </span>
                     <div className="text-2xl sm:text-3xl font-sans font-black tracking-tight tabular-nums mt-1.5">
                         <AnimatedNumber
-                            value={totalPnl}
+                            value={convertFromLedger(totalPnl)}
                             format="currency"
                             currencySymbol={baseCurrency.symbol}
                             showSign
@@ -327,7 +327,7 @@ export const TabStats: React.FC = () => {
                     </span>
                     <div className="text-2xl sm:text-3xl font-sans font-black text-[#EF4444] tabular-nums mt-1.5">
                         <AnimatedNumber
-                            value={-520}
+                            value={convertFromLedger(-520)}
                             format="currency"
                             currencySymbol={baseCurrency.symbol}
                         />

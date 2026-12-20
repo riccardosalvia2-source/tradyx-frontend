@@ -246,16 +246,22 @@ export async function getMultiAssetCandles(
         };
     }
 
-    // 5. Final resilient fallback (never HTTP 500)
+    // 5. Zero silent fake prices: if all live providers failed and no cache exists,
+    // return an honest unavailable state instead of fabricating fake BTC/asset prices!
     if (!candles || candles.length === 0) {
-        candles = generateDeterministicFallbackCandles({
+        return {
             symbol: mapped.canonical,
             interval,
-            to: params.to,
-            limit: Math.min(limit, isIntraday ? 500 : 800)
-        });
-        source = 'fallback';
-        isLive = false;
+            candles: [],
+            source: 'fallback',
+            isLive: false,
+            hasMoreHistory: false,
+            earliestTime: null,
+            latestTime: null,
+            cached: false,
+            cacheLayer: 'none',
+            notice: 'Dati storici non disponibili al momento (provider temporaneamente offline o rate-limited).'
+        };
     }
 
     const ttlSeconds = isLive ? getCandleTtlSeconds(interval, isHistoricalSlice) : 60;

@@ -349,7 +349,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
         emptyTrash,
         permanentDeleteTrade
     } = useTradeStore();
-    const { baseCurrency, formatMoney } = useSettingsStore();
+    const { baseCurrency, formatMoney, convertFromLedger } = useSettingsStore();
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
     const totalHistoryPnl = useMemo(
         () => safeTrades.reduce((acc, t) => acc + (Number(t?.pnl) || 0), 0),
@@ -622,7 +622,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             </span>
                             <div className="text-sm sm:text-base font-black truncate">
                                 <AnimatedNumber
-                                    value={totalHistoryPnl}
+                                    value={convertFromLedger(totalHistoryPnl)}
                                     format="currency"
                                     currencySymbol={baseCurrency.symbol}
                                     showSign
@@ -670,7 +670,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <span className="text-[9px] uppercase text-slate-400 block">Floating P&amp;L</span>
                             <span className="text-sm font-black">
                                 <AnimatedNumber
-                                    value={totalFloatingPnl}
+                                    value={convertFromLedger(totalFloatingPnl)}
                                     format="currency"
                                     currencySymbol={baseCurrency.symbol}
                                     showSign

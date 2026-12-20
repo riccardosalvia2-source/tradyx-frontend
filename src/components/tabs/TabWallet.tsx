@@ -27,6 +27,7 @@ import { PropFirmShieldWidget } from '../PropFirmShieldWidget';
 import { isSupabaseConfigured } from '../../services/authService';
 import { GlowCard } from '../ui/GlowCard';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { CurrencySelector } from '../ui/CurrencySelector';
 
 interface TabWalletProps {
     authUser: UserAccount | null;
@@ -39,7 +40,8 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
         baseCurrency, 
         monthlyBudget, 
         setMonthlyBudget, 
-        formatMoney 
+        formatMoney,
+        convertFromLedger
     } = useSettingsStore();
 
     const [monthlyBudgetInput, setMonthlyBudgetInput] = useState<string>(monthlyBudget.toString());
@@ -147,7 +149,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                         </span>
                         <div className="text-3xl sm:text-4xl font-sans font-black tracking-tight break-words tabular-nums">
                             <AnimatedNumber
-                                value={remainingBalance}
+                                value={convertFromLedger(remainingBalance)}
                                 format="currency"
                                 currencySymbol={baseCurrency.symbol}
                                 showSign
@@ -161,7 +163,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                             <span className="text-[10px] text-slate-400 uppercase block">PnL Realizzato:</span>
                             <span className="text-sm font-black">
                                 <AnimatedNumber
-                                    value={realizedPnl}
+                                    value={convertFromLedger(realizedPnl)}
                                     format="currency"
                                     currencySymbol={baseCurrency.symbol}
                                     showSign
@@ -174,7 +176,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                             <span className="text-[10px] text-slate-400 uppercase block">Monthly Limit:</span>
                             <span className="text-sm font-black text-[#10B981]">
                                 <AnimatedNumber
-                                    value={monthlyBudget}
+                                    value={convertFromLedger(monthlyBudget)}
                                     format="currency"
                                     currencySymbol={baseCurrency.symbol}
                                 />
@@ -369,6 +371,13 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser, onLogout }) => {
                             <span>Account Locale</span>
                         </span>
                     )}
+                </div>
+
+                <div className="space-y-2 pt-1">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                        Valuta Preferita Globale
+                    </span>
+                    <CurrencySelector fullWidth align="left" />
                 </div>
 
                 <button

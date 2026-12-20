@@ -57,6 +57,7 @@ import {
     isChartIntraday,
     mergeAndSortCandles
 } from '../../services/candleService';
+import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
 
 export type TradeTimeframe = ChartTimeframe;
 type TradeChartMode = 'LINE' | 'CANDLE';
@@ -140,7 +141,9 @@ function formatSourceLabel(source: ChartDataSource, isLive: boolean, cached?: bo
     if (source === 'eodhd') return `EODHD${cached ? ' • CACHE' : ' • LIVE'}`;
     if (source === 'yahoo') return `YAHOO${cached ? ' • CACHE' : ' • LIVE'}`;
     if (source === 'coingecko') return `COINGECKO${cached ? ' • CACHE' : ' • LIVE'}`;
-    return isLive ? 'LIVE FEED' : 'SYNC LOCAL';
+    if (source === 'binance') return `BINANCE • LIVE`;
+    if (source === 'cache') return 'CACHE';
+    return isLive ? 'LIVE FEED' : 'OFFLINE';
 }
 
 // ============================================================================
@@ -210,6 +213,8 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(true);
     const [isLoadingOlder, setIsLoadingOlder] = useState<boolean>(false);
     const [historyNotice, setHistoryNotice] = useState<string | null>(null);
+    const [isOfflineEmpty, setIsOfflineEmpty] = useState<boolean>(false);
+    const [reloadNonce, setReloadNonce] = useState<number>(0);
 
     const onLivePriceChangeRef = useRef(onLivePriceChange);
     onLivePriceChangeRef.current = onLivePriceChange;
@@ -608,6 +613,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         // Fetch initial candle dataset (500 intraday or full listing history for 1D/1W/1M/ALL)
         const abortCtrl = new AbortController();
         setIsLoadingInitial(true);
+        setIsOfflineEmpty(false);
         emitMeta({ isLoadingInitial: true });
 
         fetchCandlesHistory({
@@ -627,12 +633,22 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 cached: res.cached
             };
 
+            if (res.candles.length === 0) {
+                setIsOfflineEmpty(true);
+                setHistoryNotice(res.notice || 'Dati non disponibili (feed offline)');
+                setIsLoadingInitial(false);
+                emitMeta({ isLoadingInitial: false });
+                return;
+            }
+
+            if (res.source === 'cache' && res.notice) {
+                setHistoryNotice(res.notice);
+            }
+
             applySeriesData(res.candles, chartMode);
             syncGuideLines();
 
             // Set smart initial viewport:
-            // - ALL / 1M / 1W: show full available listing history via fitContent()
-            // - 1D / intraday: show recent comfortable window while keeping entire history scrollable left
             const len = res.candles.length;
             if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
                 chart.timeScale().fitContent();
@@ -665,7 +681,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             tpLineRef.current = null;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [asset.symbol, timeframe]);
+    }, [asset.symbol, timeframe, reloadNonce]);
 
     // 2. Switch cleanly between Candlesticks & Line/Area without losing loaded history or viewport
     useEffect(() => {
@@ -735,7 +751,8 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             const bars = candlesRef.current;
             const main = mainSeriesRef.current;
             const volSeries = volumeSeriesRef.current;
-            if (!main || !volSeries || bars.length === 0) return;
+            // Only apply live 1s ticks when backed by a real live feed
+            if (!main || !volSeries || bars.length === 0 || !metaRef.current.isLive) return;
 
             const lastIdx = bars.length - 1;
             const prev = bars[lastIdx];
@@ -865,6 +882,29 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 </div>
             )}
 
+            {/* Honest Offline / Unavailable State (Zero fake hardcoded prices) */}
+            {isOfflineEmpty && !isLoadingInitial && (
+                <div className="absolute inset-0 z-30 bg-[#0B101B]/90 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="max-w-xs text-center space-y-2.5 p-4 rounded-xl bg-[#131B2E] border border-rose-500/35">
+                        <span className="inline-block px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-mono font-black uppercase">
+                            OFFLINE • DATI NON DISPONIBILI
+                        </span>
+                        <p className="text-xs font-mono text-slate-300 leading-relaxed">
+                            {historyNotice ||
+                                `Feed storico per ${asset.symbol} temporaneamente non raggiungibile.`}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setReloadNonce((n) => n + 1)}
+                            className="px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B101B] font-mono font-black text-[11px] uppercase inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>Riprova</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Initial Skeleton Overlay */}
             {isLoadingInitial && (
                 <div className="absolute inset-0 z-30 bg-[#0B101B]/80 backdrop-blur-sm flex items-center justify-center">
@@ -923,6 +963,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     onTriggerScreenshot,
     onClearScreenshot
 }) => {
+    const { currency: preferredCurrency, formatCurrency } = useCurrency();
     const [timeframe, setTimeframe] = useState<ChartTimeframe>('1h');
     const [chartMode, setChartMode] = useState<TradeChartMode>('CANDLE');
     const [liveStats, setLiveStats] = useState<{
@@ -1053,26 +1094,46 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
                     <div className="flex items-baseline gap-2.5 mt-1.5 font-mono tabular-nums flex-wrap">
                         <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-white tracking-tight">
-                            {formatAssetQuote(
-                                liveStats.price,
-                                selectedAsset.decimals,
-                                selectedAsset.unit
-                            )}
+                            {liveStats.price > 0
+                                ? formatAssetQuote(
+                                      liveStats.price,
+                                      selectedAsset.decimals,
+                                      selectedAsset.unit
+                                  )
+                                : '—'}
                         </span>
-                        <span
-                            className={`text-xs sm:text-sm font-bold ${
-                                isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
-                            }`}
-                        >
-                            {isUp ? '+' : ''}
-                            {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
-                            {formatAssetQuote(
-                                Math.abs(liveStats.changeAbs),
-                                selectedAsset.decimals,
-                                selectedAsset.unit
+                        {liveStats.price > 0 &&
+                            selectedAsset.unit &&
+                            selectedAsset.unit !== '%' &&
+                            unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && (
+                                <span className="text-xs font-mono font-bold text-[#FACC15] tabular-nums">
+                                    ≈{' '}
+                                    {formatCurrency(liveStats.price, {
+                                        fromCurrency: unitToIsoCode(selectedAsset.unit),
+                                        includeSign: false
+                                    })}
+                                </span>
                             )}
-                            )
-                        </span>
+                        {liveStats.price > 0 ? (
+                            <span
+                                className={`text-xs sm:text-sm font-bold ${
+                                    isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                }`}
+                            >
+                                {isUp ? '+' : ''}
+                                {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
+                                {formatAssetQuote(
+                                    Math.abs(liveStats.changeAbs),
+                                    selectedAsset.decimals,
+                                    selectedAsset.unit
+                                )}
+                                )
+                            </span>
+                        ) : (
+                            <span className="text-xs font-mono text-slate-400">
+                                Dati non disponibili
+                            </span>
+                        )}
                     </div>
                 </div>
 

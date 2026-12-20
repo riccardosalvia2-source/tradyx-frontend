@@ -70,6 +70,11 @@ interface SettingsState {
     email: string;
     protocolName: string;
     baseCurrency: Currency;
+    /** Base ledger currency in which stored budgets & historical PnL are recorded (default EUR) */
+    ledgerBaseCurrencyCode: string;
+    /** Live USD-based FX rates from Frankfurter /api/fx-rates */
+    fxRates: Record<string, number>;
+    fxRatesStatus: 'LIVE' | 'CACHE' | 'OFFLINE';
     reinvestProfits: boolean;
     
     // Budget Allocation
@@ -110,6 +115,8 @@ interface SettingsState {
     setProtocolName: (name: string) => void;
     setEmail: (email: string) => void;
     setBaseCurrency: (currency: Currency) => void;
+    setFxRates: (rates: Record<string, number>, status?: 'LIVE' | 'CACHE' | 'OFFLINE') => void;
+    convertFromLedger: (amount: number, fromCode?: string) => number;
     setReinvestProfits: (val: boolean) => void;
     setMonthlyBudget: (amount: number) => void;
     setMaxRiskPerTrade: (amount: number, type?: 'PERCENT' | 'FIXED') => void;
@@ -145,6 +152,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     email: cached?.email || 'suca.quant@tradyx.ai',
     protocolName: cached?.protocolName || 'Riccardo Salvia',
     baseCurrency: cached?.baseCurrency || WORLD_CURRENCIES[0], // EUR default
+    ledgerBaseCurrencyCode: 'EUR',
+    fxRates: { USD: 1 },
+    fxRatesStatus: 'OFFLINE',
     reinvestProfits: cached?.reinvestProfits !== undefined ? cached.reinvestProfits : true,
     
     monthlyBudget: cached?.monthlyBudget || 10000,
@@ -229,6 +239,24 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     setBaseCurrency: (baseCurrency: Currency) => {
         set({ baseCurrency });
         saveToCache({ ...get(), baseCurrency });
+    },
+
+    setFxRates: (fxRates: Record<string, number>, fxRatesStatus: 'LIVE' | 'CACHE' | 'OFFLINE' = 'LIVE') => {
+        set({ fxRates: { USD: 1, ...fxRates }, fxRatesStatus });
+    },
+
+    convertFromLedger: (amount: number, fromCode?: string) => {
+        if (!Number.isFinite(amount)) return 0;
+        const { baseCurrency, ledgerBaseCurrencyCode, fxRates } = get();
+        const from = (fromCode || ledgerBaseCurrencyCode || 'EUR').toUpperCase();
+        const to = (baseCurrency?.code || 'EUR').toUpperCase();
+        if (from === to) return amount;
+        const rFrom = from === 'USD' ? 1 : fxRates[from];
+        const rTo = to === 'USD' ? 1 : fxRates[to];
+        if (!rFrom || !rTo || !Number.isFinite(rFrom) || !Number.isFinite(rTo) || rFrom <= 0) {
+            return amount;
+        }
+        return amount * (rTo / rFrom);
     },
     
     setReinvestProfits: (reinvestProfits: boolean) => {
@@ -343,17 +371,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     },
     
     formatMoney: (amount: number, includeSign = true) => {
-        const { baseCurrency } = get();
-        const isPos = amount >= 0;
+        const { baseCurrency, convertFromLedger } = get();
+        const converted = convertFromLedger(Number.isFinite(amount) ? amount : 0);
+        const isPos = converted >= 0;
         const sign = includeSign ? (isPos ? '+' : '-') : (isPos ? '' : '-');
-        const absVal = Math.abs(amount).toLocaleString('it-IT', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
+        const zeroDec = ['JPY', 'KRW', 'IDR', 'VND', 'HUF', 'CLP'].includes(baseCurrency.code);
+        const absVal = Math.abs(converted).toLocaleString('it-IT', {
+            minimumFractionDigits: zeroDec ? 0 : 2,
+            maximumFractionDigits: zeroDec ? 0 : 2
         });
-        
-        // Currency placement rule: symbols like $, £, ₿ can precede or follow; in institutional standard:
-        // "+10.000,00 €" or "+$10,000.00"
-        if (baseCurrency.code === 'USD' || baseCurrency.code === 'GBP') {
+
+        if (
+            baseCurrency.code === 'USD' ||
+            baseCurrency.code === 'GBP' ||
+            baseCurrency.code === 'CAD' ||
+            baseCurrency.code === 'AUD' ||
+            baseCurrency.code === 'JPY'
+        ) {
             return `${sign}${baseCurrency.symbol}${absVal}`;
         }
         return `${sign}${absVal} ${baseCurrency.symbol}`;

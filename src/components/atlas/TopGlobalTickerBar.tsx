@@ -1,17 +1,20 @@
 // ============================================================================
 // TRADYX ATLAS — ISOLATED 1s LIVE GLOBAL TICKER BAR (MEMOIZED LEAF)
 // (src/components/atlas/TopGlobalTickerBar.tsx)
-// Owns its own 1000ms tick interval & Binance WS stream so parent AtlasTerminalView
-// and Mapbox3DGlobe NEVER re-render on 1-second price ticks!
+// - 100% REAL prices hydrated immediately + polled every 30s from server
+//   (CoinGecko/Binance + EODHD/Yahoo + Frankfurter FX) + Binance WS stream.
+// - ZERO hardcoded BTC $92,000 fallbacks: shows `CACHE` / `OFFLINE` honestly.
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Radio, TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import { AtlasLiveAsset } from '../../types/atlas';
 import {
     buildGlobalBaselineAssets,
     fetchPublicLiveQuotes,
-    applyOneSecondTick
+    hydrateAssetsWithLiveQuotes,
+    applyOneSecondTick,
+    LIVE_POLL_INTERVAL_MS
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 
@@ -53,35 +56,27 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                 }
             });
 
-            fetchPublicLiveQuotes().then(({ crypto, fx }) => {
-                if (!isMounted) return;
-                setTapeAssets((prev) =>
-                    prev.map((asset) => {
-                        if (asset.category === 'CRYPTO' && crypto[asset.symbol]) {
-                            return {
-                                ...asset,
-                                price: crypto[asset.symbol].price,
-                                prevPrice: crypto[asset.symbol].price,
-                                changePct: crypto[asset.symbol].change24h
-                            };
-                        }
-                        if (asset.symbol === 'EUR/USD' && fx.EUR) {
-                            const rate = Number((1 / fx.EUR).toFixed(4));
-                            return { ...asset, price: rate, prevPrice: rate };
-                        }
-                        return asset;
-                    })
-                );
-            });
+            const syncLive = (force = false) => {
+                fetchPublicLiveQuotes(force).then((snapshot) => {
+                    if (!isMounted) return;
+                    setTapeAssets((prev) => hydrateAssetsWithLiveQuotes(prev, snapshot));
+                });
+            };
 
-            const timer = setInterval(() => {
+            // Immediate live hydration + 30s server refresh
+            syncLive(true);
+            const pollTimer = setInterval(() => syncLive(true), LIVE_POLL_INTERVAL_MS);
+
+            // 1s tick ONLY animates assets with a confirmed real LIVE price or WS feed
+            const tickTimer = setInterval(() => {
                 setTapeAssets((prev) => applyOneSecondTick(prev, wsOverridesRef.current));
             }, 1000);
 
             return () => {
                 isMounted = false;
                 unsub();
-                clearInterval(timer);
+                clearInterval(pollTimer);
+                clearInterval(tickTimer);
             };
         }, []);
 
@@ -92,14 +87,33 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
             }).filter(Boolean) as Array<{ display: string; asset: AtlasLiveAsset }>;
         }, [tapeAssets]);
 
+        const liveCount = tapeAssets.filter((a) => a.feedStatus === 'LIVE' && a.price > 0).length;
+        const cacheCount = tapeAssets.filter((a) => a.feedStatus === 'CACHE' && a.price > 0).length;
+
         return (
             <div className="w-full bg-[#0E1525]/94 border-b border-white/[0.12] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
                 <div className="flex items-center h-8 sm:h-9 overflow-hidden">
-                    {/* Fixed • LIVE 1s Indicator */}
+                    {/* Fixed Live / Cache / Offline Feed Indicator */}
                     <div className="shrink-0 h-full px-3 bg-[#131B2E] border-r border-white/[0.12] flex items-center gap-1.5 z-10">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]" />
-                        <span className="text-[10px] font-mono font-black text-[#10B981] tracking-wider">
-                            LIVE 1s
+                        <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                                liveCount > 0
+                                    ? 'bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]'
+                                    : cacheCount > 0
+                                    ? 'bg-[#F59E0B]'
+                                    : 'bg-rose-500'
+                            }`}
+                        />
+                        <span
+                            className={`text-[10px] font-mono font-black tracking-wider ${
+                                liveCount > 0
+                                    ? 'text-[#10B981]'
+                                    : cacheCount > 0
+                                    ? 'text-[#FACC15]'
+                                    : 'text-rose-400'
+                            }`}
+                        >
+                            {liveCount > 0 ? 'LIVE 1s' : cacheCount > 0 ? 'CACHE' : 'OFFLINE'}
                         </span>
                     </div>
 
@@ -109,6 +123,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                             {[...orderedItems, ...orderedItems].map(({ display, asset }, idx) => {
                                 const isPos = asset.changePct >= 0;
                                 const dec = asset.decimals ?? 2;
+                                const hasPrice = Number.isFinite(asset.price) && asset.price > 0;
                                 return (
                                     <button
                                         key={`${asset.symbol}-${idx}`}
@@ -117,33 +132,46 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                         className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-white/[0.05] hover:bg-white/[0.05] transition cursor-pointer font-mono text-[11px] shrink-0"
                                     >
                                         <span className="font-bold text-slate-300">{display}</span>
-                                        <span
-                                            className={`font-black tabular-nums transition-colors duration-200 ${
-                                                asset.flash === 'up'
-                                                    ? 'text-[#10B981]'
-                                                    : asset.flash === 'down'
-                                                    ? 'text-[#EF4444]'
-                                                    : 'text-white'
-                                            }`}
-                                        >
-                                            {asset.price.toLocaleString('it-IT', {
-                                                minimumFractionDigits: dec,
-                                                maximumFractionDigits: dec
-                                            })}
-                                        </span>
-                                        <span
-                                            className={`inline-flex items-center gap-0.5 text-[10px] font-bold tabular-nums ${
-                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
-                                            }`}
-                                        >
-                                            {isPos ? (
-                                                <TrendingUp className="w-2.5 h-2.5" />
-                                            ) : (
-                                                <TrendingDown className="w-2.5 h-2.5" />
-                                            )}
-                                            {isPos ? '+' : ''}
-                                            {asset.changePct.toFixed(2)}%
-                                        </span>
+                                        {hasPrice ? (
+                                            <>
+                                                <span
+                                                    className={`font-black tabular-nums transition-colors duration-200 ${
+                                                        asset.flash === 'up'
+                                                            ? 'text-[#10B981]'
+                                                            : asset.flash === 'down'
+                                                            ? 'text-[#EF4444]'
+                                                            : 'text-white'
+                                                    }`}
+                                                >
+                                                    {asset.price.toLocaleString('it-IT', {
+                                                        minimumFractionDigits: dec,
+                                                        maximumFractionDigits: dec
+                                                    })}
+                                                </span>
+                                                <span
+                                                    className={`inline-flex items-center gap-0.5 text-[10px] font-bold tabular-nums ${
+                                                        isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                    }`}
+                                                >
+                                                    {isPos ? (
+                                                        <TrendingUp className="w-2.5 h-2.5" />
+                                                    ) : (
+                                                        <TrendingDown className="w-2.5 h-2.5" />
+                                                    )}
+                                                    {isPos ? '+' : ''}
+                                                    {asset.changePct.toFixed(2)}%
+                                                </span>
+                                                {asset.feedStatus === 'CACHE' && (
+                                                    <span className="px-1 py-0.2 rounded bg-[#F59E0B]/15 text-[#FACC15] text-[8px] font-bold">
+                                                        CACHE
+                                                    </span>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <span className="text-[10px] text-slate-500">
+                                                OFFLINE
+                                            </span>
+                                        )}
                                     </button>
                                 );
                             })}

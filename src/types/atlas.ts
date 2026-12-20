@@ -123,7 +123,9 @@ export interface AtlasLiveAsset {
     unit?: string;       // e.g. '%', '$', 'pts'
     decimals?: number;
     sparkline: number[];
-    source: 'binance_ws' | 'coingecko' | 'fx_api' | 'live_engine';
+    source: 'binance_ws' | 'coingecko' | 'binance' | 'eodhd' | 'yahoo' | 'fx_api' | 'live_engine' | 'cache' | 'offline';
+    feedStatus?: 'LIVE' | 'CACHE' | 'OFFLINE';
+    lastUpdatedAt?: string;
 }
 
 export type NewsSentiment = 'BULLISH' | 'BEARISH' | 'VOLATILITÀ' | 'NEUTRAL';

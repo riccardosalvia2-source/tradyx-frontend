@@ -12,6 +12,7 @@ import {
     Currency, 
     SubscriptionPlan 
 } from '../store/useSettingsStore';
+import { CurrencySelector } from './ui/CurrencySelector';
 import { 
     X, 
     Shield, 
@@ -244,75 +245,19 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 </span>
                             </div>
 
-                            {/* Base Currency Dropdown with Search */}
-                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-2 relative">
+                            {/* Global Preferred Currency Dropdown (Frankfurter Live FX + Custom ISO 4217) */}
+                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-2.5 relative">
                                 <label className="text-[11px] font-mono uppercase text-slate-400 font-bold flex items-center justify-between">
                                     <span className="flex items-center gap-1.5">
-                                        <Globe className="w-3.5 h-3.5 text-[#10B981]" />
-                                        <span>Base Currency (Aggiornamento Globale Simboli)</span>
+                                        <Globe className="w-3.5 h-3.5 text-[#FACC15]" />
+                                        <span>Valuta Preferita Globale (Tassi Live Frankfurter + ISO 4217)</span>
                                     </span>
-                                    <span className="text-[#10B981] font-mono font-bold text-xs">
+                                    <span className="text-[#FACC15] font-mono font-bold text-xs">
                                         {baseCurrency.code} ({baseCurrency.symbol})
                                     </span>
                                 </label>
 
-                                <div 
-                                    onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
-                                    className="w-full h-12 px-3.5 rounded-xl bg-[#08090C] border border-white/[0.08] hover:border-white/20 text-white font-mono text-sm flex items-center justify-between cursor-pointer transition-colors"
-                                >
-                                    <div className="flex items-center gap-2.5">
-                                        <span className="text-lg">{baseCurrency.flag}</span>
-                                        <span className="font-bold text-white">{baseCurrency.code}</span>
-                                        <span className="text-slate-400">({baseCurrency.symbol}) - {baseCurrency.name}</span>
-                                    </div>
-                                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isCurrencyDropdownOpen ? 'rotate-180 text-[#10B981]' : ''}`} />
-                                </div>
-
-                                {/* Dropdown Menu with Instant Search */}
-                                {isCurrencyDropdownOpen && (
-                                    <div className="mt-2 rounded-xl bg-[#08090C] border border-white/[0.12] p-2 space-y-2 shadow-2xl z-30">
-                                        <div className="relative">
-                                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                                            <input
-                                                type="text"
-                                                value={currencySearch}
-                                                onChange={(e) => setCurrencySearch(e.target.value)}
-                                                placeholder="Cerca valuta (EUR, USD, GBP, JPY, CHF, BTC...)"
-                                                className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#111318] border border-white/10 text-xs text-white font-mono placeholder:text-slate-400 focus:border-[#10B981] focus:outline-none"
-                                                autoFocus
-                                            />
-                                        </div>
-
-                                        <div className="max-h-48 overflow-y-auto space-y-1 font-mono text-xs pr-1">
-                                            {filteredCurrencies.map(curr => {
-                                                const isSel = curr.code === baseCurrency.code;
-                                                return (
-                                                    <div
-                                                        key={curr.code}
-                                                        onClick={() => {
-                                                            setBaseCurrency(curr);
-                                                            setIsCurrencyDropdownOpen(false);
-                                                            showToast(`Valuta operativa cambiata in ${curr.code} (${curr.symbol})`);
-                                                        }}
-                                                        className={`px-3 py-2 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
-                                                            isSel 
-                                                                ? 'bg-[#10B981]/20 text-[#10B981] font-bold border border-[#10B981]/30' 
-                                                                : 'hover:bg-white/5 text-slate-200'
-                                                        }`}
-                                                    >
-                                                        <div className="flex items-center gap-2">
-                                                            <span>{curr.flag}</span>
-                                                            <strong className="text-white">{curr.code}</strong>
-                                                            <span className="text-slate-400">({curr.symbol})</span>
-                                                            <span className="text-[11px] text-slate-400">• {curr.name}</span>
-                                                        </div>
-                                                        {isSel && <Check className="w-4 h-4 text-[#10B981]" />}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
+                                <CurrencySelector fullWidth align="left" />
                             </div>
 
                             {/* Reinvest Profits (Interesse Composto Automatico) */}

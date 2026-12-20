@@ -32,6 +32,7 @@ import { useTradeStore } from './store/useTradeStore';
 import { useSettingsStore } from './store/useSettingsStore';
 import { useAtlasTradeStore, PreselectedTradeAsset } from './store/useAtlasTradeStore';
 import { SandboxTestPage } from './pages/SandboxTestPage';
+import { CurrencyProvider } from './context/CurrencyContext';
 
 type PreAuthView = 'WELCOME' | 'RESULT' | 'LOGIN' | 'SIGNUP';
 
@@ -375,6 +376,7 @@ export const App: React.FC = () => {
 
     return (
         <ErrorBoundary>
+            <CurrencyProvider>
             <div className="min-h-[100dvh] w-full bg-[#0B101B] text-slate-100 relative">
                 {authUser ? (
                     <MobileAppLayout
@@ -408,6 +410,7 @@ export const App: React.FC = () => {
                     />
                 )}
             </div>
+            </CurrencyProvider>
         </ErrorBoundary>
     );
 };

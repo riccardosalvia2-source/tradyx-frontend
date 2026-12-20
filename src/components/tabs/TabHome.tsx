@@ -16,8 +16,12 @@ import {
 } from '../../store/useAtlasTradeStore';
 import {
     buildGlobalBaselineAssets,
-    applyOneSecondTick
+    fetchPublicLiveQuotes,
+    hydrateAssetsWithLiveQuotes,
+    applyOneSecondTick,
+    LIVE_POLL_INTERVAL_MS
 } from '../../services/atlasMarketService';
+import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 import { buildTradyxLiveContext } from '../../services/tradyxNeuralContext';
 import { AtlasLiveAsset } from '../../types/atlas';
 import { UserAccount } from '../../types/auth';
@@ -133,18 +137,46 @@ export const TabHome: React.FC<TabHomeProps> = ({
         selectedPlan,
         isProfileModalOpen,
         setIsProfileModalOpen,
-        formatMoney
+        formatMoney,
+        convertFromLedger
     } = useSettingsStore();
 
     const safeTrades = Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES;
 
-    // Live 1s market snapshot for Watchlist tickers (clean unmount cleanup)
+    // 100% real live market snapshot for Watchlist tickers (immediate + 30s server poll + Binance WS)
     const [livePool, setLivePool] = useState<AtlasLiveAsset[]>(() => buildGlobalBaselineAssets());
+    const wsOverridesRef = React.useRef<Record<string, { price: number; change24h: number }>>({});
     useEffect(() => {
-        const timer = setInterval(() => {
-            setLivePool((prev) => applyOneSecondTick(prev, {}));
+        let isMounted = true;
+        marketWebSocketService.start();
+        const unsub = marketWebSocketService.subscribe((tick: MarketTick) => {
+            if (tick.symbol && tick.price > 0) {
+                wsOverridesRef.current[tick.symbol] = {
+                    price: tick.price,
+                    change24h: Number(tick.change24h.toFixed(2))
+                };
+            }
+        });
+
+        const syncLive = (force = false) => {
+            fetchPublicLiveQuotes(force).then((snapshot) => {
+                if (!isMounted) return;
+                setLivePool((prev) => hydrateAssetsWithLiveQuotes(prev, snapshot));
+            });
+        };
+
+        syncLive(true);
+        const pollTimer = setInterval(() => syncLive(true), LIVE_POLL_INTERVAL_MS);
+        const tickTimer = setInterval(() => {
+            setLivePool((prev) => applyOneSecondTick(prev, wsOverridesRef.current));
         }, 1000);
-        return () => clearInterval(timer);
+
+        return () => {
+            isMounted = false;
+            unsub();
+            clearInterval(pollTimer);
+            clearInterval(tickTimer);
+        };
     }, []);
 
     // Financial KPI Calculations
@@ -353,68 +385,39 @@ export const TabHome: React.FC<TabHomeProps> = ({
             }
         });
 
-        const fallbackMap: Record<
-            string,
-            { price: number; changePct: number; spark: number[]; category: string; dec: number }
-        > = {
-            'FTSE MIB': {
-                price: 34280.5,
-                changePct: 0.78,
-                spark: [33980, 34050, 34020, 34180, 34140, 34280.5],
-                category: 'INDICES',
-                dec: 1
-            },
-            'EUR/USD': {
-                price: 1.0831,
-                changePct: 0.65,
-                spark: [1.076, 1.078, 1.0772, 1.0805, 1.0818, 1.0831],
-                category: 'FOREX',
-                dec: 4
-            },
-            'BTC/USD': {
-                price: 45711.46,
-                changePct: -0.27,
-                spark: [45920, 45880, 45940, 45810, 45790, 45711.46],
-                category: 'CRYPTO',
-                dec: 2
-            },
-            TSLA: {
-                price: 224.5,
-                changePct: 1.85,
-                spark: [219.4, 220.8, 220.2, 222.5, 223.1, 224.5],
-                category: 'STOCKS',
-                dec: 2
-            },
-            AAPL: {
-                price: 228.0,
-                changePct: -0.4,
-                spark: [229.6, 229.2, 228.9, 229.1, 228.4, 228.0],
-                category: 'STOCKS',
-                dec: 2
-            }
-        };
-
         return mergedSymbols.slice(0, 5).map((sym) => {
             const up = sym.toUpperCase();
+            const baseSym = up.replace(/\/(USD|USDT)$/i, '');
             const stored = watchlistMeta[up];
             const liveMatch = livePool.find(
                 (a) =>
                     a.symbol.toUpperCase() === up ||
+                    a.symbol.toUpperCase() === baseSym ||
                     a.name.toUpperCase() === up ||
                     (up === 'FTSE MIB' && a.symbol.toUpperCase() === 'FTSEMIB')
             );
-            const fb = fallbackMap[up];
-            const price = liveMatch?.price ?? stored?.price ?? fb?.price ?? 100.0;
-            const changePct = liveMatch?.changePct ?? fb?.changePct ?? 0.42;
-            const spark = liveMatch?.sparkline ?? fb?.spark ?? [99, 99.4, 99.2, 99.9, 100];
-            const dec = liveMatch?.decimals ?? fb?.dec ?? (price < 5 ? 4 : 2);
+            const price =
+                liveMatch && liveMatch.price > 0
+                    ? liveMatch.price
+                    : stored?.price && stored.price > 0
+                    ? stored.price
+                    : 0;
+            const changePct = liveMatch && liveMatch.price > 0 ? liveMatch.changePct : 0;
+            const spark = liveMatch && liveMatch.sparkline.length >= 2 ? liveMatch.sparkline : [];
+            const dec = liveMatch?.decimals ?? (price > 0 && price < 5 ? 4 : 2);
+            const feedStatus: 'LIVE' | 'CACHE' | 'OFFLINE' =
+                liveMatch && liveMatch.price > 0
+                    ? liveMatch.feedStatus || 'LIVE'
+                    : price > 0
+                    ? 'CACHE'
+                    : 'OFFLINE';
             const isUserStarred = watchlist.some((w) => w.toUpperCase() === up);
 
             const payload: PreselectedTradeAsset = {
                 symbol: stored?.symbol || liveMatch?.symbol || sym,
                 name: stored?.name || liveMatch?.name || sym,
-                assetClass: stored?.assetClass || liveMatch?.category || fb?.category || 'MARKET',
-                price,
+                assetClass: stored?.assetClass || liveMatch?.category || 'MARKET',
+                price: price > 0 ? price : undefined,
                 currency: stored?.currency || liveMatch?.unit,
                 sourceCountry: stored?.sourceCountry || 'Watchlist Live'
             };
@@ -425,6 +428,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 changePct,
                 spark,
                 dec,
+                feedStatus,
                 isUserStarred,
                 payload
             };
@@ -506,7 +510,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                         </span>
                         <div className="text-3xl sm:text-[34px] leading-tight font-sans font-extrabold tracking-tight tabular-nums mt-1.5">
                             <AnimatedNumber
-                                value={availableBalance}
+                                value={convertFromLedger(availableBalance)}
                                 format="currency"
                                 currencySymbol={baseCurrency.symbol}
                                 showSign
@@ -549,7 +553,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                         </span>
                         <div className="text-lg sm:text-xl font-extrabold tabular-nums truncate">
                             <AnimatedNumber
-                                value={totalPnl}
+                                value={convertFromLedger(totalPnl)}
                                 format="currency"
                                 currencySymbol={baseCurrency.symbol}
                                 showSign
@@ -590,7 +594,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                         </div>
                         <div className="text-lg sm:text-xl font-extrabold text-[#EF4444] tabular-nums truncate">
                             <AnimatedNumber
-                                value={-Math.abs(maxDrawdown)}
+                                value={convertFromLedger(-Math.abs(maxDrawdown))}
                                 format="currency"
                                 currencySymbol={baseCurrency.symbol}
                             />
@@ -844,7 +848,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
                                     key={row.displaySymbol}
                                     className="py-2.5 flex items-center justify-between gap-2 sm:gap-4"
                                 >
-                                    <div className="flex items-center gap-1.5 min-w-[82px] sm:min-w-[100px]">
+                                    <div className="flex items-center gap-1.5 min-w-[82px] sm:min-w-[110px]">
                                         {onToggleWatchlist && row.isUserStarred && (
                                             <button
                                                 type="button"
@@ -858,22 +862,32 @@ export const TabHome: React.FC<TabHomeProps> = ({
                                         <span className="text-xs sm:text-[13px] font-mono font-bold text-white truncate">
                                             {row.displaySymbol}
                                         </span>
+                                        {row.feedStatus === 'CACHE' && (
+                                            <span className="px-1 py-0.2 rounded bg-[#F59E0B]/15 text-[#FACC15] text-[8px] font-mono font-bold shrink-0">
+                                                CACHE
+                                            </span>
+                                        )}
                                     </div>
 
                                     <span className="text-xs sm:text-[13px] font-mono font-semibold text-slate-200 tabular-nums text-right min-w-[72px]">
-                                        {row.price.toLocaleString('en-US', {
-                                            minimumFractionDigits: row.dec,
-                                            maximumFractionDigits: row.dec
-                                        })}
+                                        {row.price > 0
+                                            ? row.price.toLocaleString('en-US', {
+                                                  minimumFractionDigits: row.dec,
+                                                  maximumFractionDigits: row.dec
+                                              })
+                                            : '—'}
                                     </span>
 
                                     <span
                                         className={`text-xs font-mono font-bold tabular-nums text-right min-w-[56px] ${
-                                            isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                            row.price <= 0
+                                                ? 'text-slate-500'
+                                                : isPos
+                                                ? 'text-[#10B981]'
+                                                : 'text-[#EF4444]'
                                         }`}
                                     >
-                                        {isPos ? '+' : ''}
-                                        {row.changePct.toFixed(2)}%
+                                        {row.price > 0 ? `${isPos ? '+' : ''}${row.changePct.toFixed(2)}%` : 'OFFLINE'}
                                     </span>
 
                                     <div className="hidden xs:flex sm:flex items-center justify-center shrink-0">

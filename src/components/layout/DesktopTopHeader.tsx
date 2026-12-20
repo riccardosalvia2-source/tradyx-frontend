@@ -22,6 +22,7 @@ import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
 import { GlobalHub, AtlasLiveAsset } from '../../types/atlas';
 import { buildGlobalBaselineAssets } from '../../services/atlasMarketService';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
+import { CurrencySelector } from '../ui/CurrencySelector';
 
 const NAV_LINKS: Array<{ id: AppTab; label: string }> = [
     { id: 'home', label: 'HOME' },
@@ -269,6 +270,9 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                             </div>
                         )}
                     </div>
+
+                    {/* Global Preferred Currency Selector (EUR, USD, GBP, CHF, JPY + Custom ISO 4217) */}
+                    <CurrencySelector />
 
                     {/* Quick Watchlist Button */}
                     <button

@@ -18,6 +18,7 @@ import { TabAICoach } from '../tabs/TabAICoach';
 import { AtlasTerminalView } from '../atlas/AtlasTerminalView';
 import { LogoutConfirmModal, LogoutMode } from '../LogoutConfirmModal';
 import { SmoothViewTransition } from '../ui/SmoothViewTransition';
+import { CurrencySelector } from '../ui/CurrencySelector';
 import {
     useNeuralTelemetryStore,
     recordNeuralEvent
@@ -180,9 +181,10 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                         : 'w-full max-w-[1440px] mx-auto text-white overflow-x-hidden relative z-10 block h-auto md:py-2'
                 }
             >
-                {/* Mobile-Only Top-Right Quick Access Pill ("Profilo / Esci") on HOME, WALLET, STATS, COACH */}
+                {/* Mobile-Only Top-Right Quick Access Bar (Currency + "Profilo / Esci") */}
                 {showMobileQuickProfilePill && (
-                    <div className="md:hidden w-full px-3 sm:px-4 pt-2 pb-0.5 flex items-center justify-end z-40">
+                    <div className="md:hidden w-full px-3 sm:px-4 pt-2 pb-0.5 flex items-center justify-end gap-2 z-40">
+                        <CurrencySelector compact align="right" />
                         <button
                             type="button"
                             onClick={() => setIsLogoutModalOpen(true)}

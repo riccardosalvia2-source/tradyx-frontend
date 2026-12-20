@@ -49,6 +49,75 @@ async function fetchCgJson<T>(path: string, timeoutMs = 5500): Promise<T | null>
     }
 }
 
+const BINANCE_TICKER_HOSTS = [
+    'https://data-api.binance.vision/api/v3/ticker/24hr',
+    'https://api.binance.com/api/v3/ticker/24hr'
+];
+
+const BINANCE_PAIRS: Array<{ pair: string; sym: string }> = [
+    { pair: 'BTCUSDT', sym: 'BTC' },
+    { pair: 'ETHUSDT', sym: 'ETH' },
+    { pair: 'SOLUSDT', sym: 'SOL' },
+    { pair: 'BNBUSDT', sym: 'BNB' },
+    { pair: 'XRPUSDT', sym: 'XRP' },
+    { pair: 'LINKUSDT', sym: 'LINK' },
+    { pair: 'ADAUSDT', sym: 'ADA' },
+    { pair: 'DOGEUSDT', sym: 'DOGE' },
+    { pair: 'AVAXUSDT', sym: 'AVAX' },
+    { pair: 'DOTUSDT', sym: 'DOT' }
+];
+
+/**
+ * Fetches live 24h spot prices directly from Binance Public API (no API key required).
+ * Serves as an immediate real-time fallback if CoinGecko hits rate limits (HTTP 429).
+ */
+export async function fetchBinancePublicCryptoPrices(): Promise<
+    Record<string, { price: number; change24h: number; source: 'binance' }>
+> {
+    const out: Record<string, { price: number; change24h: number; source: 'binance' }> = {};
+    const symbolsParam = encodeURIComponent(
+        JSON.stringify(BINANCE_PAIRS.map((p) => p.pair))
+    );
+
+    for (const host of BINANCE_TICKER_HOSTS) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3800);
+        try {
+            const res = await fetch(`${host}?symbols=${symbolsParam}`, {
+                signal: controller.signal,
+                headers: { Accept: 'application/json' }
+            });
+            if (!res.ok) continue;
+            const rows = (await res.json()) as Array<{
+                symbol?: string;
+                lastPrice?: string;
+                priceChangePercent?: string;
+            }>;
+            if (!Array.isArray(rows)) continue;
+
+            for (const row of rows) {
+                const match = BINANCE_PAIRS.find((p) => p.pair === row?.symbol);
+                const price = Number(row?.lastPrice);
+                const changePct = Number(row?.priceChangePercent ?? 0);
+                if (match && Number.isFinite(price) && price > 0) {
+                    out[match.sym] = {
+                        price,
+                        change24h: Number.isFinite(changePct) ? Number(changePct.toFixed(2)) : 0,
+                        source: 'binance'
+                    };
+                }
+            }
+            if (Object.keys(out).length > 0) return out;
+        } catch {
+            // Try secondary Binance public host
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    return out;
+}
+
 export async function fetchCoinGeckoSimplePrices(): Promise<
     Record<string, { price: number; change24h: number }>
 > {
@@ -61,7 +130,6 @@ export async function fetchCoinGeckoSimplePrices(): Promise<
         `/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`,
         4000
     );
-    if (!data) return result;
 
     const mapping: Record<string, string> = {
         bitcoin: 'BTC',
@@ -76,13 +144,25 @@ export async function fetchCoinGeckoSimplePrices(): Promise<
         polkadot: 'DOT'
     };
 
-    for (const [cgId, sym] of Object.entries(mapping)) {
-        const entry = data[cgId];
-        if (entry && typeof entry.usd === 'number' && Number.isFinite(entry.usd)) {
-            result[sym] = {
-                price: Number(entry.usd),
-                change24h: Number((entry.usd_24h_change ?? 0).toFixed(2))
-            };
+    if (data) {
+        for (const [cgId, sym] of Object.entries(mapping)) {
+            const entry = data[cgId];
+            if (entry && typeof entry.usd === 'number' && Number.isFinite(entry.usd) && entry.usd > 0) {
+                result[sym] = {
+                    price: Number(entry.usd),
+                    change24h: Number((entry.usd_24h_change ?? 0).toFixed(2))
+                };
+            }
+        }
+    }
+
+    // Immediate real fallback to Binance Public Ticker whenever CoinGecko is rate-limited or partial
+    if (Object.keys(result).length < 4) {
+        const binancePrices = await fetchBinancePublicCryptoPrices();
+        for (const [sym, entry] of Object.entries(binancePrices)) {
+            if (!result[sym]) {
+                result[sym] = { price: entry.price, change24h: entry.change24h };
+            }
         }
     }
 
