@@ -405,9 +405,11 @@ export const TabHome: React.FC<TabHomeProps> = ({
             const changePct = liveMatch && liveMatch.price > 0 ? liveMatch.changePct : 0;
             const spark = liveMatch && liveMatch.sparkline.length >= 2 ? liveMatch.sparkline : [];
             const dec = liveMatch?.decimals ?? (price > 0 && price < 5 ? 4 : 2);
-            const feedStatus: 'LIVE' | 'CACHE' | 'OFFLINE' =
+            const feedStatus: 'LIVE' | 'CLOSED' | 'CACHE' | 'OFFLINE' =
                 liveMatch && liveMatch.price > 0
                     ? liveMatch.feedStatus || 'LIVE'
+                    : liveMatch?.feedStatus === 'CLOSED'
+                    ? 'CLOSED'
                     : price > 0
                     ? 'CACHE'
                     : 'OFFLINE';
@@ -862,6 +864,11 @@ export const TabHome: React.FC<TabHomeProps> = ({
                                         <span className="text-xs sm:text-[13px] font-mono font-bold text-white truncate">
                                             {row.displaySymbol}
                                         </span>
+                                        {row.feedStatus === 'CLOSED' && row.price > 0 && (
+                                            <span className="px-1 py-0.2 rounded bg-slate-700/70 text-slate-300 text-[8px] font-mono font-bold shrink-0">
+                                                CHIUSO
+                                            </span>
+                                        )}
                                         {row.feedStatus === 'CACHE' && (
                                             <span className="px-1 py-0.2 rounded bg-[#F59E0B]/15 text-[#FACC15] text-[8px] font-mono font-bold shrink-0">
                                                 CACHE
@@ -881,13 +888,17 @@ export const TabHome: React.FC<TabHomeProps> = ({
                                     <span
                                         className={`text-xs font-mono font-bold tabular-nums text-right min-w-[56px] ${
                                             row.price <= 0
-                                                ? 'text-slate-500'
+                                                ? 'text-slate-400 text-[10px]'
                                                 : isPos
                                                 ? 'text-[#10B981]'
                                                 : 'text-[#EF4444]'
                                         }`}
                                     >
-                                        {row.price > 0 ? `${isPos ? '+' : ''}${row.changePct.toFixed(2)}%` : 'OFFLINE'}
+                                        {row.price > 0
+                                            ? `${isPos ? '+' : ''}${row.changePct.toFixed(2)}%`
+                                            : row.feedStatus === 'CLOSED'
+                                            ? 'LIVE ON OPEN'
+                                            : 'SYNC...'}
                                     </span>
 
                                     <div className="hidden xs:flex sm:flex items-center justify-center shrink-0">

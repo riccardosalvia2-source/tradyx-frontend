@@ -58,6 +58,7 @@ import {
     mergeAndSortCandles
 } from '../../services/candleService';
 import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
+import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 
 export type TradeTimeframe = ChartTimeframe;
 type TradeChartMode = 'LINE' | 'CANDLE';
@@ -203,10 +204,16 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     const hasMoreHistoryRef = useRef<boolean>(isChartIntraday(timeframe));
     const isLoadingMoreRef = useRef<boolean>(false);
     const isViewingHistoryRef = useRef<boolean>(false);
-    const metaRef = useRef<{ source: ChartDataSource; isLive: boolean; cached?: boolean }>({
+    const metaRef = useRef<{
+        source: ChartDataSource;
+        isLive: boolean;
+        cached?: boolean;
+        marketClosed?: boolean;
+    }>({
         source: 'yahoo',
         isLive: false,
-        cached: false
+        cached: false,
+        marketClosed: !isMarketOpenNow(asset.category).isOpen
     });
 
     const [hoverCandle, setHoverCandle] = useState<ChartCandle | null>(null);
@@ -627,10 +634,15 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             if (abortCtrl.signal.aborted || !chartRef.current) return;
             candlesRef.current = res.candles;
             hasMoreHistoryRef.current = res.hasMoreHistory;
+            const sessionClosed =
+                res.marketClosed !== undefined
+                    ? res.marketClosed
+                    : !isMarketOpenNow(asset.category).isOpen;
             metaRef.current = {
                 source: res.source,
                 isLive: res.isLive,
-                cached: res.cached
+                cached: res.cached,
+                marketClosed: sessionClosed
             };
 
             if (res.candles.length === 0) {
@@ -751,8 +763,16 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             const bars = candlesRef.current;
             const main = mainSeriesRef.current;
             const volSeries = volumeSeriesRef.current;
-            // Only apply live 1s ticks when backed by a real live feed
-            if (!main || !volSeries || bars.length === 0 || !metaRef.current.isLive) return;
+            // Only apply live 1s ticks when market is OPEN (Crypto 24/7 or active exchange session)
+            if (
+                !main ||
+                !volSeries ||
+                bars.length === 0 ||
+                !metaRef.current.isLive ||
+                metaRef.current.marketClosed
+            ) {
+                return;
+            }
 
             const lastIdx = bars.length - 1;
             const prev = bars[lastIdx];
@@ -882,16 +902,18 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 </div>
             )}
 
-            {/* Honest Offline / Unavailable State (Zero fake hardcoded prices) */}
+            {/* Clean Closed-Market / Unavailable State (Zero red errors on weekend closures) */}
             {isOfflineEmpty && !isLoadingInitial && (
                 <div className="absolute inset-0 z-30 bg-[#0B101B]/90 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="max-w-xs text-center space-y-2.5 p-4 rounded-xl bg-[#131B2E] border border-rose-500/35">
-                        <span className="inline-block px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-mono font-black uppercase">
-                            OFFLINE • DATI NON DISPONIBILI
+                    <div className="max-w-xs text-center space-y-2.5 p-4 rounded-xl bg-[#131B2E] border border-white/15">
+                        <span className="inline-block px-2 py-0.5 rounded bg-slate-700/70 text-slate-200 border border-white/15 text-[10px] font-mono font-black uppercase">
+                            {isMarketOpenNow(asset.category).isOpen
+                                ? 'FEED IN SINCRONIZZAZIONE'
+                                : "CHIUSO • LIVE ALL'APERTURA"}
                         </span>
                         <p className="text-xs font-mono text-slate-300 leading-relaxed">
                             {historyNotice ||
-                                `Feed storico per ${asset.symbol} temporaneamente non raggiungibile.`}
+                                `Storico di ${asset.symbol} temporaneamente in attesa dal provider.`}
                         </p>
                         <button
                             type="button"
@@ -1026,18 +1048,37 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     const parsedTp = parseOptionalTradeNumber(takeProfitStr);
     const isUp = liveStats.changePct >= 0;
     const badgeSymbol = getBadgeSymbol(selectedAsset);
+    const marketSession = isMarketOpenNow(selectedAsset.category);
 
     return (
         <section className="w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]">
-            {/* TOP ROW: Title + Data Source Badge + Quick Ticker Switcher */}
+            {/* TOP ROW: Title + Market Open/Closed Badge + Data Source + Quick Ticker Switcher */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
                         LIVE TRADING CHART TERMINAL
                     </h1>
+                    <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-mono font-black uppercase ${
+                            marketSession.isOpen
+                                ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+                                : 'bg-slate-700/60 border-white/15 text-slate-200'
+                        }`}
+                    >
+                        <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                                marketSession.isOpen ? 'bg-[#10B981] animate-pulse' : 'bg-[#FACC15]'
+                            }`}
+                        />
+                        <span>{marketSession.badgeLabel}</span>
+                    </span>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B101B]/80 border border-white/[0.1] text-[9px] font-mono text-slate-300 tabular-nums">
                         <Database className="w-2.5 h-2.5 text-[#FACC15]" />
-                        <span>{formatSourceLabel(chartMeta.source, chartMeta.isLive, chartMeta.cached)}</span>
+                        <span>
+                            {!marketSession.isOpen && chartMeta.barCount > 0
+                                ? 'ULTIMA CHIUSURA'
+                                : formatSourceLabel(chartMeta.source, chartMeta.isLive, chartMeta.cached)}
+                        </span>
                         {chartMeta.barCount > 0 && (
                             <span className="text-slate-400">• {chartMeta.barCount} barre</span>
                         )}
@@ -1131,7 +1172,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             </span>
                         ) : (
                             <span className="text-xs font-mono text-slate-400">
-                                Dati non disponibili
+                                {marketSession.isOpen ? 'Sincronizzazione live...' : "CHIUSO • Live all'apertura"}
                             </span>
                         )}
                     </div>

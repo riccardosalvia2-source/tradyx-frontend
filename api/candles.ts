@@ -12,7 +12,9 @@ import { verifyAuth } from './_lib/authGuard';
 import {
     CandleInterval,
     getMultiAssetCandles,
-    isIntradayInterval
+    isIntradayInterval,
+    isMarketOpenNow,
+    resolveSymbol
 } from '../src/lib/api-clients/index';
 
 const INTERVAL_MAP: Record<string, CandleInterval> = {
@@ -82,6 +84,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const { symbol, interval, from, to, limit } = parsed.data;
+    const mappedSym = resolveSymbol(symbol);
+    const marketSession = isMarketOpenNow(mappedSym.assetClass);
 
     try {
         const result = await getMultiAssetCandles({
@@ -92,7 +96,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             limit: limit ?? (isIntradayInterval(interval as CandleInterval) ? 500 : 5000)
         });
 
-        const maxAge = isIntradayInterval(result.interval) ? 30 : 3600;
+        const maxAge = !marketSession.isOpen
+            ? 1200
+            : isIntradayInterval(result.interval)
+            ? 35
+            : 3600;
         res.setHeader(
             'Cache-Control',
             `public, s-maxage=${maxAge}, stale-while-revalidate=${maxAge * 4}`
@@ -102,7 +110,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             `${result.source}${result.cached ? ` (${result.cacheLayer || 'cache'})` : ''}`
         );
 
-        res.status(200).json(result);
+        res.status(200).json({
+            ...result,
+            marketClosed: !marketSession.isOpen,
+            marketStatusLabel: marketSession.badgeLabel
+        });
     } catch {
         // Never emit unhandled 500s to the chart UI
         res.status(200).json({
@@ -111,10 +123,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             candles: [],
             source: 'fallback',
             isLive: false,
+            marketClosed: !marketSession.isOpen,
+            marketStatusLabel: marketSession.badgeLabel,
             hasMoreHistory: false,
             earliestTime: null,
             latestTime: null,
-            notice: 'Provider storico temporaneamente non disponibile.'
+            notice: marketSession.isOpen
+                ? 'Provider storico temporaneamente non raggiungibile.'
+                : "Mercato chiuso — ultimo storico disponibile all'apertura."
         });
     }
 }

@@ -10,9 +10,11 @@
 
 export * from './types';
 export * from './symbolMapper';
+export * from './marketHours';
 export * from './eodhdClient';
 export * from './yahooClient';
 export * from './coingeckoClient';
+export * from './quotesProvider';
 export * from './macroClient';
 export * from './newsClient';
 export * from './candlesCache';

@@ -15,6 +15,7 @@ import {
     sanitizeAndSortCandles
 } from './types';
 import { resolveSymbol } from './symbolMapper';
+import { logProviderDiagnostic } from './marketHours';
 
 const YAHOO_HOSTS = [
     'https://query1.finance.yahoo.com',
@@ -41,13 +42,21 @@ async function fetchYahooV8Chart(
                         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
                 }
             });
-            if (!res.ok) continue;
+            if (!res.ok) {
+                logProviderDiagnostic('YahooFinance', yahooSymbol, {
+                    status: res.status,
+                    reason: res.status === 429 ? 'Rate limit' : res.statusText
+                });
+                continue;
+            }
             const json = await res.json();
             if (json?.chart?.result?.[0]) {
                 return json.chart.result[0];
             }
-        } catch {
-            // Try secondary host
+        } catch (err: any) {
+            logProviderDiagnostic('YahooFinance', yahooSymbol, {
+                status: err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERR'
+            });
         } finally {
             clearTimeout(timer);
         }
@@ -156,9 +165,18 @@ export async function fetchYahooCandles(params: {
     }
 
     const barSec = INTERVAL_SECONDS[params.interval];
+    // Ensure intraday lookback spans across weekends/holidays so Sunday requests always return Friday's close!
+    const minWeekendSafeSpan =
+        params.interval === '1m'
+            ? 5 * 86400
+            : params.interval === '5m' || params.interval === '15m' || params.interval === '30m'
+            ? 14 * 86400
+            : params.interval === '1h' || params.interval === '4h'
+            ? 30 * 86400
+            : 0;
     const requestedSpanSec = isFullHistory
         ? maxLookbackSec
-        : Math.min(maxLookbackSec, barSec * Math.max(limit * 2.2, 420));
+        : Math.min(maxLookbackSec, Math.max(minWeekendSafeSpan, barSec * Math.max(limit * 2.2, 420)));
 
     const period1 = params.from && params.from > 0
         ? Math.max(earliestAllowedSec, Math.floor(params.from))
@@ -240,11 +258,29 @@ export async function fetchYahooQuotes(
     await Promise.all(
         symbols.slice(0, 10).map(async (rawSym) => {
             const mapped = resolveSymbol(rawSym);
-            const qp = new URLSearchParams({ interval: '1d', range: '2d' });
-            const result = await fetchYahooV8Chart(mapped.yahoo, qp, 3200);
+            // range=5d ensures weekend/holiday requests always have the last 2 trading sessions' closes!
+            const qp = new URLSearchParams({ interval: '1d', range: '5d' });
+            const result = await fetchYahooV8Chart(mapped.yahoo, qp, 3800);
             const meta = result?.meta;
-            const price = Number(meta?.regularMarketPrice);
-            const prevClose = Number(meta?.chartPreviousClose || meta?.previousClose);
+            const closes: number[] = (result?.indicators?.quote?.[0]?.close || [])
+                .map((v: any) => Number(v))
+                .filter((v: number) => Number.isFinite(v) && v > 0);
+
+            const lastSessionClose = closes.length > 0 ? closes[closes.length - 1] : NaN;
+            const priorSessionClose = closes.length >= 2 ? closes[closes.length - 2] : NaN;
+
+            const price =
+                Number.isFinite(Number(meta?.regularMarketPrice)) && Number(meta?.regularMarketPrice) > 0
+                    ? Number(meta.regularMarketPrice)
+                    : Number.isFinite(lastSessionClose)
+                    ? lastSessionClose
+                    : Number(meta?.chartPreviousClose || meta?.previousClose);
+
+            const prevClose =
+                Number.isFinite(priorSessionClose) && priorSessionClose > 0 && priorSessionClose !== price
+                    ? priorSessionClose
+                    : Number(meta?.previousClose || meta?.chartPreviousClose);
+
             if (!Number.isFinite(price) || price <= 0) return;
 
             const changePct =
@@ -257,10 +293,10 @@ export async function fetchYahooQuotes(
                 name: meta?.shortName || meta?.longName || key,
                 price,
                 changePct,
-                dayHigh: Number.isFinite(Number(meta?.regularMarketDayHigh))
+                dayHigh: Number.isFinite(Number(meta?.regularMarketDayHigh)) && Number(meta?.regularMarketDayHigh) > 0
                     ? Number(meta.regularMarketDayHigh)
                     : undefined,
-                dayLow: Number.isFinite(Number(meta?.regularMarketDayLow))
+                dayLow: Number.isFinite(Number(meta?.regularMarketDayLow)) && Number(meta?.regularMarketDayLow) > 0
                     ? Number(meta.regularMarketDayLow)
                     : undefined,
                 volume: Number.isFinite(Number(meta?.regularMarketVolume))

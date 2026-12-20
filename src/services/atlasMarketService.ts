@@ -14,6 +14,7 @@
 import { AtlasLiveAsset, GlobalHub } from '../types/atlas';
 import { WatchlistAsset } from '../types/market';
 import { getApiAuthHeaders } from './authService';
+import { isMarketOpenNow } from '../lib/api-clients/marketHours';
 
 export const LIVE_POLL_INTERVAL_MS = 30_000; // 30s server refresh
 const PUBLIC_API_CACHE_TTL = 25_000; // deduplicate rapid component mounts inside 25s
@@ -32,8 +33,11 @@ export interface LiveQuoteSnapshot {
             dayLow?: number;
             source?: string;
             updatedAt?: string;
+            fromCache?: boolean;
+            marketClosed?: boolean;
         }
     >;
+    marketClosed?: boolean;
     isLive: boolean;
     fetchedAt: string;
 }
@@ -258,6 +262,7 @@ function buildAssetShell(
     statusWhenFound: 'LIVE' | 'CACHE'
 ): AtlasLiveAsset {
     const resolved = resolveQuoteFromSnapshot(def.symbol, def.category, snap);
+    const session = isMarketOpenNow(def.category);
     const price = resolved?.price ?? 0;
     const changePct = resolved?.changePct ?? 0;
     const dec = def.decimals ?? (price > 0 && price < 5 ? 4 : 2);
@@ -271,6 +276,8 @@ function buildAssetShell(
             : 0.0003;
     const halfSpread = price * spreadRatio;
     const rangePct = def.category === 'CRYPTO' ? 0.02 : def.category === 'FOREX' ? 0.005 : 0.01;
+    const initialFeedStatus: AtlasLiveAsset['feedStatus'] =
+        price > 0 ? (!session.isOpen ? 'CLOSED' : statusWhenFound) : !session.isOpen ? 'CLOSED' : 'OFFLINE';
 
     return {
         id: def.id,
@@ -292,7 +299,8 @@ function buildAssetShell(
         decimals: dec,
         sparkline: price > 0 ? generateSparkline(price) : [],
         source: resolved ? resolved.source : 'offline',
-        feedStatus: resolved ? statusWhenFound : 'OFFLINE',
+        feedStatus: initialFeedStatus,
+        marketClosed: !session.isOpen,
         lastUpdatedAt: cachedSnapshot.savedAt || undefined
     };
 }
@@ -315,13 +323,30 @@ export function hydrateAssetsWithLiveQuotes(
     snapshot: LiveQuoteSnapshot
 ): AtlasLiveAsset[] {
     return assets.map((asset) => {
+        const session = isMarketOpenNow(asset.category);
         const resolved = resolveQuoteFromSnapshot(asset.symbol, asset.category, snapshot);
         if (!resolved || resolved.price <= 0) {
-            // Keep cached price if present with CACHE status, otherwise OFFLINE
+            // Closed exchanges with no quote yet show clean CLOSED / LIVE ON OPEN, never a red error
+            if (!session.isOpen) {
+                return {
+                    ...asset,
+                    marketClosed: true,
+                    feedStatus: 'CLOSED'
+                };
+            }
             return asset.price > 0
-                ? { ...asset, feedStatus: asset.feedStatus === 'LIVE' ? 'LIVE' : 'CACHE' }
-                : { ...asset, feedStatus: 'OFFLINE', source: 'offline' };
+                ? { ...asset, marketClosed: false, feedStatus: asset.feedStatus === 'LIVE' ? 'LIVE' : 'CACHE' }
+                : { ...asset, marketClosed: false, feedStatus: 'OFFLINE', source: 'offline' };
         }
+
+        const rawQuoteMeta = snapshot.quotes[asset.symbol.toUpperCase()];
+        const isClosed = !session.isOpen || Boolean(rawQuoteMeta?.marketClosed);
+        const isFromCache = Boolean(rawQuoteMeta?.fromCache) || !snapshot.isLive;
+        const nextFeedStatus: AtlasLiveAsset['feedStatus'] = isClosed
+            ? 'CLOSED'
+            : isFromCache
+            ? 'CACHE'
+            : 'LIVE';
 
         const dec = asset.decimals ?? (resolved.price < 5 ? 4 : 2);
         const price = Number(resolved.price.toFixed(dec));
@@ -335,7 +360,7 @@ export function hydrateAssetsWithLiveQuotes(
         const prev = asset.price > 0 ? asset.price : price;
         const diff = price - prev;
         const flash: 'up' | 'down' | null =
-            asset.price > 0 && Math.abs(diff) > 1e-6 ? (diff > 0 ? 'up' : 'down') : null;
+            !isClosed && asset.price > 0 && Math.abs(diff) > 1e-6 ? (diff > 0 ? 'up' : 'down') : null;
         const spark =
             asset.sparkline.length >= 2
                 ? [...asset.sparkline.slice(-19), price]
@@ -354,7 +379,8 @@ export function hydrateAssetsWithLiveQuotes(
             flash,
             sparkline: spark,
             source: resolved.source,
-            feedStatus: snapshot.isLive ? 'LIVE' : 'CACHE',
+            feedStatus: nextFeedStatus,
+            marketClosed: isClosed,
             lastUpdatedAt: snapshot.fetchedAt
         };
     });
@@ -582,73 +608,112 @@ async function fetchDirectPublicCryptoFallback(): Promise<
 > {
     const out: Record<string, { price: number; change24h: number }> = {};
 
-    // 1. CoinGecko public endpoint
-    try {
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), 3500);
-        const res = await fetch(
-            'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin,ripple,chainlink&vs_currencies=usd&include_24hr_change=true',
-            { signal: controller.signal }
-        );
-        clearTimeout(t);
-        if (res.ok) {
-            const data = await res.json();
-            const map: Record<string, string> = {
-                bitcoin: 'BTC',
-                ethereum: 'ETH',
-                solana: 'SOL',
-                binancecoin: 'BNB',
-                ripple: 'XRP',
-                chainlink: 'LINK'
-            };
-            Object.entries(map).forEach(([cgId, sym]) => {
-                if (data?.[cgId]?.usd > 0) {
-                    out[sym] = {
-                        price: Number(data[cgId].usd),
-                        change24h: Number((data[cgId].usd_24h_change || 0).toFixed(2))
-                    };
-                }
-            });
-        }
-    } catch {
-        // Fallback to Binance immediately below
-    }
-
-    // 2. Binance Public Ticker fallback if CoinGecko rate-limited (HTTP 429) or unreachable
-    if (Object.keys(out).length < 4) {
-        const pairs = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'LINKUSDT'];
-        const hosts = [
-            'https://data-api.binance.vision/api/v3/ticker/24hr',
-            'https://api.binance.com/api/v3/ticker/24hr'
-        ];
-        for (const host of hosts) {
-            try {
-                const controller = new AbortController();
-                const t = setTimeout(() => controller.abort(), 3500);
-                const res = await fetch(
-                    `${host}?symbols=${encodeURIComponent(JSON.stringify(pairs))}`,
-                    { signal: controller.signal }
-                );
-                clearTimeout(t);
-                if (!res.ok) continue;
-                const rows = await res.json();
-                if (Array.isArray(rows)) {
-                    for (const row of rows) {
-                        const sym = String(row?.symbol || '').replace('USDT', '');
-                        const price = Number(row?.lastPrice);
-                        const change24h = Number(row?.priceChangePercent ?? 0);
-                        if (sym && Number.isFinite(price) && price > 0 && !out[sym]) {
-                            out[sym] = {
-                                price,
-                                change24h: Number.isFinite(change24h) ? Number(change24h.toFixed(2)) : 0
-                            };
-                        }
+    // 1. Primary: Binance Public Ticker (no API key, zero aggressive rate limit, 24/7 live)
+    const pairs = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'LINKUSDT'];
+    const hosts = [
+        'https://data-api.binance.vision/api/v3/ticker/24hr',
+        'https://api.binance.com/api/v3/ticker/24hr'
+    ];
+    for (const host of hosts) {
+        try {
+            const controller = new AbortController();
+            const t = setTimeout(() => controller.abort(), 3500);
+            const res = await fetch(
+                `${host}?symbols=${encodeURIComponent(JSON.stringify(pairs))}`,
+                { signal: controller.signal }
+            );
+            clearTimeout(t);
+            if (!res.ok) continue;
+            const rows = await res.json();
+            if (Array.isArray(rows)) {
+                for (const row of rows) {
+                    const sym = String(row?.symbol || '').replace('USDT', '');
+                    const price = Number(row?.lastPrice);
+                    const change24h = Number(row?.priceChangePercent ?? 0);
+                    if (sym && Number.isFinite(price) && price > 0) {
+                        out[sym] = {
+                            price,
+                            change24h: Number.isFinite(change24h) ? Number(change24h.toFixed(2)) : 0
+                        };
                     }
                 }
-                if (Object.keys(out).length > 0) break;
-            } catch {
-                // Try secondary host
             }
+            if (Object.keys(out).length >= 4) return out;
+        } catch {
+            // Try secondary host
+        }
+    }
+
+    // 2. Fast Secondary: Kraken Public Ticker (no API key)
+    if (Object.keys(out).length < 4) {
+        try {
+            const controller = new AbortController();
+            const t = setTimeout(() => controller.abort(), 3500);
+            const res = await fetch(
+                'https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD,XRPUSD,LINKUSD',
+                { signal: controller.signal }
+            );
+            clearTimeout(t);
+            if (res.ok) {
+                const json = await res.json();
+                const map: Array<{ hint: string; sym: string }> = [
+                    { hint: 'XBT', sym: 'BTC' },
+                    { hint: 'ETH', sym: 'ETH' },
+                    { hint: 'SOL', sym: 'SOL' },
+                    { hint: 'XRP', sym: 'XRP' },
+                    { hint: 'LINK', sym: 'LINK' }
+                ];
+                for (const [k, v] of Object.entries<any>(json?.result || {})) {
+                    const m = map.find((item) => k.toUpperCase().includes(item.hint));
+                    const px = Number(v?.c?.[0]);
+                    const open = Number(v?.o);
+                    if (m && !out[m.sym] && Number.isFinite(px) && px > 0) {
+                        out[m.sym] = {
+                            price: px,
+                            change24h:
+                                Number.isFinite(open) && open > 0
+                                    ? Number((((px - open) / open) * 100).toFixed(2))
+                                    : 0
+                        };
+                    }
+                }
+            }
+        } catch {
+            // Fallback to CoinGecko backup below
+        }
+    }
+
+    // 3. Backup: CoinGecko public endpoint only if still missing coins
+    if (Object.keys(out).length < 4) {
+        try {
+            const controller = new AbortController();
+            const t = setTimeout(() => controller.abort(), 3500);
+            const res = await fetch(
+                'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin,ripple,chainlink&vs_currencies=usd&include_24hr_change=true',
+                { signal: controller.signal }
+            );
+            clearTimeout(t);
+            if (res.ok) {
+                const data = await res.json();
+                const map: Record<string, string> = {
+                    bitcoin: 'BTC',
+                    ethereum: 'ETH',
+                    solana: 'SOL',
+                    binancecoin: 'BNB',
+                    ripple: 'XRP',
+                    chainlink: 'LINK'
+                };
+                Object.entries(map).forEach(([cgId, sym]) => {
+                    if (!out[sym] && data?.[cgId]?.usd > 0) {
+                        out[sym] = {
+                            price: Number(data[cgId].usd),
+                            change24h: Number((data[cgId].usd_24h_change || 0).toFixed(2))
+                        };
+                    }
+                });
+            }
+        } catch {
+            // ignore
         }
     }
 
@@ -835,8 +900,13 @@ export function applyOneSecondTick(
             };
         }
 
-        // Strict integrity guard: NEVER tick or animate assets without a confirmed real LIVE price!
-        if (!Number.isFinite(asset.price) || asset.price <= 0 || asset.feedStatus !== 'LIVE') {
+        // Strict integrity guard: ONLY animate assets that are OPEN & LIVE (never tick closed exchanges or offline rows!)
+        if (
+            !Number.isFinite(asset.price) ||
+            asset.price <= 0 ||
+            asset.feedStatus !== 'LIVE' ||
+            asset.marketClosed
+        ) {
             return asset.flash ? { ...asset, flash: null } : asset;
         }
 

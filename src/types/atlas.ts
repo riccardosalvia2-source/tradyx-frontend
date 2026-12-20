@@ -123,8 +123,9 @@ export interface AtlasLiveAsset {
     unit?: string;       // e.g. '%', '$', 'pts'
     decimals?: number;
     sparkline: number[];
-    source: 'binance_ws' | 'coingecko' | 'binance' | 'eodhd' | 'yahoo' | 'fx_api' | 'live_engine' | 'cache' | 'offline';
-    feedStatus?: 'LIVE' | 'CACHE' | 'OFFLINE';
+    source: 'binance_ws' | 'coingecko' | 'binance' | 'kraken' | 'coinbase' | 'eodhd' | 'finnhub' | 'twelvedata' | 'yahoo' | 'fx_api' | 'live_engine' | 'cache' | 'offline';
+    feedStatus?: 'LIVE' | 'CLOSED' | 'CACHE' | 'OFFLINE';
+    marketClosed?: boolean;
     lastUpdatedAt?: string;
 }
 

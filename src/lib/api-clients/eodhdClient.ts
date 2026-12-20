@@ -14,6 +14,7 @@ import {
     sanitizeAndSortCandles
 } from './types';
 import { resolveSymbol } from './symbolMapper';
+import { logProviderDiagnostic } from './marketHours';
 
 const EODHD_BASE = 'https://eodhd.com/api';
 
@@ -37,9 +38,20 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6500): Promise<T
                 'User-Agent': 'Tradyx-MarketData-Server/2.4'
             }
         });
-        if (!res.ok) return null;
+        if (!res.ok) {
+            logProviderDiagnostic('EODHD', url.split('?')[0].replace(EODHD_BASE, ''), {
+                status: res.status,
+                keyConfigured: isEodhdConfigured(),
+                reason: res.status === 401 || res.status === 403 ? 'Invalid/missing EODHD_API_KEY' : res.statusText
+            });
+            return null;
+        }
         return (await res.json()) as T;
-    } catch {
+    } catch (err: any) {
+        logProviderDiagnostic('EODHD', url.split('?')[0].replace(EODHD_BASE, ''), {
+            status: err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERR',
+            keyConfigured: isEodhdConfigured()
+        });
         return null;
     } finally {
         clearTimeout(timer);

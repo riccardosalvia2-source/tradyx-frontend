@@ -41,6 +41,8 @@ export interface ClientCandlesResult {
     candles: ChartCandle[];
     source: ChartDataSource;
     isLive: boolean;
+    marketClosed?: boolean;
+    marketStatusLabel?: string;
     hasMoreHistory: boolean;
     earliestTime: number | null;
     latestTime: number | null;
@@ -273,6 +275,8 @@ export async function fetchCandlesHistory(params: {
                         candles: validCandles,
                         source: payload.source || 'yahoo',
                         isLive: true,
+                        marketClosed: payload.marketClosed,
+                        marketStatusLabel: payload.marketStatusLabel,
                         hasMoreHistory: Boolean(payload.hasMoreHistory),
                         earliestTime: validCandles[0]?.time ?? null,
                         latestTime: validCandles[validCandles.length - 1]?.time ?? null,
@@ -336,7 +340,7 @@ export async function fetchCandlesHistory(params: {
         return liveRes;
     }
 
-    // 3. Last known REAL cached candles from localStorage (explicitly marked `CACHE`)
+    // 3. Last known REAL cached candles from localStorage (explicitly marked `CACHE` / `ULTIMA CHIUSURA`)
     if (!params.to) {
         const persistedBars = readPersistedCandleCache(cleanSymbol, params.interval);
         if (persistedBars && persistedBars.length > 0) {
@@ -346,26 +350,38 @@ export async function fetchCandlesHistory(params: {
                 candles: persistedBars,
                 source: 'cache',
                 isLive: false,
+                marketClosed: params.category !== 'CRYPTO',
+                marketStatusLabel:
+                    params.category === 'CRYPTO' ? 'CACHE' : "CHIUSO • Live all'apertura",
                 hasMoreHistory: false,
                 earliestTime: persistedBars[0]?.time ?? null,
                 latestTime: persistedBars[persistedBars.length - 1]?.time ?? null,
                 cached: true,
                 cacheLayer: 'local_cache',
-                notice: 'Ultimo storico reale in cache (feed live temporaneamente offline)'
+                notice:
+                    params.category === 'CRYPTO'
+                        ? 'Ultimo storico reale in cache'
+                        : "Ultima chiusura reale in cache • Live all'apertura"
             };
         }
     }
 
-    // 4. Honest OFFLINE state — ZERO fabricated fake prices!
+    // 4. Honest unavailable state — ZERO fabricated fake prices!
     return {
         symbol: cleanSymbol,
         interval: params.interval,
         candles: [],
         source: 'offline',
         isLive: false,
+        marketClosed: params.category !== 'CRYPTO',
+        marketStatusLabel:
+            params.category === 'CRYPTO' ? 'CACHE' : "CHIUSO • Live all'apertura",
         hasMoreHistory: false,
         earliestTime: null,
         latestTime: null,
-        notice: 'Dati non disponibili al momento. Verifica la connessione o riprova.'
+        notice:
+            params.category === 'CRYPTO'
+                ? 'Feed crypto temporaneamente non raggiungibile. Riprova tra qualche secondo.'
+                : "Mercato chiuso — ultimo prezzo di chiusura in attesa di sincronizzazione all'apertura."
     };
 }

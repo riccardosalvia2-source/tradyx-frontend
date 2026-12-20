@@ -30,6 +30,7 @@ import {
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 import { AtlasBrokerChartPanel } from './AtlasBrokerChartPanel';
 import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
+import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 
 interface LiveMarketsTableProps {
     hub: GlobalHub;
@@ -241,8 +242,10 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             });
         };
 
-        const formatNum = (val: number, decimals = 2, unit?: string) => {
-            if (!Number.isFinite(val) || val <= 0) return 'Dati non disponibili';
+        const formatNum = (val: number, decimals = 2, unit?: string, marketClosed = false) => {
+            if (!Number.isFinite(val) || val <= 0) {
+                return marketClosed ? 'LIVE ON OPEN' : '—';
+            }
             const str = val.toLocaleString('it-IT', {
                 minimumFractionDigits: decimals,
                 maximumFractionDigits: decimals
@@ -471,23 +474,48 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 {/* Row 1: Ticker + Name | Price + %24h | TRADE + Star */}
                                 <div className="w-full min-w-0 flex items-center justify-between gap-2.5">
                                     <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5 min-w-0">
+                                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                             <span className="text-xs font-black font-mono text-white truncate">
                                                 {asset.symbol}
                                             </span>
                                             <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.08] text-slate-300 shrink-0">
                                                 {asset.category}
                                             </span>
-                                            {asset.feedStatus === 'CACHE' && asset.price > 0 && (
-                                                <span className="px-1 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-[#F59E0B]/15 text-[#FACC15] border border-[#F59E0B]/35 shrink-0">
-                                                    CACHE
-                                                </span>
-                                            )}
-                                            {(asset.feedStatus === 'OFFLINE' || asset.price <= 0) && (
-                                                <span className="px-1 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-rose-500/15 text-rose-300 border border-rose-500/35 shrink-0">
-                                                    OFFLINE
-                                                </span>
-                                            )}
+                                            {(() => {
+                                                const sess = isMarketOpenNow(asset.category, {
+                                                    utcOffset: asset.isLocalToCountry ? hub.utcOffset : undefined,
+                                                    openHour: asset.isLocalToCountry ? hub.openHour : undefined,
+                                                    closeHour: asset.isLocalToCountry ? hub.closeHour : undefined
+                                                });
+                                                if (!sess.isOpen || asset.feedStatus === 'CLOSED' || asset.marketClosed) {
+                                                    return (
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-slate-700/60 text-slate-200 border border-white/15 shrink-0">
+                                                            {asset.price > 0
+                                                                ? "CHIUSO • Live all'apertura"
+                                                                : 'LIVE ON OPEN'}
+                                                        </span>
+                                                    );
+                                                }
+                                                if (asset.feedStatus === 'LIVE' && asset.price > 0) {
+                                                    return (
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 shrink-0">
+                                                            ● LIVE 1s
+                                                        </span>
+                                                    );
+                                                }
+                                                if (asset.price > 0) {
+                                                    return (
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-[#F59E0B]/15 text-[#FACC15] border border-[#F59E0B]/35 shrink-0">
+                                                            CACHE
+                                                        </span>
+                                                    );
+                                                }
+                                                return (
+                                                    <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-slate-700/60 text-slate-300 border border-white/10 shrink-0">
+                                                        SYNC...
+                                                    </span>
+                                                );
+                                            })()}
                                         </div>
                                         <p className="text-[11px] text-slate-400 truncate mt-0.5">
                                             {asset.name}
@@ -498,7 +526,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         <div
                                             className={`text-xs font-black transition-colors duration-200 ${
                                                 asset.price <= 0
-                                                    ? 'text-slate-500 text-[10px]'
+                                                    ? 'text-slate-400 text-[10px]'
                                                     : asset.flash === 'up'
                                                     ? 'text-[#10B981]'
                                                     : asset.flash === 'down'
@@ -506,7 +534,12 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                                     : 'text-white'
                                             }`}
                                         >
-                                            {formatNum(asset.price, dec, asset.unit)}
+                                            {formatNum(
+                                                asset.price,
+                                                dec,
+                                                asset.unit,
+                                                Boolean(asset.marketClosed || !isMarketOpenNow(asset.category).isOpen)
+                                            )}
                                         </div>
                                         {asset.price > 0 &&
                                             asset.unit &&

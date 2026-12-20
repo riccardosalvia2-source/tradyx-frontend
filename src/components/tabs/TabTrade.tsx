@@ -44,6 +44,7 @@ import {
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
+import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 import { AtlasLiveAsset } from '../../types/atlas';
 import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
 import { 
@@ -1229,13 +1230,33 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             <button
                                 type="button"
                                 onClick={() => {
-                                    setEntryPrice(liveChartPrice.toFixed(selectedAsset.decimals));
+                                    if (liveChartPrice > 0) {
+                                        setEntryPrice(liveChartPrice.toFixed(selectedAsset.decimals));
+                                    }
                                 }}
-                                title="Sincronizza con prezzo live 1s"
-                                className="absolute right-2 px-2 py-0.5 rounded-full bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/45 text-[9px] font-mono font-black text-[#10B981] inline-flex items-center gap-1 cursor-pointer transition"
+                                title={
+                                    isMarketOpenNow(selectedAsset.category).isOpen
+                                        ? 'Sincronizza con prezzo live 1s'
+                                        : 'Usa ultimo prezzo di chiusura reale'
+                                }
+                                className={`absolute right-2 px-2 py-0.5 rounded-full border text-[9px] font-mono font-black inline-flex items-center gap-1 cursor-pointer transition ${
+                                    isMarketOpenNow(selectedAsset.category).isOpen
+                                        ? 'bg-[#10B981]/15 hover:bg-[#10B981]/25 border-[#10B981]/45 text-[#10B981]'
+                                        : 'bg-slate-700/60 hover:bg-slate-700 border-white/15 text-slate-200'
+                                }`}
                             >
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                                <span>LIVE 1s</span>
+                                <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                        isMarketOpenNow(selectedAsset.category).isOpen
+                                            ? 'bg-[#10B981] animate-pulse'
+                                            : 'bg-[#FACC15]'
+                                    }`}
+                                />
+                                <span>
+                                    {isMarketOpenNow(selectedAsset.category).isOpen
+                                        ? 'LIVE 1s'
+                                        : 'ULT. CHIUSURA'}
+                                </span>
                             </button>
                         </div>
                     </div>

@@ -17,6 +17,7 @@ import {
     LIVE_POLL_INTERVAL_MS
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
+import { isMarketOpenNow } from '../../lib/api-clients/marketHours';
 
 interface TopGlobalTickerBarProps {
     onSelectAsset: (asset: AtlasLiveAsset) => void;
@@ -88,32 +89,34 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         }, [tapeAssets]);
 
         const liveCount = tapeAssets.filter((a) => a.feedStatus === 'LIVE' && a.price > 0).length;
-        const cacheCount = tapeAssets.filter((a) => a.feedStatus === 'CACHE' && a.price > 0).length;
+        const closedOrCacheCount = tapeAssets.filter(
+            (a) => (a.feedStatus === 'CLOSED' || a.feedStatus === 'CACHE') && a.price > 0
+        ).length;
 
         return (
             <div className="w-full bg-[#0E1525]/94 border-b border-white/[0.12] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
                 <div className="flex items-center h-8 sm:h-9 overflow-hidden">
-                    {/* Fixed Live / Cache / Offline Feed Indicator */}
+                    {/* Fixed Live (24/7 Crypto) / Closed / Cache Feed Indicator */}
                     <div className="shrink-0 h-full px-3 bg-[#131B2E] border-r border-white/[0.12] flex items-center gap-1.5 z-10">
                         <span
                             className={`w-1.5 h-1.5 rounded-full ${
                                 liveCount > 0
                                     ? 'bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]'
-                                    : cacheCount > 0
+                                    : closedOrCacheCount > 0
                                     ? 'bg-[#F59E0B]'
-                                    : 'bg-rose-500'
+                                    : 'bg-slate-400'
                             }`}
                         />
                         <span
                             className={`text-[10px] font-mono font-black tracking-wider ${
                                 liveCount > 0
                                     ? 'text-[#10B981]'
-                                    : cacheCount > 0
+                                    : closedOrCacheCount > 0
                                     ? 'text-[#FACC15]'
-                                    : 'text-rose-400'
+                                    : 'text-slate-300'
                             }`}
                         >
-                            {liveCount > 0 ? 'LIVE 1s' : cacheCount > 0 ? 'CACHE' : 'OFFLINE'}
+                            {liveCount > 0 ? 'LIVE 1s' : closedOrCacheCount > 0 ? 'ULTIMA CHIUSURA' : 'SYNC...'}
                         </span>
                     </div>
 
@@ -161,15 +164,19 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                                     {isPos ? '+' : ''}
                                                     {asset.changePct.toFixed(2)}%
                                                 </span>
-                                                {asset.feedStatus === 'CACHE' && (
+                                                {asset.feedStatus === 'CLOSED' || asset.marketClosed ? (
+                                                    <span className="px-1 py-0.2 rounded bg-slate-700/70 text-slate-300 text-[8px] font-bold">
+                                                        CHIUSO
+                                                    </span>
+                                                ) : asset.feedStatus === 'CACHE' ? (
                                                     <span className="px-1 py-0.2 rounded bg-[#F59E0B]/15 text-[#FACC15] text-[8px] font-bold">
                                                         CACHE
                                                     </span>
-                                                )}
+                                                ) : null}
                                             </>
                                         ) : (
-                                            <span className="text-[10px] text-slate-500">
-                                                OFFLINE
+                                            <span className="text-[10px] text-slate-400">
+                                                {isMarketOpenNow(asset.category).isOpen ? 'SYNC...' : 'LIVE ON OPEN'}
                                             </span>
                                         )}
                                     </button>

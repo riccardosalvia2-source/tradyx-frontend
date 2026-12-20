@@ -2,18 +2,18 @@
 // TRADYX API GATEWAY — COUNTRY MARKETS DYNAMIC ROUTE
 // (api/markets/[countryCode].ts)
 // GET /api/markets/:countryCode?symbols=UCG.MI,ENI.MI
-// Aggregates EODHD (primary) -> Yahoo Finance (free fallback) + CoinGecko + FX.
+// - Crypto: Binance Public -> Kraken/Coinbase -> CoinGecko backup (24/7 LIVE)
+// - Equities/Indices/FX/Commodities/Bonds: EODHD (if key) -> Finnhub -> Yahoo -> TwelveData (throttled)
+// - Adaptive SWR cache: 45s open / 20m closed (serves last close price on weekends, NEVER an error!)
 // ============================================================================
 
 import { ApiRequest, ApiResponse, getQueryParam, handleCorsAndMethod } from '../_lib/http';
 import { verifyAuth } from '../_lib/authGuard';
-import { CACHE_TTL, withCache } from '../_lib/cacheAndRateLimit';
+import { withCache } from '../_lib/cacheAndRateLimit';
 import {
-    NormalizedQuote,
     fetchCoinGeckoSimplePrices,
-    fetchEodhdRealTimeQuotes,
-    fetchYahooQuotes,
-    isEodhdConfigured,
+    fetchOrderedMultiAssetQuotes,
+    isMarketOpenNow,
     normalizeCountryCodes
 } from '../../src/lib/api-clients/index';
 
@@ -36,20 +36,30 @@ const COUNTRY_DEFAULT_TICKERS: Record<string, string[]> = {
 };
 
 async function fetchFxRates(): Promise<Record<string, number>> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3200);
-    try {
-        const res = await fetch('https://open.er-api.com/v6/latest/USD', {
-            signal: controller.signal
-        });
-        if (!res.ok) return {};
-        const json = (await res.json()) as { rates?: Record<string, number> };
-        return json?.rates && typeof json.rates === 'object' ? json.rates : {};
-    } catch {
-        return {};
-    } finally {
-        clearTimeout(timer);
-    }
+    const rates: Record<string, number> = { USD: 1 };
+    const urls = [
+        'https://open.er-api.com/v6/latest/USD',
+        'https://api.frankfurter.app/latest?from=USD'
+    ];
+    await Promise.all(
+        urls.map(async (url) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3200);
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) return;
+                const json = (await res.json()) as { rates?: Record<string, number> };
+                if (json?.rates && typeof json.rates === 'object') {
+                    Object.assign(rates, json.rates);
+                }
+            } catch {
+                // ignore
+            } finally {
+                clearTimeout(timer);
+            }
+        })
+    );
+    return Object.keys(rates).length > 1 ? rates : {};
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -71,54 +81,56 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             ? customSymbols
             : COUNTRY_DEFAULT_TICKERS[iso2] || ['SPX', 'NDX', 'EUR/USD', 'XAU/USD'];
 
-    const cacheKey = `tradyx:markets:v2:${iso2}:${targetSymbols.join(',')}`;
+    const equitySession = isMarketOpenNow('STOCKS');
+    const adaptiveTtlSec = equitySession.isOpen ? 45 : 1200; // 45s open, 20m closed
+    const cacheKey = `tradyx:markets:v3:${iso2}:${targetSymbols.join(',')}`;
 
     try {
         const cached = await withCache(
             cacheKey,
-            CACHE_TTL.MARKETS_SECONDS,
+            adaptiveTtlSec,
             async () => {
-                const providersUsed: string[] = [];
-                const [crypto, fx] = await Promise.all([
+                const [crypto, fx, ordered] = await Promise.all([
                     fetchCoinGeckoSimplePrices(),
-                    fetchFxRates()
+                    fetchFxRates(),
+                    fetchOrderedMultiAssetQuotes(targetSymbols)
                 ]);
-                if (Object.keys(crypto).length > 0) providersUsed.push('coingecko');
-                if (Object.keys(fx).length > 0) providersUsed.push('open_er_api');
 
-                let quotes: Record<string, NormalizedQuote> = {};
-
-                if (isEodhdConfigured()) {
-                    const eodQuotes = await fetchEodhdRealTimeQuotes(targetSymbols);
-                    quotes = { ...quotes, ...eodQuotes };
-                    if (Object.keys(eodQuotes).length > 0) providersUsed.push('eodhd');
-                }
-
-                const missing = targetSymbols.filter((s) => !quotes[s.toUpperCase()]);
-                if (missing.length > 0) {
-                    const yhQuotes = await fetchYahooQuotes(missing);
-                    quotes = { ...quotes, ...yhQuotes };
-                    if (Object.keys(yhQuotes).length > 0) providersUsed.push('yahoo');
-                }
+                const providersUsed = [...ordered.providersUsed];
+                if (Object.keys(crypto).length > 0) providersUsed.unshift('binance_kraken_crypto');
+                if (Object.keys(fx).length > 0) providersUsed.push('frankfurter_fx');
 
                 return {
                     countryCode: rawCountry.toUpperCase(),
                     iso2,
                     iso3,
                     symbolsRequested: targetSymbols,
+                    marketClosed: !equitySession.isOpen,
+                    marketStatusLabel: equitySession.badgeLabel,
                     crypto,
                     fx,
-                    quotes,
+                    quotes: ordered.quotes,
                     providersUsed,
+                    isLive:
+                        Object.keys(crypto).length > 0 ||
+                        Object.keys(fx).length > 0 ||
+                        Object.keys(ordered.quotes).length > 0,
                     cachedAt: new Date().toISOString()
                 };
+            },
+            {
+                isValidPayload: (data) => data.isLive
             }
         );
 
-        res.setHeader('Cache-Control', 'public, s-maxage=12, stale-while-revalidate=30');
+        res.setHeader(
+            'Cache-Control',
+            `public, s-maxage=${adaptiveTtlSec}, stale-while-revalidate=${adaptiveTtlSec * 4}`
+        );
         res.status(200).json({
             ...cached.data,
             cacheHit: cached.hit,
+            cacheStale: cached.stale,
             cacheLayer: cached.layer
         });
     } catch {
@@ -127,10 +139,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             iso2,
             iso3,
             symbolsRequested: targetSymbols,
+            marketClosed: !equitySession.isOpen,
+            marketStatusLabel: equitySession.badgeLabel,
             crypto: {},
             fx: {},
             quotes: {},
             providersUsed: [],
+            isLive: false,
             cachedAt: new Date().toISOString()
         });
     }
