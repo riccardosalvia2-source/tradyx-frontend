@@ -12,20 +12,18 @@ import { verifyAuth } from '../_lib/authGuard';
 import { marketsQuerySchema, sendValidationError } from '../_lib/validators';
 import { withCache } from '../_lib/cacheAndRateLimit';
 import { sendMarketsHealthResponse } from '../_lib/marketsHealth';
+import { NormalizedQuote } from '../../src/lib/api-clients/types';
+import { fetchBinance24hrTickers } from '../../src/lib/api-clients/binanceClient';
+import { fetchCoinGeckoSimplePrices } from '../../src/lib/api-clients/coingeckoClient';
+import { fetchEodhdRealTimeQuotes, isEodhdConfigured } from '../../src/lib/api-clients/eodhdClient';
+import { fetchFinnhubQuotes, isFinnhubConfigured } from '../../src/lib/api-clients/finnhubClient';
 import {
-    NormalizedQuote,
-    fetchBinance24hrTickers,
-    fetchCoinGeckoSimplePrices,
-    fetchEodhdRealTimeQuotes,
-    fetchFinnhubQuotes,
     fetchTwelveDataQuotes,
-    fetchYahooQuotes,
-    getMarketStatusInfo,
-    isEodhdConfigured,
-    isFinnhubConfigured,
-    isTwelveDataConfigured,
-    normalizeCountryCodes
-} from '../../src/lib/api-clients/index';
+    isTwelveDataConfigured
+} from '../../src/lib/api-clients/twelveDataClient';
+import { fetchYahooQuotes } from '../../src/lib/api-clients/yahooClient';
+import { getMarketStatusInfo } from '../../src/lib/api-clients/marketHours';
+import { normalizeCountryCodes } from '../../src/lib/api-clients/symbolMapper';
 
 export interface MarketsGatewayResponse {
     crypto: Record<

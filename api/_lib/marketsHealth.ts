@@ -10,14 +10,12 @@
 
 import { ApiResponse } from './http';
 import { withCache } from './cacheAndRateLimit';
-import {
-    getMarketStatusInfo,
-    isEodhdConfigured,
-    isFinnhubConfigured,
-    isTwelveDataConfigured,
-    probeBinanceHealth,
-    probeYahooHealth
-} from '../../src/lib/api-clients/index';
+import { getMarketStatusInfo } from '../../src/lib/api-clients/marketHours';
+import { isEodhdConfigured } from '../../src/lib/api-clients/eodhdClient';
+import { isFinnhubConfigured } from '../../src/lib/api-clients/finnhubClient';
+import { isTwelveDataConfigured } from '../../src/lib/api-clients/twelveDataClient';
+import { probeBinanceHealth } from '../../src/lib/api-clients/binanceClient';
+import { probeYahooHealth } from '../../src/lib/api-clients/yahooClient';
 
 interface ProviderHealth {
     configured: boolean;

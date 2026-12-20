@@ -47,7 +47,17 @@ export function getClientIp(req: ApiRequest): string {
 export function getQueryParam(req: ApiRequest, key: string): string | undefined {
     const val = req.query?.[key];
     if (Array.isArray(val)) return val[0];
-    return typeof val === 'string' ? val : undefined;
+    if (typeof val === 'string') return val;
+    if (req.url) {
+        try {
+            const parsed = new URL(req.url, 'http://localhost');
+            const fromUrl = parsed.searchParams.get(key);
+            if (fromUrl !== null) return fromUrl;
+        } catch {
+            // ignore malformed URL
+        }
+    }
+    return undefined;
 }
 
 export function parseJsonBody(req: ApiRequest): unknown {

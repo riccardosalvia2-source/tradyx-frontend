@@ -16,10 +16,6 @@
       "destination": "/api/atlas/markets?countryCode=:countryCode"
     },
     {
-      "source": "/api/(.*)",
-      "destination": "/api/$1"
-    },
-    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

@@ -272,9 +272,11 @@ export async function fetchCandlesHistory(params: {
     params.signal?.addEventListener('abort', onOuterAbort);
 
     // 1. Primary: Server-side `/api/candles`
+    let lastHttpDiag = '';
     try {
         const headers = await getApiAuthHeaders();
-        const res = await fetch(`/api/candles?${query.toString()}`, {
+        const reqUrl = `/api/candles?${query.toString()}`;
+        const res = await fetch(reqUrl, {
             method: 'GET',
             headers,
             signal: controller.signal
@@ -340,10 +342,17 @@ export async function fetchCandlesHistory(params: {
                         notice: payload.notice || 'Inizio dello storico disponibile raggiunto.'
                     };
                 }
+                lastHttpDiag = payload.notice || 'empty_candles';
+                console.warn('[Tradyx /api/candles] empty payload:', reqUrl, payload);
             }
+        } else {
+            const snippet = (await res.text().catch(() => '')).slice(0, 180);
+            lastHttpDiag = `HTTP ${res.status} (${contentType || 'unknown'})`;
+            console.warn('[Tradyx /api/candles] non-JSON or error:', reqUrl, res.status, contentType, snippet);
         }
-    } catch {
-        // Fall through to direct Binance Public Klines (for Crypto) or real local cache
+    } catch (err: any) {
+        lastHttpDiag = err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERR';
+        console.warn('[Tradyx /api/candles] fetch failed:', cleanSymbol, lastHttpDiag);
     } finally {
         clearTimeout(timer);
         params.signal?.removeEventListener('abort', onOuterAbort);
@@ -416,6 +425,6 @@ export async function fetchCandlesHistory(params: {
         hasMoreHistory: false,
         earliestTime: null,
         latestTime: null,
-        notice: 'ERRORE FEED'
+        notice: lastHttpDiag ? `ERRORE FEED (${lastHttpDiag})` : 'ERRORE FEED'
     };
 }
