@@ -64,6 +64,9 @@ const CORE_GLOBAL_SYMBOLS = [
     'CAC40',
     'N225',
     'HSI',
+    'EUR/USD',
+    'GBP/USD',
+    'USD/JPY',
     'NVDA',
     'AAPL',
     'MSFT',
@@ -203,6 +206,23 @@ export async function fetchAllRealMarketsData(symbols: string[]): Promise<Market
                 const stale = tradQuotesCache.get(sym);
                 if (stale) quotes[sym] = stale.quote;
             }
+        }
+    }
+
+    // 2f. Mirror canonical aliases so both display & provider keys resolve seamlessly
+    const aliasPairs: Array<[string, string]> = [
+        ['XAU/USD', 'GOLD'],
+        ['XAG/USD', 'SILVER'],
+        ['WTI', 'WTI OIL'],
+        ['FTSE100', 'UKX'],
+        ['CAC40', 'CAC'],
+        ['FTSEMIB', 'FTSE MIB']
+    ];
+    for (const [primary, alias] of aliasPairs) {
+        if (quotes[primary] && !quotes[alias]) {
+            quotes[alias] = { ...quotes[primary], symbol: alias };
+        } else if (quotes[alias] && !quotes[primary]) {
+            quotes[primary] = { ...quotes[alias], symbol: primary };
         }
     }
 

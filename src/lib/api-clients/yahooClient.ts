@@ -1,7 +1,9 @@
 // ============================================================================
 // TRADYX YAHOO FINANCE SERVER-SIDE CLIENT (src/lib/api-clients/yahooClient.ts)
-// Uses `yahoo-finance2` singleton (handles Yahoo cookie/crumb automatically so
-// cloud serverless IPs avoid raw v8 HTTP 429s) + v8 HTTP backup.
+// PRIMARY: Direct Yahoo Finance v8 Chart API (`query1` + `query2` with standard
+//          browser User-Agent) — fast (~200ms), zero cookie/crumb consent fails
+//          on Vercel serverless IPs, returns real OHLCV & last-close prices!
+// SECONDARY BACKUP: `yahoo-finance2` singleton (`chart()` & `quote()`).
 // ============================================================================
 
 import YahooFinance from 'yahoo-finance2';
@@ -37,10 +39,17 @@ const YAHOO_HOSTS = [
     'https://query2.finance.yahoo.com'
 ];
 
+const BROWSER_HEADERS: Record<string, string> = {
+    Accept: 'application/json,text/plain,*/*',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+};
+
 async function fetchYahooV8Chart(
     yahooSymbol: string,
     queryParams: URLSearchParams,
-    timeoutMs = 5500
+    timeoutMs = 4500
 ): Promise<any | null> {
     for (const host of YAHOO_HOSTS) {
         const controller = new AbortController();
@@ -51,24 +60,48 @@ async function fetchYahooV8Chart(
             )}?${queryParams.toString()}`;
             const res = await fetch(url, {
                 signal: controller.signal,
-                headers: {
-                    Accept: 'application/json',
-                    'User-Agent':
-                        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
-                }
+                headers: BROWSER_HEADERS
             });
             if (!res.ok) continue;
             const json = await res.json();
-            if (json?.chart?.result?.[0]) {
-                return json.chart.result[0];
+            const result = json?.chart?.result?.[0];
+            if (result) {
+                return result;
             }
         } catch {
-            // Try secondary host
+            // Try mirror host
         } finally {
             clearTimeout(timer);
         }
     }
     return null;
+}
+
+function parseV8Candles(result: any, maxTimeSec?: number): NormalizedCandle[] {
+    const timestamps: number[] | undefined = result?.timestamp;
+    const quote = result?.indicators?.quote?.[0];
+    if (!Array.isArray(timestamps) || !quote) return [];
+
+    const rawBars: NormalizedCandle[] = [];
+    for (let i = 0; i < timestamps.length; i += 1) {
+        const t = Number(timestamps[i]);
+        const o = Number(quote.open?.[i]);
+        const h = Number(quote.high?.[i]);
+        const l = Number(quote.low?.[i]);
+        const c = Number(quote.close?.[i]);
+        const v = Number(quote.volume?.[i] ?? 0);
+        if (!Number.isFinite(t) || !Number.isFinite(c) || c <= 0) continue;
+        if (maxTimeSec && t > maxTimeSec) continue;
+        rawBars.push({
+            time: Math.floor(t),
+            open: Number.isFinite(o) && o > 0 ? o : c,
+            high: Number.isFinite(h) && h > 0 ? h : c,
+            low: Number.isFinite(l) && l > 0 ? l : c,
+            close: c,
+            volume: Number.isFinite(v) && v >= 0 ? v : 0
+        });
+    }
+    return sanitizeAndSortCandles(rawBars);
 }
 
 type Yf2Interval =
@@ -83,6 +116,7 @@ type Yf2Interval =
     | '1mo';
 
 function mapIntervalToYahoo(interval: CandleInterval): {
+    v8Interval: string;
     yfInterval: Yf2Interval;
     defaultRange: string;
     resampleToSec?: number;
@@ -90,25 +124,31 @@ function mapIntervalToYahoo(interval: CandleInterval): {
 } {
     switch (interval) {
         case '1m':
-            return { yfInterval: '1m', defaultRange: '5d', maxLookbackDays: 7 };
+            return { v8Interval: '1m', yfInterval: '1m', defaultRange: '5d', maxLookbackDays: 7 };
         case '5m':
-            return { yfInterval: '5m', defaultRange: '1mo', maxLookbackDays: 58 };
+            return { v8Interval: '5m', yfInterval: '5m', defaultRange: '1mo', maxLookbackDays: 58 };
         case '15m':
-            return { yfInterval: '15m', defaultRange: '1mo', maxLookbackDays: 58 };
+            return { v8Interval: '15m', yfInterval: '15m', defaultRange: '1mo', maxLookbackDays: 58 };
         case '30m':
-            return { yfInterval: '30m', defaultRange: '1mo', maxLookbackDays: 58 };
+            return { v8Interval: '30m', yfInterval: '30m', defaultRange: '1mo', maxLookbackDays: 58 };
         case '1h':
-            return { yfInterval: '1h', defaultRange: '3mo', maxLookbackDays: 720 };
+            return { v8Interval: '60m', yfInterval: '1h', defaultRange: '3mo', maxLookbackDays: 720 };
         case '4h':
-            return { yfInterval: '1h', defaultRange: '6mo', resampleToSec: 14400, maxLookbackDays: 720 };
+            return {
+                v8Interval: '60m',
+                yfInterval: '1h',
+                defaultRange: '6mo',
+                resampleToSec: 14400,
+                maxLookbackDays: 720
+            };
         case '1D':
-            return { yfInterval: '1d', defaultRange: 'max', maxLookbackDays: 365 * 45 };
+            return { v8Interval: '1d', yfInterval: '1d', defaultRange: '5y', maxLookbackDays: 365 * 45 };
         case '1W':
-            return { yfInterval: '1wk', defaultRange: 'max', maxLookbackDays: 365 * 45 };
+            return { v8Interval: '1wk', yfInterval: '1wk', defaultRange: 'max', maxLookbackDays: 365 * 45 };
         case '1M':
-            return { yfInterval: '1mo', defaultRange: 'max', maxLookbackDays: 365 * 45 };
+            return { v8Interval: '1mo', yfInterval: '1mo', defaultRange: 'max', maxLookbackDays: 365 * 45 };
         case 'ALL':
-            return { yfInterval: '1wk', defaultRange: 'max', maxLookbackDays: 365 * 45 };
+            return { v8Interval: '1wk', yfInterval: '1wk', defaultRange: 'max', maxLookbackDays: 365 * 45 };
     }
 }
 
@@ -129,7 +169,7 @@ async function fetchViaYahooFinance2Chart(
                 interval: yfInterval,
                 includePrePost: false
             }),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 6500))
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))
         ]);
 
         const quotes = res?.quotes;
@@ -152,7 +192,9 @@ async function fetchViaYahooFinance2Chart(
 }
 
 /**
- * Fetches 100% real OHLCV candles from Yahoo Finance (`yahoo-finance2` primary -> v8 backup).
+ * Fetches 100% real OHLCV candles from Yahoo Finance:
+ * 1. Direct Yahoo v8 `/v8/finance/chart/<mappedSymbol>` (primary — fast & Vercel-safe)
+ * 2. `yahoo-finance2` singleton backup
  */
 export async function fetchYahooCandles(params: {
     symbol: string;
@@ -165,9 +207,8 @@ export async function fetchYahooCandles(params: {
     const nowSec = Math.floor(Date.now() / 1000);
     const toSec = params.to && params.to > 0 ? Math.min(params.to, nowSec) : nowSec;
     const limit = Math.max(10, Math.min(params.limit || 500, 10000));
-    const { yfInterval, defaultRange, resampleToSec, maxLookbackDays } = mapIntervalToYahoo(
-        params.interval
-    );
+    const { v8Interval, yfInterval, defaultRange, resampleToSec, maxLookbackDays } =
+        mapIntervalToYahoo(params.interval);
 
     const isInitialLatestLoad = !params.from && !params.to;
     const isFullHistory = !isIntradayInterval(params.interval) && isInitialLatestLoad;
@@ -190,7 +231,10 @@ export async function fetchYahooCandles(params: {
 
     const requestedSpanSec = isFullHistory
         ? maxLookbackSec
-        : Math.min(maxLookbackSec, Math.max(minWeekendSafeSpan, barSec * Math.max(limit * 2.2, 420)));
+        : Math.min(
+              maxLookbackSec,
+              Math.max(minWeekendSafeSpan, barSec * Math.max(limit * 2.2, 420))
+          );
 
     const period1 =
         params.from && params.from > 0
@@ -200,45 +244,27 @@ export async function fetchYahooCandles(params: {
             : Math.max(earliestAllowedSec, Math.floor(toSec - requestedSpanSec));
     const period2 = Math.max(period1 + barSec, Math.floor(toSec));
 
-    let bars = await fetchViaYahooFinance2Chart(mapped.yahoo, period1, period2, yfInterval);
+    // 1. PRIMARY: Direct Yahoo Finance v8 Chart API
+    const qp = new URLSearchParams();
+    qp.set('interval', v8Interval);
+    qp.set('includePrePost', 'false');
+    if (isInitialLatestLoad) {
+        qp.set('range', defaultRange);
+    } else {
+        qp.set('period1', String(period1));
+        qp.set('period2', String(period2));
+    }
 
+    let bars: NormalizedCandle[] | null = null;
+    const v8Res = await fetchYahooV8Chart(mapped.yahoo, qp, 4500);
+    if (v8Res) {
+        const parsed = parseV8Candles(v8Res, toSec);
+        if (parsed.length > 0) bars = parsed;
+    }
+
+    // 2. SECONDARY BACKUP: `yahoo-finance2` library
     if (!bars || bars.length === 0) {
-        const qp = new URLSearchParams();
-        qp.set('interval', yfInterval === '1h' ? '60m' : yfInterval);
-        qp.set('includePrePost', 'false');
-        qp.set('events', 'div,splits');
-
-        if (isInitialLatestLoad) {
-            qp.set('range', defaultRange);
-        } else {
-            qp.set('period1', String(period1));
-            qp.set('period2', String(period2));
-        }
-
-        const result = await fetchYahooV8Chart(mapped.yahoo, qp, 5500);
-        const timestamps: number[] | undefined = result?.timestamp;
-        const quote = result?.indicators?.quote?.[0];
-        if (Array.isArray(timestamps) && quote) {
-            const rawBars: NormalizedCandle[] = [];
-            for (let i = 0; i < timestamps.length; i += 1) {
-                const t = Number(timestamps[i]);
-                const o = Number(quote.open?.[i]);
-                const h = Number(quote.high?.[i]);
-                const l = Number(quote.low?.[i]);
-                const c = Number(quote.close?.[i]);
-                const v = Number(quote.volume?.[i] ?? 0);
-                if (!Number.isFinite(t) || !Number.isFinite(c) || c <= 0 || t > toSec) continue;
-                rawBars.push({
-                    time: Math.floor(t),
-                    open: Number.isFinite(o) && o > 0 ? o : c,
-                    high: Number.isFinite(h) && h > 0 ? h : c,
-                    low: Number.isFinite(l) && l > 0 ? l : c,
-                    close: c,
-                    volume: Number.isFinite(v) && v >= 0 ? v : 0
-                });
-            }
-            bars = sanitizeAndSortCandles(rawBars);
-        }
+        bars = await fetchViaYahooFinance2Chart(mapped.yahoo, period1, period2, yfInterval);
     }
 
     if (!bars || bars.length === 0) return null;
@@ -253,7 +279,66 @@ export async function fetchYahooCandles(params: {
 }
 
 /**
- * Fetches live / last-close quotes via batched `yahoo-finance2` `quote()` call.
+ * Fetches a single real quote via Yahoo Finance v8 Chart (`interval=1d&range=5d`).
+ * Works both during live trading AND when markets are closed (derives last close from candles!).
+ */
+async function fetchSingleYahooV8Quote(
+    originalSym: string,
+    yahooSym: string,
+    nowIso: string
+): Promise<NormalizedQuote | null> {
+    const qp = new URLSearchParams({
+        interval: '1d',
+        range: '5d',
+        includePrePost: 'false'
+    });
+    const result = await fetchYahooV8Chart(yahooSym, qp, 4000);
+    if (!result) return null;
+
+    const meta = result.meta || {};
+    const bars = parseV8Candles(result);
+    const lastBar = bars.length > 0 ? bars[bars.length - 1] : null;
+    const prevBar = bars.length >= 2 ? bars[bars.length - 2] : null;
+
+    const metaPrice = Number(meta.regularMarketPrice ?? 0);
+    const price =
+        Number.isFinite(metaPrice) && metaPrice > 0
+            ? metaPrice
+            : lastBar && lastBar.close > 0
+            ? lastBar.close
+            : Number(meta.chartPreviousClose ?? meta.previousClose ?? 0);
+
+    if (!Number.isFinite(price) || price <= 0) return null;
+
+    const prevClose = Number(
+        prevBar?.close ?? meta.chartPreviousClose ?? meta.previousClose ?? price
+    );
+    const changePct =
+        Number.isFinite(prevClose) && prevClose > 0
+            ? Number((((price - prevClose) / prevClose) * 100).toFixed(2))
+            : 0;
+
+    const dayHighRaw = Number(meta.regularMarketDayHigh ?? lastBar?.high ?? 0);
+    const dayLowRaw = Number(meta.regularMarketDayLow ?? lastBar?.low ?? 0);
+    const volRaw = Number(meta.regularMarketVolume ?? lastBar?.volume ?? 0);
+
+    return {
+        symbol: originalSym,
+        name: String(meta.shortName || meta.longName || originalSym),
+        price,
+        changePct,
+        dayHigh: Number.isFinite(dayHighRaw) && dayHighRaw > 0 ? dayHighRaw : undefined,
+        dayLow: Number.isFinite(dayLowRaw) && dayLowRaw > 0 ? dayLowRaw : undefined,
+        volume: Number.isFinite(volRaw) && volRaw > 0 ? volRaw : undefined,
+        source: 'yahoo',
+        updatedAt: nowIso
+    };
+}
+
+/**
+ * Fetches live / last-close quotes for multiple symbols:
+ * 1. Direct Yahoo Finance v8 Chart API in parallel batches (fast, zero cookie/crumb issues)
+ * 2. `yahoo-finance2` `quote()` fallback for any remaining missing symbols
  */
 export async function fetchYahooQuotes(
     symbols: string[]
@@ -262,64 +347,94 @@ export async function fetchYahooQuotes(
     if (symbols.length === 0) return out;
     const nowIso = new Date().toISOString();
 
-    const mappedEntries = symbols.slice(0, 22).map((rawSym) => ({
+    const mappedEntries = symbols.slice(0, 26).map((rawSym) => ({
         original: rawSym.toUpperCase(),
         yahoo: resolveSymbol(rawSym).yahoo
     }));
 
-    try {
-        const yf = getYahooFinanceInstance();
-        if (yf && typeof yf.quote === 'function') {
-            const yahooList = Array.from(new Set(mappedEntries.map((m) => m.yahoo)));
-            const res = await Promise.race([
-                yf.quote(yahooList),
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), 5500))
-            ]);
-            const rows = Array.isArray(res) ? res : res ? [res] : [];
-            for (const row of rows) {
-                const sym = String(row?.symbol || '').toUpperCase();
-                const price = Number(
-                    row?.regularMarketPrice ?? row?.regularMarketPreviousClose ?? 0
-                );
-                if (!sym || !Number.isFinite(price) || price <= 0) continue;
-                const changePct = Number(row?.regularMarketChangePercent ?? 0);
-                const matches = mappedEntries.filter((m) => m.yahoo.toUpperCase() === sym);
-                for (const m of matches) {
-                    out[m.original] = {
-                        symbol: m.original,
-                        name: row?.shortName || row?.longName || m.original,
-                        price,
-                        changePct: Number.isFinite(changePct)
-                            ? Number(changePct.toFixed(2))
-                            : 0,
-                        dayHigh:
-                            Number.isFinite(Number(row?.regularMarketDayHigh)) &&
-                            Number(row?.regularMarketDayHigh) > 0
-                                ? Number(row.regularMarketDayHigh)
+    // Deduplicate by Yahoo symbol so aliases (e.g. GOLD & XAU/USD -> GC=F) make 1 HTTP call
+    const byYahoo = new Map<string, string[]>();
+    for (const entry of mappedEntries) {
+        const list = byYahoo.get(entry.yahoo) || [];
+        list.push(entry.original);
+        byYahoo.set(entry.yahoo, list);
+    }
+
+    const uniqueYahooSyms = Array.from(byYahoo.keys());
+
+    // 1. PRIMARY: Direct Yahoo v8 Chart calls in parallel waves of 8
+    const BATCH_SIZE = 8;
+    for (let i = 0; i < uniqueYahooSyms.length; i += BATCH_SIZE) {
+        const batch = uniqueYahooSyms.slice(i, i + BATCH_SIZE);
+        await Promise.all(
+            batch.map(async (yahooSym) => {
+                const originals = byYahoo.get(yahooSym) || [];
+                const q = await fetchSingleYahooV8Quote(originals[0] || yahooSym, yahooSym, nowIso);
+                if (!q) return;
+                for (const orig of originals) {
+                    out[orig] = { ...q, symbol: orig };
+                }
+            })
+        );
+    }
+
+    // 2. SECONDARY BACKUP: `yahoo-finance2` batched `quote()` only for symbols still missing
+    const missingEntries = mappedEntries.filter((m) => !out[m.original]);
+    if (missingEntries.length > 0) {
+        try {
+            const yf = getYahooFinanceInstance();
+            if (yf && typeof yf.quote === 'function') {
+                const yahooList = Array.from(new Set(missingEntries.map((m) => m.yahoo)));
+                const res = await Promise.race([
+                    yf.quote(yahooList),
+                    new Promise<null>((resolve) => setTimeout(() => resolve(null), 4500))
+                ]);
+                const rows = Array.isArray(res) ? res : res ? [res] : [];
+                for (const row of rows) {
+                    const sym = String(row?.symbol || '').toUpperCase();
+                    const price = Number(
+                        row?.regularMarketPrice ?? row?.regularMarketPreviousClose ?? 0
+                    );
+                    if (!sym || !Number.isFinite(price) || price <= 0) continue;
+                    const changePct = Number(row?.regularMarketChangePercent ?? 0);
+                    const matches = missingEntries.filter((m) => m.yahoo.toUpperCase() === sym);
+                    for (const m of matches) {
+                        out[m.original] = {
+                            symbol: m.original,
+                            name: row?.shortName || row?.longName || m.original,
+                            price,
+                            changePct: Number.isFinite(changePct)
+                                ? Number(changePct.toFixed(2))
+                                : 0,
+                            dayHigh:
+                                Number.isFinite(Number(row?.regularMarketDayHigh)) &&
+                                Number(row?.regularMarketDayHigh) > 0
+                                    ? Number(row.regularMarketDayHigh)
+                                    : undefined,
+                            dayLow:
+                                Number.isFinite(Number(row?.regularMarketDayLow)) &&
+                                Number(row?.regularMarketDayLow) > 0
+                                    ? Number(row.regularMarketDayLow)
+                                    : undefined,
+                            volume: Number.isFinite(Number(row?.regularMarketVolume))
+                                ? Number(row.regularMarketVolume)
                                 : undefined,
-                        dayLow:
-                            Number.isFinite(Number(row?.regularMarketDayLow)) &&
-                            Number(row?.regularMarketDayLow) > 0
-                                ? Number(row.regularMarketDayLow)
-                                : undefined,
-                        volume: Number.isFinite(Number(row?.regularMarketVolume))
-                            ? Number(row.regularMarketVolume)
-                            : undefined,
-                        source: 'yahoo',
-                        updatedAt: nowIso
-                    };
+                            source: 'yahoo',
+                            updatedAt: nowIso
+                        };
+                    }
                 }
             }
+        } catch {
+            // Ignore secondary fallback errors
         }
-    } catch {
-        // Ignore batch error
     }
 
     return out;
 }
 
 /**
- * Lightweight health probe for `/api/health/markets`.
+ * Lightweight health probe for `/api/health/markets` (uses direct Yahoo v8 chart on ^GSPC).
  */
 export async function probeYahooHealth(): Promise<{
     ok: boolean;
@@ -329,8 +444,8 @@ export async function probeYahooHealth(): Promise<{
 }> {
     const start = Date.now();
     try {
-        const q = await fetchYahooQuotes(['AAPL']);
-        const px = q.AAPL?.price;
+        const q = await fetchYahooQuotes(['SPX']);
+        const px = q.SPX?.price;
         return {
             ok: Boolean(px && px > 0),
             httpStatus: px ? 200 : 'EMPTY',

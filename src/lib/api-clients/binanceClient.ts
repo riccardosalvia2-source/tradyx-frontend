@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { CandleInterval, NormalizedCandle, sanitizeAndSortCandles } from './types';
+import { toBinanceSymbol } from './symbolMapper';
 
 const BINANCE_HOSTS = [
     'https://data-api.binance.vision',
@@ -35,6 +36,8 @@ export const BINANCE_SUPPORTED_PAIRS: Array<{ pair: string; sym: string }> = [
 const BINANCE_BASE_SET = new Set(BINANCE_SUPPORTED_PAIRS.map((p) => p.sym));
 
 export function toBinancePair(rawSymbol: string): string | null {
+    const mapped = toBinanceSymbol(rawSymbol);
+    if (mapped) return mapped;
     const clean = (rawSymbol || '')
         .trim()
         .toUpperCase()

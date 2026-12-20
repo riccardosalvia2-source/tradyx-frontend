@@ -16,8 +16,32 @@ export interface MappedSymbolInfo {
     assetClass: MappedAssetClass;
     eodhd: string;
     yahoo: string;
+    binance?: string;
     coingeckoId?: string;
 }
+
+const CRYPTO_TO_BINANCE: Record<string, string> = {
+    BTC: 'BTCUSDT',
+    ETH: 'ETHUSDT',
+    SOL: 'SOLUSDT',
+    BNB: 'BNBUSDT',
+    XRP: 'XRPUSDT',
+    LINK: 'LINKUSDT',
+    ADA: 'ADAUSDT',
+    DOGE: 'DOGEUSDT',
+    AVAX: 'AVAXUSDT',
+    DOT: 'DOTUSDT',
+    MATIC: 'POLUSDT',
+    POL: 'POLUSDT',
+    LTC: 'LTCUSDT',
+    TRX: 'TRXUSDT',
+    TON: 'TONUSDT',
+    NEAR: 'NEARUSDT',
+    ARB: 'ARBUSDT',
+    OP: 'OPUSDT',
+    SUI: 'SUIUSDT',
+    ATOM: 'ATOMUSDT'
+};
 
 const CRYPTO_TO_COINGECKO: Record<string, string> = {
     BTC: 'bitcoin',
@@ -45,26 +69,39 @@ const CRYPTO_TO_COINGECKO: Record<string, string> = {
 const SPECIAL_MAP: Record<string, { assetClass: MappedAssetClass; eodhd: string; yahoo: string }> = {
     // Major Indices
     'S&P 500': { assetClass: 'INDEX', eodhd: 'GSPC.INDX', yahoo: '^GSPC' },
+    SP500: { assetClass: 'INDEX', eodhd: 'GSPC.INDX', yahoo: '^GSPC' },
     SPX: { assetClass: 'INDEX', eodhd: 'GSPC.INDX', yahoo: '^GSPC' },
     US500: { assetClass: 'INDEX', eodhd: 'GSPC.INDX', yahoo: '^GSPC' },
-    NASDAQ: { assetClass: 'INDEX', eodhd: 'IXIC.INDX', yahoo: '^IXIC' },
+    NASDAQ: { assetClass: 'INDEX', eodhd: 'IXIC.INDX', yahoo: '^NDX' },
     NDX: { assetClass: 'INDEX', eodhd: 'NDX.INDX', yahoo: '^NDX' },
+    NDX100: { assetClass: 'INDEX', eodhd: 'NDX.INDX', yahoo: '^NDX' },
     US100: { assetClass: 'INDEX', eodhd: 'NDX.INDX', yahoo: '^NDX' },
     DJI: { assetClass: 'INDEX', eodhd: 'DJI.INDX', yahoo: '^DJI' },
+    DOW: { assetClass: 'INDEX', eodhd: 'DJI.INDX', yahoo: '^DJI' },
+    'DOW JONES': { assetClass: 'INDEX', eodhd: 'DJI.INDX', yahoo: '^DJI' },
     US30: { assetClass: 'INDEX', eodhd: 'DJI.INDX', yahoo: '^DJI' },
     FTSEMIB: { assetClass: 'INDEX', eodhd: 'FTSEMIB.MI', yahoo: 'FTSEMIB.MI' },
     'FTSE MIB': { assetClass: 'INDEX', eodhd: 'FTSEMIB.MI', yahoo: 'FTSEMIB.MI' },
     DAX: { assetClass: 'INDEX', eodhd: 'GDAXI.INDX', yahoo: '^GDAXI' },
     DAX40: { assetClass: 'INDEX', eodhd: 'GDAXI.INDX', yahoo: '^GDAXI' },
+    'DAX 40': { assetClass: 'INDEX', eodhd: 'GDAXI.INDX', yahoo: '^GDAXI' },
+    CAC: { assetClass: 'INDEX', eodhd: 'FCHI.INDX', yahoo: '^FCHI' },
     CAC40: { assetClass: 'INDEX', eodhd: 'FCHI.INDX', yahoo: '^FCHI' },
+    'CAC 40': { assetClass: 'INDEX', eodhd: 'FCHI.INDX', yahoo: '^FCHI' },
+    UKX: { assetClass: 'INDEX', eodhd: 'FTSE.INDX', yahoo: '^FTSE' },
+    FTSE: { assetClass: 'INDEX', eodhd: 'FTSE.INDX', yahoo: '^FTSE' },
     FTSE100: { assetClass: 'INDEX', eodhd: 'FTSE.INDX', yahoo: '^FTSE' },
+    'FTSE 100': { assetClass: 'INDEX', eodhd: 'FTSE.INDX', yahoo: '^FTSE' },
     IBEX35: { assetClass: 'INDEX', eodhd: 'IBEX.INDX', yahoo: '^IBEX' },
+    IBEX: { assetClass: 'INDEX', eodhd: 'IBEX.INDX', yahoo: '^IBEX' },
     SMI: { assetClass: 'INDEX', eodhd: 'SSMI.INDX', yahoo: '^SSMI' },
     AEX: { assetClass: 'INDEX', eodhd: 'AEX.INDX', yahoo: '^AEX' },
     OMXC25: { assetClass: 'INDEX', eodhd: 'OMXC25.CO', yahoo: '^OMXC25' },
     NIKKEI: { assetClass: 'INDEX', eodhd: 'N225.INDX', yahoo: '^N225' },
+    'NIKKEI 225': { assetClass: 'INDEX', eodhd: 'N225.INDX', yahoo: '^N225' },
     N225: { assetClass: 'INDEX', eodhd: 'N225.INDX', yahoo: '^N225' },
     HSI: { assetClass: 'INDEX', eodhd: 'HSI.INDX', yahoo: '^HSI' },
+    'HANG SENG': { assetClass: 'INDEX', eodhd: 'HSI.INDX', yahoo: '^HSI' },
     KOSPI: { assetClass: 'INDEX', eodhd: 'KS11.INDX', yahoo: '^KS11' },
     ASX200: { assetClass: 'INDEX', eodhd: 'AXJO.INDX', yahoo: '^AXJO' },
     NIFTY50: { assetClass: 'INDEX', eodhd: 'NSEI.INDX', yahoo: '^NSEI' },
@@ -79,6 +116,9 @@ const SPECIAL_MAP: Record<string, { assetClass: MappedAssetClass; eodhd: string;
     SILVER: { assetClass: 'COMMODITY', eodhd: 'XAGUSD.FOREX', yahoo: 'SI=F' },
     WTI: { assetClass: 'COMMODITY', eodhd: 'CL.COMM', yahoo: 'CL=F' },
     'WTI OIL': { assetClass: 'COMMODITY', eodhd: 'CL.COMM', yahoo: 'CL=F' },
+    OIL: { assetClass: 'COMMODITY', eodhd: 'CL.COMM', yahoo: 'CL=F' },
+    CRUDE: { assetClass: 'COMMODITY', eodhd: 'CL.COMM', yahoo: 'CL=F' },
+    'CRUDE OIL': { assetClass: 'COMMODITY', eodhd: 'CL.COMM', yahoo: 'CL=F' },
     USOIL: { assetClass: 'COMMODITY', eodhd: 'CL.COMM', yahoo: 'CL=F' },
     BRENT: { assetClass: 'COMMODITY', eodhd: 'BZ.COMM', yahoo: 'BZ=F' },
     NATGAS: { assetClass: 'COMMODITY', eodhd: 'NG.COMM', yahoo: 'NG=F' },
@@ -120,6 +160,7 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
             assetClass: 'CRYPTO',
             eodhd: `${base}-${quote}.CC`,
             yahoo: `${base}-${quote}`,
+            binance: CRYPTO_TO_BINANCE[base] || `${base}USDT`,
             coingeckoId: CRYPTO_TO_COINGECKO[base]
         };
     }
@@ -191,6 +232,14 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
         eodhd: `${clean}.US`,
         yahoo: clean
     };
+}
+
+export function toYahooSymbol(rawSymbol: string): string {
+    return resolveSymbol(rawSymbol).yahoo;
+}
+
+export function toBinanceSymbol(rawSymbol: string): string | null {
+    return resolveSymbol(rawSymbol).binance ?? null;
 }
 
 /**

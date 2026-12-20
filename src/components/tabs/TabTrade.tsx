@@ -203,13 +203,9 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     );
     const [netPnlInput, setNetPnlInput] = useState<string>('');
 
-    // 2. Stop Loss, Take Profit & Optional Secondary Fields
-    const [stopLoss, setStopLoss] = useState<string>(() =>
-        selectedAsset.price > 0 ? (selectedAsset.price * 0.99).toFixed(selectedAsset.decimals) : ''
-    );
-    const [takeProfit, setTakeProfit] = useState<string>(() =>
-        selectedAsset.price > 0 ? (selectedAsset.price * 1.027).toFixed(selectedAsset.decimals) : ''
-    );
+    // 2. Stop Loss, Take Profit & Optional Secondary Fields (clean empty defaults — never leak BTC values)
+    const [stopLoss, setStopLoss] = useState<string>('');
+    const [takeProfit, setTakeProfit] = useState<string>('');
 
     // Sync selectedAsset immediately when real quote arrives from Binance / Finnhub / Yahoo
     useEffect(() => {
@@ -230,41 +226,25 @@ export const TabTrade: React.FC<TabTradeProps> = ({
             }));
             setLiveChartPrice(match.price);
             setEntryPrice(match.price.toFixed(dec));
-            setStopLoss((match.price * 0.99).toFixed(dec));
-            setTakeProfit((match.price * 1.027).toFixed(dec));
         }
     }, [liveCatalog, selectedAsset.decimals, selectedAsset.price, selectedAsset.symbol]);
 
-    // Unified sync function: updates chart header, keyed chart, entry price, SL/TP scale & unit
+    // Unified sync function: resets SL/TP cleanly and aligns Entry Price with selected asset's real lastPrice
     const handleSelectTradeAsset = (
         asset: TradeSelectedAsset,
         overrideDirection?: TradeDirection
     ) => {
-        const dir = overrideDirection ?? direction;
         const dec = asset.decimals;
         const hasPrice = Number.isFinite(asset.price) && asset.price > 0;
-        const slOffset =
-            asset.category === 'FOREX' ? 0.0035 : asset.category === 'BONDS' ? 0.025 : 0.01;
-        const tpOffset =
-            asset.category === 'FOREX' ? 0.009 : asset.category === 'BONDS' ? 0.055 : 0.027;
-        const nextSl = hasPrice
-            ? dir === 'LONG'
-                ? asset.price * (1 - slOffset)
-                : asset.price * (1 + slOffset)
-            : 0;
-        const nextTp = hasPrice
-            ? dir === 'LONG'
-                ? asset.price * (1 + tpOffset)
-                : asset.price * (1 - tpOffset)
-            : 0;
 
         setSelectedAsset(asset);
         setAssetPair(asset.symbol);
         if (overrideDirection) setDirection(overrideDirection);
         setLiveChartPrice(hasPrice ? asset.price : 0);
         setEntryPrice(hasPrice ? asset.price.toFixed(dec) : '');
-        setStopLoss(hasPrice ? nextSl.toFixed(dec) : '');
-        setTakeProfit(hasPrice ? nextTp.toFixed(dec) : '');
+        // Always clear SL/TP on asset change so previous asset's levels (e.g. BTC 63,590) never persist
+        setStopLoss('');
+        setTakeProfit('');
         setExitPrice('');
         setNetPnlInput('');
     };
@@ -977,26 +957,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                     setLiveChartPrice(px);
                     const currentEntry = parseOptionalTradeNumber(entryPrice);
                     if (!currentEntry || currentEntry <= 0) {
-                        const dec = selectedAsset.decimals;
-                        const slOff =
-                            selectedAsset.category === 'FOREX'
-                                ? 0.0035
-                                : selectedAsset.category === 'BONDS'
-                                ? 0.025
-                                : 0.01;
-                        const tpOff =
-                            selectedAsset.category === 'FOREX'
-                                ? 0.009
-                                : selectedAsset.category === 'BONDS'
-                                ? 0.055
-                                : 0.027;
-                        setEntryPrice(px.toFixed(dec));
-                        setStopLoss(
-                            (direction === 'LONG' ? px * (1 - slOff) : px * (1 + slOff)).toFixed(dec)
-                        );
-                        setTakeProfit(
-                            (direction === 'LONG' ? px * (1 + tpOff) : px * (1 - tpOff)).toFixed(dec)
-                        );
+                        setEntryPrice(px.toFixed(selectedAsset.decimals));
                     }
                 }}
                 openPositionsCount={openPositionsList.length || 1}
@@ -1353,7 +1314,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                     inputMode="decimal"
                                     value={stopLoss}
                                     onChange={(e) => setStopLoss(e.target.value)}
-                                    placeholder="63,590.00"
+                                    placeholder="Opzionale"
                                     className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white tabular-nums focus:border-[#EF4444] focus:outline-none transition"
                                 />
                                 {slDistancePct !== null && (
@@ -1375,7 +1336,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                     inputMode="decimal"
                                     value={takeProfit}
                                     onChange={(e) => setTakeProfit(e.target.value)}
-                                    placeholder="65,950.00"
+                                    placeholder="Opzionale"
                                     className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white tabular-nums focus:border-[#10B981] focus:outline-none transition"
                                 />
                                 {tpDistancePct !== null && (
