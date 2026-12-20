@@ -1,16 +1,22 @@
 // ============================================================================
-// TRADYX SERVER-SIDE MULTI-ASSET DATA ORCHESTRATOR
+// TRADYX 100% REAL MULTI-ASSET DATA ORCHESTRATOR
 // (src/lib/api-clients/index.ts)
-// Unified barrel & smart fallback cascade:
-//   - Crypto: CoinGecko -> Yahoo Finance -> EODHD -> deterministic fallback
-//   - Stocks/Indices/FX/Commodities/Bonds: EODHD -> Yahoo Finance -> deterministic fallback
-//   - Macro: World Bank v2 + FRED API
-//   - News: NewsData.io -> Marketaux -> GNews -> Real Local RSS + Gemini 2.5 Flash
+// - Crypto OHLCV: Binance Public API -> CoinGecko -> Yahoo Finance (`yahoo-finance2`)
+// - Traditional OHLCV (Stocks/Indices/FX/Commodities/ETF):
+//     1. EODHD (only if EODHD_API_KEY configured)
+//     2. Twelve Data /time_series (only if TWELVEDATA_API_KEY configured, 8 req/min guarded)
+//     3. Yahoo Finance (`yahoo-finance2` + v8 backup)
+// - SWR server cache: 60s open / 30m closed or 1D/1W/1M/ALL.
+// - ZERO silent random/mock candles!
 // ============================================================================
 
 export * from './types';
 export * from './symbolMapper';
+export * from './marketHours';
+export * from './binanceClient';
 export * from './eodhdClient';
+export * from './twelveDataClient';
+export * from './finnhubClient';
 export * from './yahooClient';
 export * from './coingeckoClient';
 export * from './macroClient';
@@ -24,101 +30,60 @@ import {
     CandleSource,
     NormalizedCandle,
     INTERVAL_SECONDS,
-    isIntradayInterval,
-    sanitizeAndSortCandles
+    isIntradayInterval
 } from './types';
 import { resolveSymbol } from './symbolMapper';
+import { getMarketStatusInfo } from './marketHours';
+import { fetchBinanceKlines } from './binanceClient';
 import { fetchEodhdCandles, isEodhdConfigured } from './eodhdClient';
+import { fetchTwelveDataCandles, isTwelveDataConfigured } from './twelveDataClient';
 import { fetchYahooCandles } from './yahooClient';
 import { fetchCoinGeckoCandles } from './coingeckoClient';
 import {
     getCachedCandles,
-    getCandleTtlSeconds,
     getStaleCachedCandles,
     setCachedCandles
 } from './candlesCache';
 
-/**
- * Deterministic, realistic OHLCV fallback generator ONLY used if ALL upstream
- * providers (EODHD, Yahoo Finance, CoinGecko) are unreachable or rate-limited.
- */
-export function generateDeterministicFallbackCandles(params: {
-    symbol: string;
-    interval: CandleInterval;
-    to?: number;
-    limit?: number;
-    anchorPrice?: number;
-}): NormalizedCandle[] {
-    const mapped = resolveSymbol(params.symbol);
-    const stepSec = INTERVAL_SECONDS[params.interval];
-    const nowSec = Math.floor(Date.now() / 1000);
-    const alignedEnd = Math.floor((params.to && params.to > 0 ? Math.min(params.to, nowSec) : nowSec) / stepSec) * stepSec;
-    const count = Math.max(40, Math.min(params.limit || 500, isIntradayInterval(params.interval) ? 500 : 1200));
-
-    let seed = 73;
-    const key = `${mapped.canonical}:${params.interval}:${Math.floor(alignedEnd / (stepSec * 50))}`;
-    for (let i = 0; i < key.length; i += 1) {
-        seed = (seed * 31 + key.charCodeAt(i)) % 999983;
+function computeCandleSummary(bars: NormalizedCandle[], interval: CandleInterval): {
+    lastClosePrice: number | null;
+    high24h: number | null;
+    low24h: number | null;
+    changeAbs: number;
+    changePct: number;
+} {
+    if (bars.length === 0) {
+        return {
+            lastClosePrice: null,
+            high24h: null,
+            low24h: null,
+            changeAbs: 0,
+            changePct: 0
+        };
     }
-    const nextRand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
+
+    const last = bars[bars.length - 1];
+    const prior = bars.length >= 2 ? bars[bars.length - 2] : last;
+    const sessionBars = bars.slice(-Math.min(bars.length, isIntradayInterval(interval) ? 24 : 1));
+    const high24h = Math.max(...sessionBars.map((b) => b.high));
+    const low24h = Math.min(...sessionBars.map((b) => b.low));
+    const refClose = isIntradayInterval(interval) ? sessionBars[0].open : prior.close;
+    const changeAbs = Number((last.close - refClose).toFixed(4));
+    const changePct =
+        refClose > 0 ? Number((((last.close - refClose) / refClose) * 100).toFixed(2)) : 0;
+
+    return {
+        lastClosePrice: last.close,
+        high24h,
+        low24h,
+        changeAbs,
+        changePct
     };
-
-    const defaultAnchor =
-        params.anchorPrice && params.anchorPrice > 0
-            ? params.anchorPrice
-            : mapped.canonical.startsWith('BTC')
-            ? 84250
-            : mapped.canonical.startsWith('ETH')
-            ? 3180
-            : mapped.canonical.startsWith('SOL')
-            ? 178
-            : mapped.assetClass === 'FOREX'
-            ? mapped.canonical.includes('JPY')
-                ? 152.4
-                : 1.0845
-            : mapped.assetClass === 'BOND'
-            ? 4.18
-            : mapped.assetClass === 'INDEX'
-            ? 5840
-            : 185;
-
-    const volPerBar =
-        mapped.assetClass === 'FOREX'
-            ? 0.0014
-            : mapped.assetClass === 'BOND'
-            ? 0.003
-            : mapped.assetClass === 'CRYPTO'
-            ? 0.0095
-            : 0.0055;
-
-    const scaleFactor = Math.sqrt(stepSec / 3600);
-    const effVol = Math.min(0.06, Math.max(0.0005, volPerBar * scaleFactor));
-
-    // Walk backward from alignedEnd so contiguous lazy-load slices stitch smoothly!
-    const reversed: NormalizedCandle[] = [];
-    let close = defaultAnchor;
-
-    for (let i = 0; i < count; i += 1) {
-        const time = alignedEnd - i * stepSec;
-        const pctDelta = (nextRand() - 0.495) * effVol * 2;
-        const open = Math.max(0.0001, close / (1 + pctDelta));
-        const wickUp = Math.max(open, close) * nextRand() * effVol * 0.7;
-        const wickDn = Math.min(open, close) * nextRand() * effVol * 0.7;
-        const high = Math.max(open, close) + wickUp;
-        const low = Math.max(0.0001, Math.min(open, close) - wickDn);
-        const volume = Math.round((450 + nextRand() * 2400) * (1 + Math.abs(pctDelta) * 80));
-
-        reversed.push({ time, open, high, low, close, volume });
-        close = open;
-    }
-
-    return sanitizeAndSortCandles(reversed.reverse());
 }
 
 /**
- * Fetches normalized OHLCV candles with smart multi-provider fallback & multi-tier caching.
+ * Fetches 100% REAL normalized OHLCV candles with SWR caching (60s open / 30m closed or EOD).
+ * Never generates fake/random candles!
  */
 export async function getMultiAssetCandles(
     params: CandleFetchParams
@@ -126,24 +91,32 @@ export async function getMultiAssetCandles(
     const mapped = resolveSymbol(params.symbol);
     const interval = params.interval;
     const isIntraday = isIntradayInterval(interval);
+    const marketInfo = getMarketStatusInfo(mapped.assetClass);
     const defaultLimit = isIntraday ? 500 : 5000;
     const limit = Math.max(10, Math.min(params.limit || defaultLimit, 10000));
-    const toBucket = params.to ? Math.floor(params.to / INTERVAL_SECONDS[interval]) * INTERVAL_SECONDS[interval] : 'LATEST';
-    const fromBucket = params.from ? Math.floor(params.from / INTERVAL_SECONDS[interval]) * INTERVAL_SECONDS[interval] : 'START';
+    const toBucket = params.to
+        ? Math.floor(params.to / INTERVAL_SECONDS[interval]) * INTERVAL_SECONDS[interval]
+        : 'LATEST';
+    const fromBucket = params.from
+        ? Math.floor(params.from / INTERVAL_SECONDS[interval]) * INTERVAL_SECONDS[interval]
+        : 'START';
 
-    const cacheKey = `tradyx:candles:v2:${mapped.canonical}:${interval}:${fromBucket}:${toBucket}:${limit}`;
+    const cacheKey = `tradyx:candles:v3:${mapped.canonical}:${interval}:${fromBucket}:${toBucket}:${limit}`;
     const isHistoricalSlice = Boolean(params.to && params.to < Math.floor(Date.now() / 1000) - 3600);
 
-    // 1. Check L1 Memory / L2 Upstash Redis / L3 Optional Supabase Cache
+    // 1. Fresh cache hit (L1 Memory / L2 Upstash Redis / L3 Optional Supabase)
     const cached = await getCachedCandles(cacheKey);
     if (cached && cached.candles.length > 0) {
         const bars = cached.candles;
+        const summary = computeCandleSummary(bars, interval);
         return {
             symbol: mapped.canonical,
             interval,
             candles: bars,
             source: cached.source,
-            isLive: cached.isLive,
+            marketStatus: marketInfo.status,
+            ...summary,
+            isLive: true,
             hasMoreHistory: isIntraday && bars.length >= 20,
             earliestTime: bars[0]?.time ?? null,
             latestTime: bars[bars.length - 1]?.time ?? null,
@@ -152,113 +125,135 @@ export async function getMultiAssetCandles(
         };
     }
 
-    // 2. Smart Provider Cascade
+    // 2. Ordered 100% REAL Provider Cascade
     let candles: NormalizedCandle[] | null = null;
-    let source: CandleSource = 'fallback';
-    let isLive = false;
+    let source: CandleSource = 'error';
 
     if (mapped.assetClass === 'CRYPTO') {
-        // Crypto intraday: EODHD (if key) -> Yahoo (has true 1m/5m/15m/30m/1h/4h bars!) -> CoinGecko
-        // Crypto daily/weekly/ALL: Yahoo (full multi-year history) / EODHD / CoinGecko
-        if (isEodhdConfigured()) {
-            candles = await fetchEodhdCandles({ ...params, symbol: mapped.canonical, limit });
-            if (candles && candles.length > 0) {
-                source = 'eodhd';
-                isLive = true;
-            }
+        // 1. Binance Public API (free, no key, exact 1m..1M intervals)
+        candles = await fetchBinanceKlines({
+            symbol: mapped.canonical,
+            interval,
+            from: params.from,
+            to: params.to,
+            limit: Math.min(limit, 1000)
+        });
+        if (candles && candles.length > 0) {
+            source = 'binance';
         }
-        if (!candles || candles.length === 0) {
-            // CoinGecko primary for daily/general crypto or Yahoo for exact intraday granularity
-            if (!isIntraday) {
-                candles = await fetchCoinGeckoCandles({ ...params, symbol: mapped.canonical, limit });
-                if (candles && candles.length > 0) {
-                    source = 'coingecko';
-                    isLive = true;
-                }
-            }
-        }
-        if (!candles || candles.length === 0) {
-            candles = await fetchYahooCandles({ ...params, symbol: mapped.canonical, limit });
-            if (candles && candles.length > 0) {
-                source = 'yahoo';
-                isLive = true;
-            }
-        }
+
+        // 2. CoinGecko real fallback
         if (!candles || candles.length === 0) {
             candles = await fetchCoinGeckoCandles({ ...params, symbol: mapped.canonical, limit });
             if (candles && candles.length > 0) {
                 source = 'coingecko';
-                isLive = true;
             }
         }
-    } else {
-        // Stocks, Indices, Forex, Commodities, Bonds: EODHD primary -> Yahoo Finance free fallback
-        if (isEodhdConfigured()) {
-            candles = await fetchEodhdCandles({ ...params, symbol: mapped.canonical, limit });
-            if (candles && candles.length > 0) {
-                source = 'eodhd';
-                isLive = true;
-            }
-        }
+
+        // 3. Yahoo Finance (`yahoo-finance2`) real fallback
         if (!candles || candles.length === 0) {
             candles = await fetchYahooCandles({ ...params, symbol: mapped.canonical, limit });
             if (candles && candles.length > 0) {
                 source = 'yahoo';
-                isLive = true;
+            }
+        }
+    } else {
+        // Traditional markets (Stocks, Indices, Forex, Commodities, Bonds, ETFs):
+        // 1. EODHD (only if EODHD_API_KEY is set)
+        if (isEodhdConfigured()) {
+            candles = await fetchEodhdCandles({ ...params, symbol: mapped.canonical, limit });
+            if (candles && candles.length > 0) {
+                source = 'eodhd';
+            }
+        }
+
+        // 2. Twelve Data /time_series (only if TWELVEDATA_API_KEY is set, rate-limited 8 req/min)
+        if ((!candles || candles.length === 0) && isTwelveDataConfigured()) {
+            candles = await fetchTwelveDataCandles({ ...params, symbol: mapped.canonical, limit });
+            if (candles && candles.length > 0) {
+                source = 'twelvedata';
+            }
+        }
+
+        // 3. Yahoo Finance (`yahoo-finance2` + v8 chart backup)
+        if (!candles || candles.length === 0) {
+            candles = await fetchYahooCandles({ ...params, symbol: mapped.canonical, limit });
+            if (candles && candles.length > 0) {
+                source = 'yahoo';
+            }
+        }
+
+        // Weekend / off-hours safety: if 1m/5m/15m returned empty on initial load, fall back to Yahoo 1h -> 1D
+        if ((!candles || candles.length === 0) && isIntraday && !isHistoricalSlice) {
+            if (interval !== '1h') {
+                candles = await fetchYahooCandles({
+                    symbol: mapped.canonical,
+                    interval: '1h',
+                    limit: Math.min(limit, 500)
+                });
+            }
+            if (!candles || candles.length === 0) {
+                candles = await fetchYahooCandles({
+                    symbol: mapped.canonical,
+                    interval: '1D',
+                    limit: Math.min(limit, 500)
+                });
+            }
+            if (candles && candles.length > 0) {
+                source = 'yahoo';
             }
         }
     }
 
-    // 3. Stale cache snapshot if upstream failed/rate-limited
+    // 3. Stale-While-Revalidate real cache fallback (NEVER invent mock candles on 429/timeout!)
     if (!candles || candles.length === 0) {
         const stale = getStaleCachedCandles(cacheKey);
         if (stale && stale.candles.length > 0) {
+            const summary = computeCandleSummary(stale.candles, interval);
             return {
                 symbol: mapped.canonical,
                 interval,
                 candles: stale.candles,
-                source: stale.source,
-                isLive: stale.isLive,
+                source: 'cache',
+                marketStatus: marketInfo.status,
+                ...summary,
+                isLive: false,
                 hasMoreHistory: isIntraday && stale.candles.length >= 20,
                 earliestTime: stale.candles[0]?.time ?? null,
                 latestTime: stale.candles[stale.candles.length - 1]?.time ?? null,
                 cached: true,
                 cacheLayer: 'memory',
-                notice: 'Servito snapshot in cache (provider temporaneamente non raggiungibile)'
+                notice: 'Servita ultima serie reale in cache (provider in rate-limit o timeout)'
             };
         }
-    }
 
-    // 4. Clean handling when lazy-loading hit the end of provider intraday retention
-    if (candles && candles.length === 0 && isHistoricalSlice) {
         return {
             symbol: mapped.canonical,
             interval,
             candles: [],
-            source: 'yahoo',
-            isLive: true,
+            source: 'error',
+            marketStatus: marketInfo.status,
+            lastClosePrice: null,
+            high24h: null,
+            low24h: null,
+            changeAbs: 0,
+            changePct: 0,
+            isLive: false,
             hasMoreHistory: false,
             earliestTime: null,
             latestTime: null,
             cached: false,
             cacheLayer: 'none',
-            notice: 'Inizio dello storico intraday disponibile raggiunto per questo timeframe.'
+            notice: isHistoricalSlice
+                ? 'Inizio dello storico disponibile raggiunto.'
+                : 'Nessun provider reale ha risposto per questo ticker.'
         };
     }
 
-    // 5. Final resilient fallback (never HTTP 500)
-    if (!candles || candles.length === 0) {
-        candles = generateDeterministicFallbackCandles({
-            symbol: mapped.canonical,
-            interval,
-            to: params.to,
-            limit: Math.min(limit, isIntraday ? 500 : 800)
-        });
-        source = 'fallback';
-        isLive = false;
-    }
+    // Adaptive TTL: 60s when open & intraday; 30m (1800s) when closed OR 1D/1W/1M/ALL OR historical slice
+    const ttlSeconds =
+        !isIntraday || !marketInfo.isOpen || isHistoricalSlice ? 1800 : 60;
 
-    const ttlSeconds = isLive ? getCandleTtlSeconds(interval, isHistoricalSlice) : 60;
     const layer = await setCachedCandles(
         cacheKey,
         {
@@ -266,17 +261,20 @@ export async function getMultiAssetCandles(
             interval,
             candles,
             source,
-            isLive
+            isLive: true
         },
         ttlSeconds
     );
 
+    const summary = computeCandleSummary(candles, interval);
     return {
         symbol: mapped.canonical,
         interval,
         candles,
         source,
-        isLive,
+        marketStatus: marketInfo.status,
+        ...summary,
+        isLive: true,
         hasMoreHistory: isIntraday && candles.length >= 20,
         earliestTime: candles[0]?.time ?? null,
         latestTime: candles[candles.length - 1]?.time ?? null,

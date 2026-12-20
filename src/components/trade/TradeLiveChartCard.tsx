@@ -1,16 +1,12 @@
 // ============================================================================
-// TRADYX 2K OBSIDIAN GLASS — MULTI-RESOLUTION LIVE CHART TERMINAL (TRADE)
+// TRADYX 2K OBSIDIAN GLASS — 100% REAL MULTI-RESOLUTION CHART TERMINAL (TRADE)
 // (src/components/trade/TradeLiveChartCard.tsx)
-// Powered by TradingView `lightweight-charts` v5:
+// - Always-mounted TradingView `lightweight-charts` v5 canvas (ZERO blocking overlays!)
+// - Real OHLCV from /api/candles (Binance / EODHD / TwelveData / Yahoo + SWR cache)
 // - Full timeframe suite: 1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W, 1M, ALL
-// - Complete listing history on ALL / 1D / 1W / 1M (cached server-side)
-// - Lazy loading on intraday timeframes via subscribeVisibleLogicalRangeChange:
-//   fetches older 500-candle blocks (to = firstCandle.time - 1) and prepends
-//   seamlessly WITHOUT resetting zoom or scroll position!
-// - Live 1s tick via series.update(...) without forcing scroll to right when
-//   user is inspecting historical candles.
-// - Full broker controls: wheel/pinch zoom, pan, OHLCV crosshair HUD, +/- zoom,
-//   "Torna al live" button, Candlesticks / Line switch, SL/TP guide lines.
+// - Intraday lazy-loading via subscribeVisibleLogicalRangeChange (no zoom reset!)
+// - Real live updates via Binance WebSocket + 8s polling (ZERO fake random jitter!)
+// - Honest discreet header badge: LIVE • BINANCE / CHIUSO • Ultima seduta / CACHE / ERRORE FEED
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -57,6 +53,9 @@ import {
     isChartIntraday,
     mergeAndSortCandles
 } from '../../services/candleService';
+import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
+import { getMarketStatusInfo } from '../../lib/api-clients/marketHours';
+import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
 
 export type TradeTimeframe = ChartTimeframe;
 type TradeChartMode = 'LINE' | 'CANDLE';
@@ -73,15 +72,6 @@ const TIMEFRAMES: ChartTimeframe[] = [
     '1M',
     'ALL'
 ];
-
-function getCategoryTickVol(category: TradeSelectedAsset['category']): number {
-    if (category === 'FOREX') return 0.00018;
-    if (category === 'BONDS') return 0.00035;
-    if (category === 'INDICES' || category === 'ETF') return 0.00045;
-    if (category === 'COMMODITIES') return 0.00055;
-    if (category === 'STOCKS') return 0.00065;
-    return 0.0009; // CRYPTO
-}
 
 function computeEmaSeries(
     candles: ChartCandle[],
@@ -136,20 +126,36 @@ function getBadgeSymbol(asset: TradeSelectedAsset): string {
     return up.slice(0, 2);
 }
 
-function formatSourceLabel(source: ChartDataSource, isLive: boolean, cached?: boolean): string {
-    if (source === 'eodhd') return `EODHD${cached ? ' • CACHE' : ' • LIVE'}`;
-    if (source === 'yahoo') return `YAHOO${cached ? ' • CACHE' : ' • LIVE'}`;
-    if (source === 'coingecko') return `COINGECKO${cached ? ' • CACHE' : ' • LIVE'}`;
-    return isLive ? 'LIVE FEED' : 'SYNC LOCAL';
+function buildHonestStatusBadge(
+    source: ChartDataSource,
+    marketStatus: 'open' | 'closed',
+    barCount: number,
+    isLoading: boolean
+): { label: string; tone: 'emerald' | 'slate' | 'amber' | 'rose' } {
+    if (isLoading && barCount === 0) {
+        return { label: 'CARICAMENTO...', tone: 'slate' };
+    }
+    if (source === 'error' || barCount === 0) {
+        return { label: 'ERRORE FEED', tone: 'rose' };
+    }
+    if (source === 'cache') {
+        return {
+            label: marketStatus === 'closed' ? 'CHIUSO • CACHE' : 'CACHE',
+            tone: 'amber'
+        };
+    }
+    const srcTag = source.toUpperCase();
+    if (marketStatus === 'closed') {
+        return { label: `CHIUSO • Ultima seduta (${srcTag})`, tone: 'slate' };
+    }
+    return { label: `LIVE • ${srcTag}`, tone: 'emerald' };
 }
 
-// ============================================================================
-// KEYED LIGHTWEIGHT-CHARTS ENGINE (key={`${selectedAsset.symbol}-${timeframe}`})
-// ============================================================================
 interface KeyedLightweightChartProps {
     asset: TradeSelectedAsset;
     timeframe: ChartTimeframe;
     chartMode: TradeChartMode;
+    reloadNonce: number;
     stopLoss?: number;
     takeProfit?: number;
     onLivePriceChange: (
@@ -161,8 +167,7 @@ interface KeyedLightweightChartProps {
     ) => void;
     onMetaUpdate: (meta: {
         source: ChartDataSource;
-        isLive: boolean;
-        cached?: boolean;
+        marketStatus: 'open' | 'closed';
         barCount: number;
         isLoadingInitial: boolean;
         isLoadingMore: boolean;
@@ -180,6 +185,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     asset,
     timeframe,
     chartMode,
+    reloadNonce,
     stopLoss,
     takeProfit,
     onLivePriceChange,
@@ -200,14 +206,12 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     const hasMoreHistoryRef = useRef<boolean>(isChartIntraday(timeframe));
     const isLoadingMoreRef = useRef<boolean>(false);
     const isViewingHistoryRef = useRef<boolean>(false);
-    const metaRef = useRef<{ source: ChartDataSource; isLive: boolean; cached?: boolean }>({
+    const metaRef = useRef<{ source: ChartDataSource; marketStatus: 'open' | 'closed' }>({
         source: 'yahoo',
-        isLive: false,
-        cached: false
+        marketStatus: getMarketStatusInfo(asset.category).status
     });
 
     const [hoverCandle, setHoverCandle] = useState<ChartCandle | null>(null);
-    const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(true);
     const [isLoadingOlder, setIsLoadingOlder] = useState<boolean>(false);
     const [historyNotice, setHistoryNotice] = useState<string | null>(null);
 
@@ -220,8 +224,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         (overrides?: Partial<{ isLoadingInitial: boolean; isLoadingMore: boolean }>) => {
             onMetaUpdateRef.current({
                 source: metaRef.current.source,
-                isLive: metaRef.current.isLive,
-                cached: metaRef.current.cached,
+                marketStatus: metaRef.current.marketStatus,
                 barCount: candlesRef.current.length,
                 isLoadingInitial: overrides?.isLoadingInitial ?? false,
                 isLoadingMore: overrides?.isLoadingMore ?? isLoadingMoreRef.current,
@@ -232,71 +235,91 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         []
     );
 
-    const emitLiveStatsFromBars = useCallback(
-        (bars: ChartCandle[]) => {
+    const emitStatsFromBars = useCallback(
+        (
+            bars: ChartCandle[],
+            override?: {
+                lastClosePrice?: number | null;
+                high24h?: number | null;
+                low24h?: number | null;
+                changePct?: number;
+                changeAbs?: number;
+            }
+        ) => {
             if (bars.length === 0) return;
             const last = bars[bars.length - 1];
-            // Compute 24h-ish window stats from recent bars (up to last 48 bars or full slice)
-            const windowStart = Math.max(0, bars.length - (isChartIntraday(timeframe) ? 48 : 2));
-            const refBar = bars[windowStart];
+            const prior = bars.length >= 2 ? bars[bars.length - 2] : last;
+            const winStart = Math.max(0, bars.length - (isChartIntraday(timeframe) ? 24 : 1));
             let hi = last.high;
             let lo = last.low;
-            for (let i = windowStart; i < bars.length; i += 1) {
+            for (let i = winStart; i < bars.length; i += 1) {
                 if (bars[i].high > hi) hi = bars[i].high;
                 if (bars[i].low < lo) lo = bars[i].low;
             }
-            const abs = last.close - refBar.open;
-            const pct = refBar.open > 0 ? (abs / refBar.open) * 100 : asset.changePct;
-            onLivePriceChangeRef.current(last.close, hi, lo, pct, abs);
+            const price =
+                override?.lastClosePrice && override.lastClosePrice > 0
+                    ? override.lastClosePrice
+                    : last.close;
+            const high = override?.high24h && override.high24h > 0 ? override.high24h : hi;
+            const low = override?.low24h && override.low24h > 0 ? override.low24h : lo;
+            const refOpen = isChartIntraday(timeframe) ? bars[winStart].open : prior.close;
+            const abs =
+                override?.changeAbs !== undefined && Number.isFinite(override.changeAbs)
+                    ? override.changeAbs
+                    : price - refOpen;
+            const pct =
+                override?.changePct !== undefined && Number.isFinite(override.changePct)
+                    ? override.changePct
+                    : refOpen > 0
+                    ? (abs / refOpen) * 100
+                    : 0;
+            onLivePriceChangeRef.current(price, high, low, pct, abs);
         },
-        [asset.changePct, timeframe]
+        [timeframe]
     );
 
-    const applySeriesData = useCallback(
-        (bars: ChartCandle[], mode: TradeChartMode) => {
-            const main = mainSeriesRef.current;
-            const vol = volumeSeriesRef.current;
-            const ema7 = ema7SeriesRef.current;
-            const ema21 = ema21SeriesRef.current;
-            if (!main || !vol || !ema7 || !ema21) return;
+    const applySeriesData = useCallback((bars: ChartCandle[], mode: TradeChartMode) => {
+        const main = mainSeriesRef.current;
+        const vol = volumeSeriesRef.current;
+        const ema7 = ema7SeriesRef.current;
+        const ema21 = ema21SeriesRef.current;
+        if (!main || !vol || !ema7 || !ema21) return;
 
-            candleByTimeRef.current = new Map(bars.map((b) => [b.time, b]));
+        candleByTimeRef.current = new Map(bars.map((b) => [b.time, b]));
 
-            if (mode === 'CANDLE') {
-                (main as ISeriesApi<'Candlestick'>).setData(
-                    bars.map((b) => ({
-                        time: b.time as UTCTimestamp,
-                        open: b.open,
-                        high: b.high,
-                        low: b.low,
-                        close: b.close
-                    }))
-                );
-            } else {
-                (main as ISeriesApi<'Area'>).setData(
-                    bars.map((b) => ({
-                        time: b.time as UTCTimestamp,
-                        value: b.close
-                    }))
-                );
-            }
-
-            vol.setData(
+        if (mode === 'CANDLE') {
+            (main as ISeriesApi<'Candlestick'>).setData(
                 bars.map((b) => ({
                     time: b.time as UTCTimestamp,
-                    value: b.volume,
-                    color:
-                        b.close >= b.open
-                            ? 'rgba(16, 185, 129, 0.28)'
-                            : 'rgba(239, 68, 68, 0.28)'
+                    open: b.open,
+                    high: b.high,
+                    low: b.low,
+                    close: b.close
                 }))
             );
+        } else {
+            (main as ISeriesApi<'Area'>).setData(
+                bars.map((b) => ({
+                    time: b.time as UTCTimestamp,
+                    value: b.close
+                }))
+            );
+        }
 
-            ema7.setData(computeEmaSeries(bars, 7));
-            ema21.setData(computeEmaSeries(bars, 21));
-        },
-        []
-    );
+        vol.setData(
+            bars.map((b) => ({
+                time: b.time as UTCTimestamp,
+                value: b.volume,
+                color:
+                    b.close >= b.open
+                        ? 'rgba(16, 185, 129, 0.28)'
+                        : 'rgba(239, 68, 68, 0.28)'
+            }))
+        );
+
+        ema7.setData(computeEmaSeries(bars, 7));
+        ema21.setData(computeEmaSeries(bars, 21));
+    }, []);
 
     const syncGuideLines = useCallback(() => {
         const main = mainSeriesRef.current;
@@ -341,7 +364,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         }
     }, [stopLoss, takeProfit]);
 
-    // Lazy-load older intraday block when scrolling to the left edge
+    // Lazy-load older real intraday candles when user pans to the left edge
     const loadOlderBlock = useCallback(async () => {
         if (!isChartIntraday(timeframe)) return;
         if (isLoadingMoreRef.current || !hasMoreHistoryRef.current) return;
@@ -359,7 +382,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 interval: timeframe,
                 to: oldest.time - 1,
                 limit: 500,
-                fallbackAnchorPrice: oldest.open,
                 category: asset.category
             });
 
@@ -368,7 +390,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             if (res.candles.length === 0) {
                 hasMoreHistoryRef.current = false;
                 setHistoryNotice(res.notice || 'Inizio storico disponibile raggiunto');
-                setTimeout(() => setHistoryNotice(null), 3500);
+                setTimeout(() => setHistoryNotice(null), 3000);
                 return;
             }
 
@@ -386,7 +408,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             hasMoreHistoryRef.current = res.hasMoreHistory;
             applySeriesData(merged, chartMode);
 
-            // Preserve EXACT zoom & scroll viewport by shifting logical indices by +prependedCount!
             if (prevRange) {
                 chartRef.current.timeScale().setVisibleLogicalRange({
                     from: prevRange.from + prependedCount,
@@ -403,7 +424,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     const loadOlderBlockRef = useRef(loadOlderBlock);
     loadOlderBlockRef.current = loadOlderBlock;
 
-    // 1. Initialize Lightweight-Charts instance & fetch initial history
+    // 1. Always-mounted Lightweight-Charts instance & initial real history fetch
     useEffect(() => {
         const container = containerRef.current;
         if (!container) return;
@@ -464,7 +485,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
 
         chartRef.current = chart;
 
-        // Volume Histogram (bottom 18% of pane)
         const volSeries = chart.addSeries(HistogramSeries, {
             priceFormat: { type: 'volume' },
             priceScaleId: 'volume'
@@ -474,7 +494,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         });
         volumeSeriesRef.current = volSeries;
 
-        // EMA 7 (Teal) & EMA 21 (Amber)
         const ema7 = chart.addSeries(LineSeries, {
             color: 'rgba(45, 212, 191, 0.78)',
             lineWidth: 1,
@@ -492,23 +511,21 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         ema7SeriesRef.current = ema7;
         ema21SeriesRef.current = ema21;
 
-        // Main Series (Candlestick or Area Line)
-        const createMainSeries = (mode: TradeChartMode) => {
-            if (mode === 'CANDLE') {
-                return chart.addSeries(CandlestickSeries, {
-                    upColor: '#10B981',
-                    downColor: '#EF4444',
-                    wickUpColor: '#10B981',
-                    wickDownColor: '#EF4444',
-                    borderVisible: false,
-                    priceFormat: {
-                        type: 'price',
-                        precision: Math.min(5, asset.decimals),
-                        minMove
-                    }
-                });
-            }
-            return chart.addSeries(AreaSeries, {
+        if (chartMode === 'CANDLE') {
+            mainSeriesRef.current = chart.addSeries(CandlestickSeries, {
+                upColor: '#10B981',
+                downColor: '#EF4444',
+                wickUpColor: '#10B981',
+                wickDownColor: '#EF4444',
+                borderVisible: false,
+                priceFormat: {
+                    type: 'price',
+                    precision: Math.min(5, asset.decimals),
+                    minMove
+                }
+            });
+        } else {
+            mainSeriesRef.current = chart.addSeries(AreaSeries, {
                 lineColor: '#10B981',
                 topColor: 'rgba(16, 185, 129, 0.28)',
                 bottomColor: 'rgba(16, 185, 129, 0.0)',
@@ -519,11 +536,8 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                     minMove
                 }
             });
-        };
+        }
 
-        mainSeriesRef.current = createMainSeries(chartMode);
-
-        // Expose broker zoom & "Torna al live" controls to parent toolbar
         controlsRef.current = {
             zoomIn: () => {
                 const ts = chart.timeScale();
@@ -555,7 +569,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             }
         };
 
-        // Crosshair OHLCV HUD listener
         const handleCrosshair = (param: any) => {
             if (!param || !param.time) {
                 setHoverCandle(null);
@@ -573,7 +586,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         };
         chart.subscribeCrosshairMove(handleCrosshair);
 
-        // Logical range listener: detect history inspection & trigger intraday lazy loading
         const handleVisibleLogicalRangeChange = (logicalRange: LogicalRange | null) => {
             if (!logicalRange) return;
             const total = candlesRef.current.length;
@@ -583,7 +595,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 emitMeta();
             }
 
-            // User dragged near left edge -> fetch previous 500 candles without resetting zoom
             if (
                 isChartIntraday(timeframe) &&
                 logicalRange.from < 20 &&
@@ -596,7 +607,6 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         };
         chart.timeScale().subscribeVisibleLogicalRangeChange(handleVisibleLogicalRangeChange);
 
-        // Responsive ResizeObserver (width 100%, zero clipping!)
         const ro = new ResizeObserver((entries) => {
             const rect = entries[0]?.contentRect;
             if (rect && rect.width > 120) {
@@ -605,16 +615,14 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         });
         ro.observe(container);
 
-        // Fetch initial candle dataset (500 intraday or full listing history for 1D/1W/1M/ALL)
         const abortCtrl = new AbortController();
-        setIsLoadingInitial(true);
+        setHistoryNotice(null);
         emitMeta({ isLoadingInitial: true });
 
         fetchCandlesHistory({
             symbol: asset.symbol,
             interval: timeframe,
             limit: isChartIntraday(timeframe) ? 500 : 5000,
-            fallbackAnchorPrice: asset.price,
             category: asset.category,
             signal: abortCtrl.signal
         }).then((res) => {
@@ -623,29 +631,33 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             hasMoreHistoryRef.current = res.hasMoreHistory;
             metaRef.current = {
                 source: res.source,
-                isLive: res.isLive,
-                cached: res.cached
+                marketStatus: res.marketStatus
             };
 
-            applySeriesData(res.candles, chartMode);
-            syncGuideLines();
+            if (res.candles.length > 0) {
+                applySeriesData(res.candles, chartMode);
+                syncGuideLines();
 
-            // Set smart initial viewport:
-            // - ALL / 1M / 1W: show full available listing history via fitContent()
-            // - 1D / intraday: show recent comfortable window while keeping entire history scrollable left
-            const len = res.candles.length;
-            if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
-                chart.timeScale().fitContent();
-            } else {
-                const visibleBars = timeframe === '1D' ? 140 : 110;
-                chart.timeScale().setVisibleLogicalRange({
-                    from: Math.max(0, len - visibleBars),
-                    to: len + 4
+                const len = res.candles.length;
+                if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
+                    chart.timeScale().fitContent();
+                } else {
+                    const visibleBars = timeframe === '1D' ? 140 : 110;
+                    chart.timeScale().setVisibleLogicalRange({
+                        from: Math.max(0, len - visibleBars),
+                        to: len + 4
+                    });
+                }
+
+                emitStatsFromBars(res.candles, {
+                    lastClosePrice: res.lastClosePrice,
+                    high24h: res.high24h,
+                    low24h: res.low24h,
+                    changePct: res.changePct,
+                    changeAbs: res.changeAbs
                 });
             }
 
-            emitLiveStatsFromBars(res.candles);
-            setIsLoadingInitial(false);
             emitMeta({ isLoadingInitial: false });
         });
 
@@ -665,9 +677,9 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
             tpLineRef.current = null;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [asset.symbol, timeframe]);
+    }, [asset.symbol, timeframe, reloadNonce]);
 
-    // 2. Switch cleanly between Candlesticks & Line/Area without losing loaded history or viewport
+    // 2. Switch cleanly between Candlesticks & Line/Area preserving loaded history & viewport
     useEffect(() => {
         const chart = chartRef.current;
         if (!chart) return;
@@ -721,91 +733,86 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
         }
     }, [applySeriesData, asset.decimals, chartMode, syncGuideLines]);
 
-    // 3. Keep SL & TP horizontal price lines synced with Order Ticket
+    // 3. Keep SL & TP horizontal price lines synced
     useEffect(() => {
         syncGuideLines();
     }, [syncGuideLines]);
 
-    // 4. Live 1-second tick via series.update(...) WITHOUT forcing scroll right!
+    // 4. REAL-TIME Binance WebSocket updates ONLY (zero fake random jitter!)
     useEffect(() => {
-        const volStep = getCategoryTickVol(asset.category);
+        if (asset.category !== 'CRYPTO') return;
+        const baseCoin = asset.symbol
+            .toUpperCase()
+            .replace(/\/(USD|USDT|EUR)$/i, '')
+            .replace(/USDT$/i, '');
         const stepSec = CHART_INTERVAL_SECONDS[timeframe];
 
-        const timer = setInterval(() => {
+        marketWebSocketService.start();
+        const unsub = marketWebSocketService.subscribe((tick: MarketTick) => {
+            if (tick.symbol?.toUpperCase() !== baseCoin || !Number.isFinite(tick.price) || tick.price <= 0) {
+                return;
+            }
             const bars = candlesRef.current;
             const main = mainSeriesRef.current;
-            const volSeries = volumeSeriesRef.current;
-            if (!main || !volSeries || bars.length === 0) return;
+            if (!main || bars.length === 0) return;
 
             const lastIdx = bars.length - 1;
             const prev = bars[lastIdx];
             const nowBucket = Math.floor(Date.now() / 1000 / stepSec) * stepSec;
-            const deltaPct = (Math.random() - 0.496) * volStep * 2;
-            const nextClose = Math.max(0.0001, prev.close * (1 + deltaPct));
-            const tickVol = Math.max(1, Math.round((prev.volume || 100) * 0.004 * Math.random()));
+            let updated: ChartCandle;
 
-            let updatedBar: ChartCandle;
-            // Roll into a new candle if an intraday bucket elapsed
             if (isChartIntraday(timeframe) && nowBucket > prev.time) {
-                updatedBar = {
+                updated = {
                     time: nowBucket,
                     open: prev.close,
-                    high: Math.max(prev.close, nextClose),
-                    low: Math.min(prev.close, nextClose),
-                    close: nextClose,
-                    volume: tickVol
+                    high: Math.max(prev.close, tick.price),
+                    low: Math.min(prev.close, tick.price),
+                    close: tick.price,
+                    volume: prev.volume
                 };
-                bars.push(updatedBar);
+                bars.push(updated);
             } else {
-                updatedBar = {
-                    time: prev.time,
-                    open: prev.open,
-                    high: Math.max(prev.high, nextClose),
-                    low: Math.min(prev.low, nextClose),
-                    close: nextClose,
-                    volume: prev.volume + tickVol
+                updated = {
+                    ...prev,
+                    high: Math.max(prev.high, tick.price),
+                    low: Math.min(prev.low, tick.price),
+                    close: tick.price
                 };
-                bars[lastIdx] = updatedBar;
+                bars[lastIdx] = updated;
             }
 
-            candleByTimeRef.current.set(updatedBar.time, updatedBar);
-
+            candleByTimeRef.current.set(updated.time, updated);
             try {
                 if (chartMode === 'CANDLE') {
                     (main as ISeriesApi<'Candlestick'>).update({
-                        time: updatedBar.time as UTCTimestamp,
-                        open: updatedBar.open,
-                        high: updatedBar.high,
-                        low: updatedBar.low,
-                        close: updatedBar.close
+                        time: updated.time as UTCTimestamp,
+                        open: updated.open,
+                        high: updated.high,
+                        low: updated.low,
+                        close: updated.close
                     });
                 } else {
                     (main as ISeriesApi<'Area'>).update({
-                        time: updatedBar.time as UTCTimestamp,
-                        value: updatedBar.close
+                        time: updated.time as UTCTimestamp,
+                        value: updated.close
                     });
                 }
-
-                volSeries.update({
-                    time: updatedBar.time as UTCTimestamp,
-                    value: updatedBar.volume,
-                    color:
-                        updatedBar.close >= updatedBar.open
-                            ? 'rgba(16, 185, 129, 0.28)'
-                            : 'rgba(239, 68, 68, 0.28)'
-                });
             } catch {
-                // Guard against timestamp ordering edge cases during transitions
+                // ignore ordering edge case
             }
 
-            emitLiveStatsFromBars(bars);
-        }, 1000);
+            emitStatsFromBars(bars, {
+                lastClosePrice: tick.price,
+                changePct: Number(tick.change24h.toFixed(2))
+            });
+        });
 
-        return () => clearInterval(timer);
-    }, [asset.category, chartMode, emitLiveStatsFromBars, timeframe]);
+        return () => unsub();
+    }, [asset.category, asset.symbol, chartMode, emitStatsFromBars, timeframe]);
 
     const displayedBar =
-        hoverCandle || (candlesRef.current.length > 0 ? candlesRef.current[candlesRef.current.length - 1] : null);
+        hoverCandle ||
+        (candlesRef.current.length > 0 ? candlesRef.current[candlesRef.current.length - 1] : null);
     const barIsUp = displayedBar ? displayedBar.close >= displayedBar.open : true;
 
     return (
@@ -849,15 +856,15 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 </div>
             )}
 
-            {/* Lazy-Loading Older History Pill */}
+            {/* Discreet Lazy-Loading Pill */}
             {isLoadingOlder && (
                 <div className="pointer-events-none absolute top-10 left-2.5 z-20 px-2.5 py-1 rounded-lg bg-[#131B2E]/95 border border-[#F59E0B]/45 text-[#FACC15] text-[10px] font-mono font-bold inline-flex items-center gap-1.5 shadow-lg">
                     <RefreshCw className="w-3 h-3 animate-spin" />
-                    <span>Caricamento blocco storico precedente...</span>
+                    <span>Caricamento blocco storico...</span>
                 </div>
             )}
 
-            {/* End-of-History Notice */}
+            {/* Discreet End-of-History Notice */}
             {historyNotice && !isLoadingOlder && (
                 <div className="pointer-events-none absolute top-10 left-2.5 z-20 px-2.5 py-1 rounded-lg bg-[#131B2E]/95 border border-white/15 text-slate-300 text-[10px] font-mono inline-flex items-center gap-1.5">
                     <History className="w-3 h-3 text-[#FACC15]" />
@@ -865,18 +872,7 @@ const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
                 </div>
             )}
 
-            {/* Initial Skeleton Overlay */}
-            {isLoadingInitial && (
-                <div className="absolute inset-0 z-30 bg-[#0B101B]/80 backdrop-blur-sm flex items-center justify-center">
-                    <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#131B2E] border border-white/12 text-xs font-mono text-slate-200">
-                        <RefreshCw className="w-3.5 h-3.5 text-[#FACC15] animate-spin" />
-                        <span>
-                            Caricamento storico {asset.symbol} ({timeframe})...
-                        </span>
-                    </div>
-                </div>
-            )}
-
+            {/* Always-mounted interactive chart canvas — ZERO blocking overlays! */}
             <div ref={containerRef} className="w-full h-full" />
         </div>
     );
@@ -923,8 +919,11 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     onTriggerScreenshot,
     onClearScreenshot
 }) => {
+    const { currency: preferredCurrency, formatCurrency } = useCurrency();
     const [timeframe, setTimeframe] = useState<ChartTimeframe>('1h');
     const [chartMode, setChartMode] = useState<TradeChartMode>('CANDLE');
+    const [reloadNonce, setReloadNonce] = useState<number>(0);
+
     const [liveStats, setLiveStats] = useState<{
         price: number;
         high: number;
@@ -941,8 +940,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
     const [chartMeta, setChartMeta] = useState<{
         source: ChartDataSource;
-        isLive: boolean;
-        cached?: boolean;
+        marketStatus: 'open' | 'closed';
         barCount: number;
         isLoadingInitial: boolean;
         isLoadingMore: boolean;
@@ -950,7 +948,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
         hasMoreHistory: boolean;
     }>({
         source: 'yahoo',
-        isLive: false,
+        marketStatus: getMarketStatusInfo(selectedAsset.category).status,
         barCount: 0,
         isLoadingInitial: true,
         isLoadingMore: false,
@@ -964,7 +962,6 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
         scrollToLive: () => void;
     } | null>(null);
 
-    // Immediately reset header metrics when selectedAsset changes
     useEffect(() => {
         setLiveStats({
             price: selectedAsset.price,
@@ -985,22 +982,64 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     const parsedTp = parseOptionalTradeNumber(takeProfitStr);
     const isUp = liveStats.changePct >= 0;
     const badgeSymbol = getBadgeSymbol(selectedAsset);
+    const badge = buildHonestStatusBadge(
+        chartMeta.source,
+        chartMeta.marketStatus,
+        chartMeta.barCount,
+        chartMeta.isLoadingInitial
+    );
+
+    const badgeToneClass =
+        badge.tone === 'emerald'
+            ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+            : badge.tone === 'amber'
+            ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FACC15]'
+            : badge.tone === 'rose'
+            ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+            : 'bg-slate-700/60 border-white/15 text-slate-200';
 
     return (
         <section className="w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]">
-            {/* TOP ROW: Title + Data Source Badge + Quick Ticker Switcher */}
+            {/* TOP ROW: Title + Honest Source/Status Badge + Quick Ticker Switcher */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
                         LIVE TRADING CHART TERMINAL
                     </h1>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B101B]/80 border border-white/[0.1] text-[9px] font-mono text-slate-300 tabular-nums">
-                        <Database className="w-2.5 h-2.5 text-[#FACC15]" />
-                        <span>{formatSourceLabel(chartMeta.source, chartMeta.isLive, chartMeta.cached)}</span>
-                        {chartMeta.barCount > 0 && (
-                            <span className="text-slate-400">• {chartMeta.barCount} barre</span>
+
+                    <span
+                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[9px] font-mono font-black uppercase ${badgeToneClass}`}
+                    >
+                        <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                                badge.tone === 'emerald'
+                                    ? 'bg-[#10B981] animate-pulse'
+                                    : badge.tone === 'amber'
+                                    ? 'bg-[#FACC15]'
+                                    : badge.tone === 'rose'
+                                    ? 'bg-rose-400'
+                                    : 'bg-slate-300'
+                            }`}
+                        />
+                        <span>{badge.label}</span>
+                        {badge.tone === 'rose' && (
+                            <button
+                                type="button"
+                                onClick={() => setReloadNonce((n) => n + 1)}
+                                className="ml-1 hover:text-white cursor-pointer"
+                                title="Riprova feed reale"
+                            >
+                                <RefreshCw className="w-2.5 h-2.5" />
+                            </button>
                         )}
                     </span>
+
+                    {chartMeta.barCount > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B101B]/80 border border-white/[0.1] text-[9px] font-mono text-slate-400 tabular-nums">
+                            <Database className="w-2.5 h-2.5 text-[#FACC15]" />
+                            <span>{chartMeta.barCount} barre</span>
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -1024,7 +1063,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* ASSET HEADER: Clickable Ticker Picker Trigger + Live Price + 24h High/Low/Volume */}
+            {/* ASSET HEADER: Clickable Ticker Picker + Real Price + Converted Equivalent + High/Low */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -1053,48 +1092,68 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
                     <div className="flex items-baseline gap-2.5 mt-1.5 font-mono tabular-nums flex-wrap">
                         <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-white tracking-tight">
-                            {formatAssetQuote(
-                                liveStats.price,
-                                selectedAsset.decimals,
-                                selectedAsset.unit
-                            )}
+                            {liveStats.price > 0
+                                ? formatAssetQuote(
+                                      liveStats.price,
+                                      selectedAsset.decimals,
+                                      selectedAsset.unit
+                                  )
+                                : '—'}
                         </span>
-                        <span
-                            className={`text-xs sm:text-sm font-bold ${
-                                isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
-                            }`}
-                        >
-                            {isUp ? '+' : ''}
-                            {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
-                            {formatAssetQuote(
-                                Math.abs(liveStats.changeAbs),
-                                selectedAsset.decimals,
-                                selectedAsset.unit
+                        {liveStats.price > 0 &&
+                            selectedAsset.unit &&
+                            selectedAsset.unit !== '%' &&
+                            unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && (
+                                <span className="text-xs font-mono font-bold text-[#FACC15] tabular-nums">
+                                    ≈{' '}
+                                    {formatCurrency(liveStats.price, {
+                                        fromCurrency: unitToIsoCode(selectedAsset.unit),
+                                        includeSign: false
+                                    })}
+                                </span>
                             )}
-                            )
-                        </span>
+                        {liveStats.price > 0 && (
+                            <span
+                                className={`text-xs sm:text-sm font-bold ${
+                                    isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                }`}
+                            >
+                                {isUp ? '+' : ''}
+                                {liveStats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
+                                {formatAssetQuote(
+                                    Math.abs(liveStats.changeAbs),
+                                    selectedAsset.decimals,
+                                    selectedAsset.unit
+                                )}
+                                )
+                            </span>
+                        )}
                     </div>
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-x-4 gap-y-0.5 text-[11px] font-mono tabular-nums shrink-0">
                     <div className="text-slate-400">
-                        24h High:{' '}
+                        {chartMeta.marketStatus === 'open' ? '24h High:' : 'Max Seduta:'}{' '}
                         <strong className="text-slate-100">
-                            {formatAssetQuote(
-                                liveStats.high,
-                                selectedAsset.decimals,
-                                selectedAsset.unit
-                            )}
+                            {liveStats.high > 0
+                                ? formatAssetQuote(
+                                      liveStats.high,
+                                      selectedAsset.decimals,
+                                      selectedAsset.unit
+                                  )
+                                : '—'}
                         </strong>
                     </div>
                     <div className="text-slate-400">
-                        24h Low:{' '}
+                        {chartMeta.marketStatus === 'open' ? '24h Low:' : 'Min Seduta:'}{' '}
                         <strong className="text-slate-100">
-                            {formatAssetQuote(
-                                liveStats.low,
-                                selectedAsset.decimals,
-                                selectedAsset.unit
-                            )}
+                            {liveStats.low > 0
+                                ? formatAssetQuote(
+                                      liveStats.low,
+                                      selectedAsset.decimals,
+                                      selectedAsset.unit
+                                  )
+                                : '—'}
                         </strong>
                     </div>
                     <div className="text-slate-400">
@@ -1106,7 +1165,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* TOOLBAR: Full Timeframes (1m..ALL) + Broker Zoom / Live Controls + Linea/Candele */}
+            {/* TOOLBAR: Full Timeframes (1m..ALL) + Zoom / Torna al live + Linea/Candele */}
             <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-white/[0.06]">
                 <div className="flex items-center gap-1 font-mono overflow-x-auto no-scrollbar max-w-full">
                     {TIMEFRAMES.map((tf) => (
@@ -1126,7 +1185,6 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
-                    {/* Zoom + / - and Torna al live */}
                     <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
                         <button
                             type="button"
@@ -1154,14 +1212,13 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                                     ? 'bg-[#F59E0B]/20 border-[#F59E0B]/65 text-[#FACC15] animate-pulse'
                                     : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.08]'
                             }`}
-                            title="Torna all'ultima candela live"
+                            title="Torna all'ultima candela"
                         >
                             <FastForward className="w-3 h-3" />
                             <span>Torna al live</span>
                         </button>
                     </div>
 
-                    {/* Linea / Candele Switch */}
                     <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
                         <button
                             type="button"
@@ -1191,12 +1248,13 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* KEYED LIGHTWEIGHT-CHARTS CANVAS (Clean reset on symbol or timeframe change) */}
+            {/* ALWAYS-MOUNTED KEYED LIGHTWEIGHT-CHARTS CANVAS */}
             <KeyedLightweightChart
                 key={`${selectedAsset.symbol}-${timeframe}`}
                 asset={selectedAsset}
                 timeframe={timeframe}
                 chartMode={chartMode}
+                reloadNonce={reloadNonce}
                 stopLoss={parsedSl}
                 takeProfit={parsedTp}
                 controlsRef={controlsRef}
@@ -1207,7 +1265,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 }}
             />
 
-            {/* BIG DIRECTIONAL BUTTONS DIRECTLY BELOW CHART */}
+            {/* BIG DIRECTIONAL BUTTONS */}
             <div className="grid grid-cols-2 gap-3">
                 <button
                     type="button"

@@ -25,7 +25,14 @@ export interface NormalizedCandle {
     volume: number;
 }
 
-export type CandleSource = 'eodhd' | 'yahoo' | 'coingecko' | 'fallback';
+export type CandleSource =
+    | 'binance'
+    | 'twelvedata'
+    | 'eodhd'
+    | 'yahoo'
+    | 'coingecko'
+    | 'cache'
+    | 'error';
 
 export interface CandleFetchParams {
     symbol: string;
@@ -43,6 +50,12 @@ export interface CandleFetchResult {
     interval: CandleInterval;
     candles: NormalizedCandle[];
     source: CandleSource;
+    marketStatus: 'open' | 'closed';
+    lastClosePrice: number | null;
+    high24h: number | null;
+    low24h: number | null;
+    changeAbs: number;
+    changePct: number;
     isLive: boolean;
     hasMoreHistory: boolean;
     earliestTime: number | null;
@@ -60,7 +73,7 @@ export interface NormalizedQuote {
     dayHigh?: number;
     dayLow?: number;
     volume?: number;
-    source: 'eodhd' | 'yahoo' | 'coingecko' | 'twelvedata' | 'finnhub' | 'fx_api';
+    source: 'binance' | 'eodhd' | 'yahoo' | 'coingecko' | 'twelvedata' | 'finnhub' | 'fx_api';
     updatedAt: string;
 }
 

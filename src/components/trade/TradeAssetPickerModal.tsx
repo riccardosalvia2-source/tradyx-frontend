@@ -71,9 +71,9 @@ const FEATURED_COUNTRY_ISOS = [
 ];
 
 export function formatAssetQuote(price: number, decimals: number, unit?: string): string {
-    const safePrice = Number.isFinite(price) ? price : 0;
+    if (!Number.isFinite(price) || price <= 0) return '—';
     const dec = Math.max(0, Math.min(5, decimals));
-    const formatted = safePrice.toLocaleString('en-US', {
+    const formatted = price.toLocaleString('en-US', {
         minimumFractionDigits: dec,
         maximumFractionDigits: dec
     });
@@ -155,8 +155,8 @@ export function atlasAssetToSelectedTradeAsset(
         category: asset.category,
         price: asset.price,
         changePct: asset.changePct,
-        dayHigh: asset.dayHigh || Number((asset.price * 1.012).toFixed(decimals)),
-        dayLow: asset.dayLow || Number((asset.price * 0.988).toFixed(decimals)),
+        dayHigh: asset.dayHigh && asset.dayHigh > 0 ? asset.dayHigh : 0,
+        dayLow: asset.dayLow && asset.dayLow > 0 ? asset.dayLow : 0,
         decimals,
         unit: asset.unit,
         exchangeOrCountry,
@@ -192,34 +192,23 @@ export function createCustomTradeAsset(rawInput: string): TradeSelectedAsset {
         ? 'BONDS'
         : 'STOCKS';
 
-    let hash = 23;
-    for (let i = 0; i < sym.length; i += 1) {
-        hash = (hash * 37 + sym.charCodeAt(i)) % 10000;
-    }
-
-    const price = isFx
-        ? Number((0.72 + (hash % 75) / 100).toFixed(4))
-        : isBond
-        ? Number((2.1 + (hash % 320) / 100).toFixed(2))
-        : isCrypto
-        ? Number((18 + (hash % 480)).toFixed(2))
-        : Number((24 + (hash % 380) + (hash % 97) / 100).toFixed(2));
     const decimals = isFx ? 4 : 2;
     const unit = isBond ? '%' : isFx ? undefined : '$';
     const baseUnit = deriveBaseUnit(sym, category);
 
+    // Price starts at 0 so /api/candles hydrates 100% real last close — ZERO fake prices!
     return {
         symbol: sym,
         name: `${sym} • Mercato Personalizzato`,
         category,
-        price,
-        changePct: Number((((hash % 320) - 140) / 100).toFixed(2)),
-        dayHigh: Number((price * 1.015).toFixed(decimals)),
-        dayLow: Number((price * 0.985).toFixed(decimals)),
+        price: 0,
+        changePct: 0,
+        dayHigh: 0,
+        dayLow: 0,
         decimals,
         unit,
         exchangeOrCountry: 'Ricerca Ticker Diretta',
-        volumeDisplay: deriveVolumeDisplay(sym, category, baseUnit),
+        volumeDisplay: '—',
         baseUnit
     };
 }
@@ -324,7 +313,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
             });
         });
 
-        // 4. Include primary indices of remaining countries so searching any country or index works instantly
+        // 4. Include primary indices of remaining countries (price 0 until hydrated by real /api/candles)
         countryOptions.forEach((hub) => {
             const sym = hub.primaryIndex.symbol.toUpperCase();
             if (!seen.has(sym)) {
@@ -332,14 +321,14 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                     symbol: sym,
                     name: `${hub.primaryIndex.name} (${hub.countryName})`,
                     category: 'INDICES',
-                    price: hub.primaryIndex.basePrice,
-                    changePct: Number((((hub.lat + hub.lng) % 2.4) - 0.8).toFixed(2)),
-                    dayHigh: Number((hub.primaryIndex.basePrice * 1.012).toFixed(2)),
-                    dayLow: Number((hub.primaryIndex.basePrice * 0.988).toFixed(2)),
-                    decimals: hub.primaryIndex.basePrice < 10 ? 4 : 2,
+                    price: 0,
+                    changePct: 0,
+                    dayHigh: 0,
+                    dayLow: 0,
+                    decimals: 2,
                     exchangeOrCountry: `${hub.exchangeCode} • ${hub.countryName}`,
                     flag: hub.flag,
-                    volumeDisplay: deriveVolumeDisplay(sym, 'INDICES', 'PTS'),
+                    volumeDisplay: '—',
                     baseUnit: 'PTS'
                 });
             }
@@ -558,21 +547,27 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                                     <div className="text-xs sm:text-[13px] font-extrabold text-white">
                                         {formatAssetQuote(asset.price, asset.decimals, asset.unit)}
                                     </div>
-                                    <div
-                                        className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
-                                            isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
-                                        }`}
-                                    >
-                                        {isPos ? (
-                                            <TrendingUp className="w-2.5 h-2.5" />
-                                        ) : (
-                                            <TrendingDown className="w-2.5 h-2.5" />
-                                        )}
-                                        <span>
-                                            {isPos ? '+' : ''}
-                                            {asset.changePct.toFixed(2)}%
-                                        </span>
-                                    </div>
+                                    {asset.price > 0 ? (
+                                        <div
+                                            className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
+                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                            }`}
+                                        >
+                                            {isPos ? (
+                                                <TrendingUp className="w-2.5 h-2.5" />
+                                            ) : (
+                                                <TrendingDown className="w-2.5 h-2.5" />
+                                            )}
+                                            <span>
+                                                {isPos ? '+' : ''}
+                                                {asset.changePct.toFixed(2)}%
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="text-[9px] font-bold text-slate-500 uppercase">
+                                            Carica su grafico
+                                        </div>
+                                    )}
                                 </div>
                             </button>
                         );

@@ -22,10 +22,15 @@ import {
     buildGlobalBaselineAssets,
     buildCountryLocalAssets,
     fetchPublicLiveQuotes,
-    applyOneSecondTick
+    fetchCountryLiveQuotes,
+    hydrateAssetsWithLiveQuotes,
+    applyOneSecondTick,
+    CRYPTO_POLL_INTERVAL_MS,
+    MARKETS_POLL_INTERVAL_MS
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 import { AtlasBrokerChartPanel } from './AtlasBrokerChartPanel';
+import { getMarketStatusInfo } from '../../lib/api-clients/marketHours';
 
 interface LiveMarketsTableProps {
     hub: GlobalHub;
@@ -123,7 +128,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             setSelectedChartAssetId(rebuilt[0]?.id ?? null);
         }, [hub]);
 
-        // Subscribe to Binance WS & hydrate CoinGecko/FX quotes
+        // Subscribe to Binance WS & poll real server quotes (8s Crypto / 30s country markets)
         useEffect(() => {
             let isMounted = true;
             marketWebSocketService.start();
@@ -136,62 +141,39 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 }
             });
 
-            fetchPublicLiveQuotes().then(({ crypto, fx }) => {
-                if (!isMounted) return;
-                setGlobalAssets((prev) =>
-                    prev.map((asset) => {
-                        if (asset.category === 'CRYPTO' && crypto[asset.symbol]) {
-                            return {
-                                ...asset,
-                                price: crypto[asset.symbol].price,
-                                prevPrice: crypto[asset.symbol].price,
-                                changePct: crypto[asset.symbol].change24h,
-                                source: 'coingecko'
-                            };
-                        }
-                        if (asset.category === 'FOREX') {
-                            if (asset.symbol === 'EUR/USD' && fx.EUR) {
-                                const rate = Number((1 / fx.EUR).toFixed(4));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                            if (asset.symbol === 'GBP/USD' && fx.GBP) {
-                                const rate = Number((1 / fx.GBP).toFixed(4));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                            if (asset.symbol === 'USD/JPY' && fx.JPY) {
-                                const rate = Number(fx.JPY.toFixed(2));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                            if (asset.symbol === 'USD/CHF' && fx.CHF) {
-                                const rate = Number(fx.CHF.toFixed(4));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                            if (asset.symbol === 'AUD/USD' && fx.AUD) {
-                                const rate = Number((1 / fx.AUD).toFixed(4));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                            if (asset.symbol === 'USD/CAD' && fx.CAD) {
-                                const rate = Number(fx.CAD.toFixed(4));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                            if (asset.symbol === 'USD/CNY' && fx.CNY) {
-                                const rate = Number(fx.CNY.toFixed(4));
-                                return { ...asset, price: rate, prevPrice: rate, source: 'fx_api' };
-                            }
-                        }
-                        return asset;
-                    })
-                );
-            });
+            const syncGlobal = (force = false) => {
+                fetchPublicLiveQuotes(force).then((snapshot) => {
+                    if (!isMounted) return;
+                    setGlobalAssets((prev) => hydrateAssetsWithLiveQuotes(prev, snapshot));
+                    setLocalAssets((prev) => hydrateAssetsWithLiveQuotes(prev, snapshot));
+                });
+            };
+
+            const syncCountry = () => {
+                const countrySyms = buildCountryLocalAssets(hub)
+                    .filter((a) => a.category !== 'BONDS')
+                    .map((a) => a.symbol);
+                fetchCountryLiveQuotes(hub.iso2, countrySyms).then((snap) => {
+                    if (!isMounted || !snap) return;
+                    setLocalAssets((prev) => hydrateAssetsWithLiveQuotes(prev, snap));
+                });
+            };
+
+            syncGlobal(true);
+            syncCountry();
+            const fastPoll = setInterval(() => syncGlobal(true), CRYPTO_POLL_INTERVAL_MS);
+            const countryPoll = setInterval(syncCountry, MARKETS_POLL_INTERVAL_MS);
 
             return () => {
                 isMounted = false;
                 unsub();
+                clearInterval(fastPoll);
+                clearInterval(countryPoll);
                 if (watchlistToastTimerRef.current) {
                     clearTimeout(watchlistToastTimerRef.current);
                 }
             };
-        }, []);
+        }, [hub]);
 
         // Isolated 1-second (1000ms) tick interval — ONLY re-renders this leaf component
         useEffect(() => {
@@ -265,12 +247,13 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
         };
 
         const formatNum = (val: number, decimals = 2, unit?: string) => {
+            if (!Number.isFinite(val) || val <= 0) return '—';
             const str = val.toLocaleString('it-IT', {
                 minimumFractionDigits: decimals,
                 maximumFractionDigits: decimals
             });
             if (unit === '%') return `${str}%`;
-            if (unit === '$' || unit === '€') return `${unit}${str}`;
+            if (unit === '$' || unit === '€' || unit === '£' || unit === '¥') return `${unit}${str}`;
             return str;
         };
 
@@ -493,13 +476,31 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 {/* Row 1: Ticker + Name | Price + %24h | TRADE + Star */}
                                 <div className="w-full min-w-0 flex items-center justify-between gap-2.5">
                                     <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5 min-w-0">
+                                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                             <span className="text-xs font-black font-mono text-white truncate">
                                                 {asset.symbol}
                                             </span>
                                             <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.08] text-slate-300 shrink-0">
                                                 {asset.category}
                                             </span>
+                                            {(() => {
+                                                const mkt = getMarketStatusInfo(asset.category);
+                                                if (!mkt.isOpen) {
+                                                    return (
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-slate-700/60 text-slate-200 border border-white/15 shrink-0">
+                                                            CHIUSO • Ultima seduta
+                                                        </span>
+                                                    );
+                                                }
+                                                if (asset.price > 0 && asset.isRealQuote) {
+                                                    return (
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 shrink-0">
+                                                            LIVE • {asset.source.replace('_ws', '').toUpperCase()}
+                                                        </span>
+                                                    );
+                                                }
+                                                return null;
+                                            })()}
                                         </div>
                                         <p className="text-[11px] text-slate-400 truncate mt-0.5">
                                             {asset.name}

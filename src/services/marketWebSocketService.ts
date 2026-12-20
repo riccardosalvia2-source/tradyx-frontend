@@ -20,35 +20,26 @@ class MarketWebSocketService {
     private ws: WebSocket | null = null;
     private listeners: Set<TickListener> = new Set();
     private reconnectTimeout: any = null;
-    private macroInterval: any = null;
     private isDestroyed: boolean = false;
-    private lastMacroPrices: Map<string, number> = new Map();
+    private wsEndpointIndex: number = 0;
 
-    private readonly BINANCE_WS_URL = 'wss://stream.binance.com:9443/ws/!miniTicker@arr';
+    private readonly BINANCE_WS_ENDPOINTS = [
+        'wss://data-stream.binance.vision/ws/!miniTicker@arr',
+        'wss://stream.binance.com:9443/ws/!miniTicker@arr'
+    ];
 
     constructor() {
-        // Initialize base macro benchmarks
-        this.lastMacroPrices.set('SPX', 5864.67);
-        this.lastMacroPrices.set('NDX', 20425.80);
-        this.lastMacroPrices.set('DXY', 104.18);
-        this.lastMacroPrices.set('XAU', 2748.50);
-        this.lastMacroPrices.set('WTI', 71.35);
-        this.lastMacroPrices.set('US10Y', 4.24);
-        this.lastMacroPrices.set('EUR/USD', 1.0825);
-        this.lastMacroPrices.set('GBP/USD', 1.2980);
-
         if (typeof window !== 'undefined') {
             window.addEventListener('online', () => this.handleNetworkOnline());
         }
     }
 
     /**
-     * Start WebSocket connection and stream
+     * Start WebSocket connection (100% real Binance Crypto stream — ZERO simulated macro ticks)
      */
     public start(): void {
         this.isDestroyed = false;
         this.connectBinance();
-        this.startMacroTickStream();
     }
 
     /**
@@ -71,7 +62,8 @@ class MarketWebSocketService {
                 this.ws = null;
             }
 
-            this.ws = new WebSocket(this.BINANCE_WS_URL);
+            const wsUrl = this.BINANCE_WS_ENDPOINTS[this.wsEndpointIndex % this.BINANCE_WS_ENDPOINTS.length];
+            this.ws = new WebSocket(wsUrl);
 
             this.ws.onopen = () => {
                 // Connection established
@@ -139,6 +131,7 @@ class MarketWebSocketService {
      */
     private scheduleReconnect(): void {
         if (this.reconnectTimeout || this.isDestroyed) return;
+        this.wsEndpointIndex = (this.wsEndpointIndex + 1) % this.BINANCE_WS_ENDPOINTS.length;
         this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = null;
             this.connectBinance();
@@ -149,41 +142,6 @@ class MarketWebSocketService {
         if (this.ws?.readyState !== WebSocket.OPEN) {
             this.connectBinance();
         }
-    }
-
-    /**
-     * Real-time continuous tick stream for Macro assets (SPX, NDX, DXY, Gold, WTI, Forex)
-     */
-    private startMacroTickStream(): void {
-        if (this.macroInterval) return;
-
-        this.macroInterval = setInterval(() => {
-            if (this.isDestroyed || this.listeners.size === 0) return;
-
-            const now = Date.now();
-            this.lastMacroPrices.forEach((basePrice, symbol) => {
-                // Micro tick fluctuation (+/- 0.04%)
-                const deltaPct = (Math.random() - 0.495) * 0.0008;
-                const newPrice = Number((basePrice * (1 + deltaPct)).toFixed(
-                    symbol === 'EUR/USD' || symbol === 'GBP/USD' ? 4 : (basePrice > 100 ? 2 : 3)
-                ));
-                this.lastMacroPrices.set(symbol, newPrice);
-
-                const change24h = symbol === 'WTI' ? -1.45 : (symbol === 'DXY' ? -0.15 : 0.65);
-
-                const tick: MarketTick = {
-                    symbol,
-                    price: newPrice,
-                    change24h,
-                    high24h: newPrice * 1.008,
-                    low24h: newPrice * 0.992,
-                    volume: basePrice * 1500000,
-                    timestamp: now
-                };
-
-                this.dispatchTick(tick);
-            });
-        }, 1200);
     }
 
     /**
@@ -225,10 +183,6 @@ class MarketWebSocketService {
         if (this.reconnectTimeout) {
             clearTimeout(this.reconnectTimeout);
             this.reconnectTimeout = null;
-        }
-        if (this.macroInterval) {
-            clearInterval(this.macroInterval);
-            this.macroInterval = null;
         }
         if (this.ws) {
             try {

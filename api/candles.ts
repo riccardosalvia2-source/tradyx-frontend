@@ -1,9 +1,8 @@
 // ============================================================================
-// TRADYX API GATEWAY — MULTI-ASSET HISTORICAL & INTRADAY CANDLES
+// TRADYX API GATEWAY — 100% REAL MULTI-ASSET OHLCV CANDLES
 // (api/candles.ts)
-// GET /api/candles?symbol=BTC/USD&interval=1h&from=...&to=...&limit=500
-// Normalized { time, open, high, low, close, volume } with EODHD primary,
-// Yahoo Finance (yahoo-finance2) & CoinGecko fallbacks, and multi-tier caching.
+// GET /api/candles?symbol=BTC/USD&interval=1m|5m|15m|30m|1h|4h|1D|1W|1M|ALL&limit=500
+// Returns { candles, source, marketStatus, lastClosePrice, high24h, low24h, ... }
 // ============================================================================
 
 import { z } from 'zod';
@@ -12,7 +11,9 @@ import { verifyAuth } from './_lib/authGuard';
 import {
     CandleInterval,
     getMultiAssetCandles,
-    isIntradayInterval
+    getMarketStatusInfo,
+    isIntradayInterval,
+    resolveSymbol
 } from '../src/lib/api-clients/index';
 
 const INTERVAL_MAP: Record<string, CandleInterval> = {
@@ -54,7 +55,6 @@ const candlesQuerySchema = z.object({
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
     if (!handleCorsAndMethod(req, res, ['GET'])) return;
 
-    // Non-blocking JWT verification (compatible with both Supabase & local sessions)
     await verifyAuth(req, res, { requireAuth: false });
 
     const rawFrom = getQueryParam(req, 'from');
@@ -82,6 +82,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const { symbol, interval, from, to, limit } = parsed.data;
+    const mapped = resolveSymbol(symbol);
+    const marketInfo = getMarketStatusInfo(mapped.assetClass);
 
     try {
         const result = await getMultiAssetCandles({
@@ -92,7 +94,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             limit: limit ?? (isIntradayInterval(interval as CandleInterval) ? 500 : 5000)
         });
 
-        const maxAge = isIntradayInterval(result.interval) ? 30 : 3600;
+        const maxAge =
+            result.marketStatus === 'closed' || !isIntradayInterval(result.interval) ? 1800 : 60;
         res.setHeader(
             'Cache-Control',
             `public, s-maxage=${maxAge}, stale-while-revalidate=${maxAge * 4}`
@@ -104,17 +107,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
         res.status(200).json(result);
     } catch {
-        // Never emit unhandled 500s to the chart UI
         res.status(200).json({
             symbol: symbol.toUpperCase(),
             interval,
             candles: [],
-            source: 'fallback',
+            source: 'error',
+            marketStatus: marketInfo.status,
+            lastClosePrice: null,
+            high24h: null,
+            low24h: null,
+            changeAbs: 0,
+            changePct: 0,
             isLive: false,
             hasMoreHistory: false,
             earliestTime: null,
             latestTime: null,
-            notice: 'Provider storico temporaneamente non disponibile.'
+            notice: 'Errore temporaneo nel recupero candele reali.'
         });
     }
 }
