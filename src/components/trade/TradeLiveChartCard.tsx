@@ -1,14 +1,34 @@
 // ============================================================================
-// TRADYX 2K OBSIDIAN GLASS — DYNAMIC MULTI-ASSET LIVE CHART TERMINAL (TRADE)
+// TRADYX 2K OBSIDIAN GLASS — MULTI-RESOLUTION LIVE CHART TERMINAL (TRADE)
 // (src/components/trade/TradeLiveChartCard.tsx)
-// - Clickable active ticker button ("BTC/USD ▾") opens TradeAssetPickerModal
-// - Single source of truth: selectedAsset (symbol, name, price, High/Low, Vol, decimals)
-// - Explicit key={`${selectedAsset.symbol}-${timeframe}`} resets chart cleanly
-// - Proper decimal scaling across Crypto, Forex (4d), Stocks, Indices & Bonds (%)
-// - Candlesticks / Line switch + EMA7/EMA21 + Volume Histogram + LONG/SHORT + Tools
+// Powered by TradingView `lightweight-charts` v5:
+// - Full timeframe suite: 1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W, 1M, ALL
+// - Complete listing history on ALL / 1D / 1W / 1M (cached server-side)
+// - Lazy loading on intraday timeframes via subscribeVisibleLogicalRangeChange:
+//   fetches older 500-candle blocks (to = firstCandle.time - 1) and prepends
+//   seamlessly WITHOUT resetting zoom or scroll position!
+// - Live 1s tick via series.update(...) without forcing scroll to right when
+//   user is inspecting historical candles.
+// - Full broker controls: wheel/pinch zoom, pan, OHLCV crosshair HUD, +/- zoom,
+//   "Torna al live" button, Candlesticks / Line switch, SL/TP guide lines.
 // ============================================================================
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+    createChart,
+    CandlestickSeries,
+    AreaSeries,
+    LineSeries,
+    HistogramSeries,
+    ColorType,
+    CrosshairMode,
+    LineStyle,
+    type IChartApi,
+    type ISeriesApi,
+    type IPriceLine,
+    type UTCTimestamp,
+    type LogicalRange
+} from 'lightweight-charts';
 import {
     TrendingUp,
     TrendingDown,
@@ -18,111 +38,90 @@ import {
     Camera,
     RefreshCw,
     X,
-    ChevronDown
+    ChevronDown,
+    ZoomIn,
+    ZoomOut,
+    FastForward,
+    History,
+    Database
 } from 'lucide-react';
 import { TradeDirection } from '../../types/trade';
 import { parseOptionalTradeNumber } from '../../utils/tradeMath';
 import { TradeSelectedAsset, formatAssetQuote } from './TradeAssetPickerModal';
+import {
+    ChartCandle,
+    ChartDataSource,
+    ChartTimeframe,
+    CHART_INTERVAL_SECONDS,
+    fetchCandlesHistory,
+    isChartIntraday,
+    mergeAndSortCandles
+} from '../../services/candleService';
 
-export type TradeTimeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D';
+export type TradeTimeframe = ChartTimeframe;
 type TradeChartMode = 'LINE' | 'CANDLE';
 
-interface CandleBar {
-    open: number;
-    high: number;
-    low: number;
-    close: number;
-    volume: number;
-    timeLabel: string;
+const TIMEFRAMES: ChartTimeframe[] = [
+    '1m',
+    '5m',
+    '15m',
+    '30m',
+    '1h',
+    '4h',
+    '1D',
+    '1W',
+    '1M',
+    'ALL'
+];
+
+function getCategoryTickVol(category: TradeSelectedAsset['category']): number {
+    if (category === 'FOREX') return 0.00018;
+    if (category === 'BONDS') return 0.00035;
+    if (category === 'INDICES' || category === 'ETF') return 0.00045;
+    if (category === 'COMMODITIES') return 0.00055;
+    if (category === 'STOCKS') return 0.00065;
+    return 0.0009; // CRYPTO
 }
 
-const TIMEFRAMES: TradeTimeframe[] = ['1m', '5m', '15m', '1H', '4H', '1D'];
-
-const TF_VOL_BASE: Record<TradeTimeframe, number> = {
-    '1m': 0.0012,
-    '5m': 0.0022,
-    '15m': 0.0036,
-    '1H': 0.0058,
-    '4H': 0.0105,
-    '1D': 0.0165
-};
-
-function getCategoryVolMultiplier(category: TradeSelectedAsset['category']): number {
-    if (category === 'FOREX') return 0.28;
-    if (category === 'BONDS') return 0.45;
-    if (category === 'INDICES' || category === 'ETF') return 0.65;
-    if (category === 'COMMODITIES') return 0.78;
-    if (category === 'STOCKS') return 0.85;
-    return 1.15; // CRYPTO
-}
-
-function generateCandlesForAsset(
-    asset: TradeSelectedAsset,
-    tf: TradeTimeframe
-): CandleBar[] {
-    const base = asset.price > 0 ? asset.price : 100;
-    let seed = 41;
-    const key = `${asset.symbol}:${tf}`;
-    for (let i = 0; i < key.length; i += 1) {
-        seed = (seed * 33 + key.charCodeAt(i)) % 99991;
-    }
-    const nextRand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-    };
-
-    const count = 68;
-    const vol = TF_VOL_BASE[tf] * getCategoryVolMultiplier(asset.category);
-    const trendBias = asset.changePct >= 0 ? 0.992 : 1.008;
-    const bars: CandleBar[] = [];
-    let price = base * (trendBias + (nextRand() - 0.5) * vol * 2.2);
-
-    for (let i = 0; i < count; i += 1) {
-        const wave = Math.sin((i / count) * Math.PI * 2.6 + (seed % 7)) * base * vol * 0.55;
-        const drift = (base - price) * 0.075;
-        const delta = (nextRand() - 0.49) * base * vol * 1.15 + wave * 0.35 + drift;
-        const open = price;
-        const close = Math.max(base * 0.5, open + delta);
-        const wickUp = nextRand() * base * vol * 0.7;
-        const wickDn = nextRand() * base * vol * 0.7;
-        const high = Math.max(open, close) + wickUp;
-        const low = Math.max(0.0001, Math.min(open, close) - wickDn);
-        const bodyRatio = Math.abs(close - open) / Math.max(1e-9, base * vol);
-        const volume = 25 + nextRand() * 55 + Math.min(95, bodyRatio * 55);
-
-        const totalMinutes = 6 * 60 + Math.round((i / (count - 1)) * 14 * 60);
-        const hh = String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0');
-        const mm = String(totalMinutes % 60).padStart(2, '0');
-
-        bars.push({
-            open,
-            high,
-            low,
-            close,
-            volume,
-            timeLabel: `${hh}:${mm}`
-        });
-        price = close;
-    }
-
-    if (bars.length > 0) {
-        const last = bars[bars.length - 1];
-        last.close = base;
-        last.high = Math.max(last.high, base);
-        last.low = Math.min(last.low, base);
-    }
-
-    return bars;
-}
-
-function computeEma(values: number[], period: number): number[] {
-    if (values.length === 0) return [];
+function computeEmaSeries(
+    candles: ChartCandle[],
+    period: number
+): Array<{ time: UTCTimestamp; value: number }> {
+    if (candles.length === 0) return [];
     const k = 2 / (period + 1);
-    const out: number[] = [values[0]];
-    for (let i = 1; i < values.length; i += 1) {
-        out.push(values[i] * k + out[i - 1] * (1 - k));
+    const out: Array<{ time: UTCTimestamp; value: number }> = [];
+    let ema = candles[0].close;
+    for (let i = 0; i < candles.length; i += 1) {
+        const c = candles[i];
+        ema = i === 0 ? c.close : c.close * k + ema * (1 - k);
+        out.push({ time: c.time as UTCTimestamp, value: ema });
     }
     return out;
+}
+
+function formatCrosshairTime(unixSec: number, tf: ChartTimeframe): string {
+    const d = new Date(unixSec * 1000);
+    if (isChartIntraday(tf)) {
+        return d.toLocaleString('it-IT', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+    return d.toLocaleDateString('it-IT', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+    });
+}
+
+function formatCompactVol(vol: number): string {
+    if (!Number.isFinite(vol) || vol <= 0) return '—';
+    if (vol >= 1e9) return `${(vol / 1e9).toFixed(2)}B`;
+    if (vol >= 1e6) return `${(vol / 1e6).toFixed(2)}M`;
+    if (vol >= 1e3) return `${(vol / 1e3).toFixed(1)}K`;
+    return vol.toFixed(0);
 }
 
 function getBadgeSymbol(asset: TradeSelectedAsset): string {
@@ -137,410 +136,748 @@ function getBadgeSymbol(asset: TradeSelectedAsset): string {
     return up.slice(0, 2);
 }
 
+function formatSourceLabel(source: ChartDataSource, isLive: boolean, cached?: boolean): string {
+    if (source === 'eodhd') return `EODHD${cached ? ' • CACHE' : ' • LIVE'}`;
+    if (source === 'yahoo') return `YAHOO${cached ? ' • CACHE' : ' • LIVE'}`;
+    if (source === 'coingecko') return `COINGECKO${cached ? ' • CACHE' : ' • LIVE'}`;
+    return isLive ? 'LIVE FEED' : 'SYNC LOCAL';
+}
+
 // ============================================================================
-// KEYED INNER CHART CANVAS (key={`${selectedAsset.symbol}-${timeframe}`})
-// Guarantees instant, clean state & scale reset whenever asset or TF changes!
+// KEYED LIGHTWEIGHT-CHARTS ENGINE (key={`${selectedAsset.symbol}-${timeframe}`})
 // ============================================================================
-interface KeyedCandleCanvasProps {
+interface KeyedLightweightChartProps {
     asset: TradeSelectedAsset;
-    timeframe: TradeTimeframe;
+    timeframe: ChartTimeframe;
     chartMode: TradeChartMode;
     stopLoss?: number;
     takeProfit?: number;
-    onLivePriceChange: (livePrice: number, high: number, low: number, changePct: number, changeAbs: number) => void;
+    onLivePriceChange: (
+        livePrice: number,
+        high: number,
+        low: number,
+        changePct: number,
+        changeAbs: number
+    ) => void;
+    onMetaUpdate: (meta: {
+        source: ChartDataSource;
+        isLive: boolean;
+        cached?: boolean;
+        barCount: number;
+        isLoadingInitial: boolean;
+        isLoadingMore: boolean;
+        isViewingHistory: boolean;
+        hasMoreHistory: boolean;
+    }) => void;
+    controlsRef: React.MutableRefObject<{
+        zoomIn: () => void;
+        zoomOut: () => void;
+        scrollToLive: () => void;
+    } | null>;
 }
 
-const KeyedCandleCanvas: React.FC<KeyedCandleCanvasProps> = ({
+const KeyedLightweightChart: React.FC<KeyedLightweightChartProps> = ({
     asset,
     timeframe,
     chartMode,
     stopLoss,
     takeProfit,
-    onLivePriceChange
+    onLivePriceChange,
+    onMetaUpdate,
+    controlsRef
 }) => {
-    const [candles, setCandles] = useState<CandleBar[]>(() =>
-        generateCandlesForAsset(asset, timeframe)
-    );
-    const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-    const [chartWidth, setChartWidth] = useState<number>(740);
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const callbackRef = useRef(onLivePriceChange);
-    callbackRef.current = onLivePriceChange;
+    const chartRef = useRef<IChartApi | null>(null);
+    const mainSeriesRef = useRef<ISeriesApi<'Candlestick'> | ISeriesApi<'Area'> | null>(null);
+    const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+    const ema7SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+    const ema21SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+    const slLineRef = useRef<IPriceLine | null>(null);
+    const tpLineRef = useRef<IPriceLine | null>(null);
 
-    // Emit initial live metrics immediately on mount (asset/timeframe change)
-    useEffect(() => {
-        if (candles.length === 0) return;
-        const first = candles[0];
-        const last = candles[candles.length - 1];
-        const hi = Math.max(asset.dayHigh, ...candles.map((c) => c.high));
-        const lo = Math.min(asset.dayLow, ...candles.map((c) => c.low));
-        const abs = last.close - first.open;
-        const pct = first.open > 0 ? (abs / first.open) * 100 : asset.changePct;
-        callbackRef.current(last.close, hi, lo, pct, abs);
-    }, []);
+    const candlesRef = useRef<ChartCandle[]>([]);
+    const candleByTimeRef = useRef<Map<number, ChartCandle>>(new Map());
+    const hasMoreHistoryRef = useRef<boolean>(isChartIntraday(timeframe));
+    const isLoadingMoreRef = useRef<boolean>(false);
+    const isViewingHistoryRef = useRef<boolean>(false);
+    const metaRef = useRef<{ source: ChartDataSource; isLive: boolean; cached?: boolean }>({
+        source: 'yahoo',
+        isLive: false,
+        cached: false
+    });
 
-    // 1-second live tick scaled specifically to the chosen asset's category & price
-    useEffect(() => {
-        const vol = TF_VOL_BASE[timeframe] * getCategoryVolMultiplier(asset.category);
-        const timer = setInterval(() => {
-            setCandles((prev) => {
-                if (prev.length === 0) return prev;
-                const next = [...prev];
-                const last = { ...next[next.length - 1] };
-                const stepPct = (Math.random() - 0.495) * vol * 0.35;
-                const nextClose = Math.max(0.0001, last.close * (1 + stepPct));
-                last.close = nextClose;
-                last.high = Math.max(last.high, nextClose);
-                last.low = Math.min(last.low, nextClose);
-                next[next.length - 1] = last;
+    const [hoverCandle, setHoverCandle] = useState<ChartCandle | null>(null);
+    const [isLoadingInitial, setIsLoadingInitial] = useState<boolean>(true);
+    const [isLoadingOlder, setIsLoadingOlder] = useState<boolean>(false);
+    const [historyNotice, setHistoryNotice] = useState<string | null>(null);
 
-                const first = next[0];
-                const hi = Math.max(...next.map((c) => c.high));
-                const lo = Math.min(...next.map((c) => c.low));
-                const abs = nextClose - first.open;
-                const pct = first.open > 0 ? (abs / first.open) * 100 : asset.changePct;
-                callbackRef.current(nextClose, hi, lo, pct, abs);
-                return next;
+    const onLivePriceChangeRef = useRef(onLivePriceChange);
+    onLivePriceChangeRef.current = onLivePriceChange;
+    const onMetaUpdateRef = useRef(onMetaUpdate);
+    onMetaUpdateRef.current = onMetaUpdate;
+
+    const emitMeta = useCallback(
+        (overrides?: Partial<{ isLoadingInitial: boolean; isLoadingMore: boolean }>) => {
+            onMetaUpdateRef.current({
+                source: metaRef.current.source,
+                isLive: metaRef.current.isLive,
+                cached: metaRef.current.cached,
+                barCount: candlesRef.current.length,
+                isLoadingInitial: overrides?.isLoadingInitial ?? false,
+                isLoadingMore: overrides?.isLoadingMore ?? isLoadingMoreRef.current,
+                isViewingHistory: isViewingHistoryRef.current,
+                hasMoreHistory: hasMoreHistoryRef.current
             });
-        }, 1000);
-        return () => clearInterval(timer);
-    }, [asset.category, asset.changePct, timeframe]);
+        },
+        []
+    );
 
+    const emitLiveStatsFromBars = useCallback(
+        (bars: ChartCandle[]) => {
+            if (bars.length === 0) return;
+            const last = bars[bars.length - 1];
+            // Compute 24h-ish window stats from recent bars (up to last 48 bars or full slice)
+            const windowStart = Math.max(0, bars.length - (isChartIntraday(timeframe) ? 48 : 2));
+            const refBar = bars[windowStart];
+            let hi = last.high;
+            let lo = last.low;
+            for (let i = windowStart; i < bars.length; i += 1) {
+                if (bars[i].high > hi) hi = bars[i].high;
+                if (bars[i].low < lo) lo = bars[i].low;
+            }
+            const abs = last.close - refBar.open;
+            const pct = refBar.open > 0 ? (abs / refBar.open) * 100 : asset.changePct;
+            onLivePriceChangeRef.current(last.close, hi, lo, pct, abs);
+        },
+        [asset.changePct, timeframe]
+    );
+
+    const applySeriesData = useCallback(
+        (bars: ChartCandle[], mode: TradeChartMode) => {
+            const main = mainSeriesRef.current;
+            const vol = volumeSeriesRef.current;
+            const ema7 = ema7SeriesRef.current;
+            const ema21 = ema21SeriesRef.current;
+            if (!main || !vol || !ema7 || !ema21) return;
+
+            candleByTimeRef.current = new Map(bars.map((b) => [b.time, b]));
+
+            if (mode === 'CANDLE') {
+                (main as ISeriesApi<'Candlestick'>).setData(
+                    bars.map((b) => ({
+                        time: b.time as UTCTimestamp,
+                        open: b.open,
+                        high: b.high,
+                        low: b.low,
+                        close: b.close
+                    }))
+                );
+            } else {
+                (main as ISeriesApi<'Area'>).setData(
+                    bars.map((b) => ({
+                        time: b.time as UTCTimestamp,
+                        value: b.close
+                    }))
+                );
+            }
+
+            vol.setData(
+                bars.map((b) => ({
+                    time: b.time as UTCTimestamp,
+                    value: b.volume,
+                    color:
+                        b.close >= b.open
+                            ? 'rgba(16, 185, 129, 0.28)'
+                            : 'rgba(239, 68, 68, 0.28)'
+                }))
+            );
+
+            ema7.setData(computeEmaSeries(bars, 7));
+            ema21.setData(computeEmaSeries(bars, 21));
+        },
+        []
+    );
+
+    const syncGuideLines = useCallback(() => {
+        const main = mainSeriesRef.current;
+        if (!main) return;
+
+        if (slLineRef.current) {
+            try {
+                main.removePriceLine(slLineRef.current);
+            } catch {
+                // ignore
+            }
+            slLineRef.current = null;
+        }
+        if (tpLineRef.current) {
+            try {
+                main.removePriceLine(tpLineRef.current);
+            } catch {
+                // ignore
+            }
+            tpLineRef.current = null;
+        }
+
+        if (stopLoss && Number.isFinite(stopLoss) && stopLoss > 0) {
+            slLineRef.current = main.createPriceLine({
+                price: stopLoss,
+                color: '#EF4444',
+                lineWidth: 1,
+                lineStyle: LineStyle.Dashed,
+                axisLabelVisible: true,
+                title: 'SL'
+            });
+        }
+        if (takeProfit && Number.isFinite(takeProfit) && takeProfit > 0) {
+            tpLineRef.current = main.createPriceLine({
+                price: takeProfit,
+                color: '#10B981',
+                lineWidth: 1,
+                lineStyle: LineStyle.Dashed,
+                axisLabelVisible: true,
+                title: 'TP'
+            });
+        }
+    }, [stopLoss, takeProfit]);
+
+    // Lazy-load older intraday block when scrolling to the left edge
+    const loadOlderBlock = useCallback(async () => {
+        if (!isChartIntraday(timeframe)) return;
+        if (isLoadingMoreRef.current || !hasMoreHistoryRef.current) return;
+        const currentBars = candlesRef.current;
+        if (currentBars.length === 0) return;
+
+        const oldest = currentBars[0];
+        isLoadingMoreRef.current = true;
+        setIsLoadingOlder(true);
+        emitMeta({ isLoadingMore: true });
+
+        try {
+            const res = await fetchCandlesHistory({
+                symbol: asset.symbol,
+                interval: timeframe,
+                to: oldest.time - 1,
+                limit: 500,
+                fallbackAnchorPrice: oldest.open,
+                category: asset.category
+            });
+
+            if (!chartRef.current) return;
+
+            if (res.candles.length === 0) {
+                hasMoreHistoryRef.current = false;
+                setHistoryNotice(res.notice || 'Inizio storico disponibile raggiunto');
+                setTimeout(() => setHistoryNotice(null), 3500);
+                return;
+            }
+
+            const prevRange = chartRef.current.timeScale().getVisibleLogicalRange();
+            const prevLen = candlesRef.current.length;
+            const merged = mergeAndSortCandles(candlesRef.current, res.candles);
+            const prependedCount = merged.length - prevLen;
+
+            if (prependedCount <= 0) {
+                hasMoreHistoryRef.current = false;
+                return;
+            }
+
+            candlesRef.current = merged;
+            hasMoreHistoryRef.current = res.hasMoreHistory;
+            applySeriesData(merged, chartMode);
+
+            // Preserve EXACT zoom & scroll viewport by shifting logical indices by +prependedCount!
+            if (prevRange) {
+                chartRef.current.timeScale().setVisibleLogicalRange({
+                    from: prevRange.from + prependedCount,
+                    to: prevRange.to + prependedCount
+                });
+            }
+        } finally {
+            isLoadingMoreRef.current = false;
+            setIsLoadingOlder(false);
+            emitMeta({ isLoadingMore: false });
+        }
+    }, [applySeriesData, asset.category, asset.symbol, chartMode, emitMeta, timeframe]);
+
+    const loadOlderBlockRef = useRef(loadOlderBlock);
+    loadOlderBlockRef.current = loadOlderBlock;
+
+    // 1. Initialize Lightweight-Charts instance & fetch initial history
     useEffect(() => {
-        const el = containerRef.current;
-        if (!el) return;
-        const sync = () => {
-            if (el.clientWidth > 140) setChartWidth(el.clientWidth);
-        };
-        sync();
-        const ro = new ResizeObserver(sync);
-        ro.observe(el);
-        return () => ro.disconnect();
-    }, []);
+        const container = containerRef.current;
+        if (!container) return;
 
-    const lastBar = candles[candles.length - 1];
-    const firstBar = candles[0];
-    const livePrice = lastBar?.close ?? asset.price;
-    const isUp = (lastBar?.close ?? asset.price) >= (firstBar?.open ?? asset.price);
-
-    const { maxVol, minVal, maxVal } = useMemo(() => {
-        let hi = -Infinity;
-        let lo = Infinity;
-        let mv = 1;
-        candles.forEach((c) => {
-            if (c.high > hi) hi = c.high;
-            if (c.low < lo) lo = c.low;
-            if (c.volume > mv) mv = c.volume;
+        const minMove = Number((1 / Math.pow(10, Math.min(5, asset.decimals))).toFixed(5));
+        const chart = createChart(container, {
+            width: Math.max(240, container.clientWidth),
+            height: 368,
+            layout: {
+                background: { type: ColorType.Solid, color: '#0B101B' },
+                textColor: '#94A3B8',
+                fontFamily: 'JetBrains Mono, ui-monospace, monospace',
+                fontSize: 10
+            },
+            grid: {
+                vertLines: { color: 'rgba(255, 255, 255, 0.04)' },
+                horzLines: { color: 'rgba(255, 255, 255, 0.055)' }
+            },
+            crosshair: {
+                mode: CrosshairMode.Normal,
+                vertLine: {
+                    color: 'rgba(245, 158, 11, 0.45)',
+                    width: 1,
+                    style: LineStyle.Dashed,
+                    labelBackgroundColor: '#1E293B'
+                },
+                horzLine: {
+                    color: 'rgba(245, 158, 11, 0.45)',
+                    width: 1,
+                    style: LineStyle.Dashed,
+                    labelBackgroundColor: '#F59E0B'
+                }
+            },
+            rightPriceScale: {
+                borderColor: 'rgba(255, 255, 255, 0.09)',
+                scaleMargins: { top: 0.08, bottom: 0.22 }
+            },
+            timeScale: {
+                borderColor: 'rgba(255, 255, 255, 0.09)',
+                timeVisible: isChartIntraday(timeframe),
+                secondsVisible: false,
+                rightOffset: 6,
+                barSpacing: 7,
+                minBarSpacing: 1.5
+            },
+            handleScroll: {
+                mouseWheel: true,
+                pressedMouseMove: true,
+                horzTouchDrag: true,
+                vertTouchDrag: true
+            },
+            handleScale: {
+                axisPressedMouseMove: true,
+                mouseWheel: true,
+                pinch: true
+            }
         });
-        if (stopLoss && stopLoss > 0 && Math.abs(stopLoss - livePrice) / livePrice < 0.22) {
-            hi = Math.max(hi, stopLoss);
-            lo = Math.min(lo, stopLoss);
-        }
-        if (takeProfit && takeProfit > 0 && Math.abs(takeProfit - livePrice) / livePrice < 0.22) {
-            hi = Math.max(hi, takeProfit);
-            lo = Math.min(lo, takeProfit);
-        }
-        const span = Math.max(hi - lo, livePrice * 0.002);
-        return {
-            maxVol: mv,
-            minVal: lo - span * 0.08,
-            maxVal: hi + span * 0.08
-        };
-    }, [candles, livePrice, stopLoss, takeProfit]);
 
-    const svgH = 356;
-    const padL = 10;
-    const padR = 82;
-    const padT = 14;
-    const padB = 26;
-    const plotW = Math.max(180, chartWidth - padL - padR);
-    const totalPlotH = svgH - padT - padB;
-    const pricePlotH = totalPlotH * 0.78;
-    const volTopY = padT + pricePlotH + 6;
-    const volH = totalPlotH - pricePlotH - 6;
+        chartRef.current = chart;
 
-    const yFor = (v: number) =>
-        padT + (1 - (v - minVal) / Math.max(1e-9, maxVal - minVal)) * pricePlotH;
-    const xStep = plotW / Math.max(1, candles.length);
-
-    const { emaFastPath, emaSlowPath, linePath, areaPath } = useMemo(() => {
-        const closes = candles.map((c) => c.close);
-        const ema7 = computeEma(closes, 7);
-        const ema21 = computeEma(closes, 21);
-
-        const toPath = (arr: number[]) =>
-            arr
-                .map((v, i) => {
-                    const x = padL + i * xStep + xStep * 0.5;
-                    const y = yFor(v);
-                    return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-                })
-                .join(' ');
-
-        const lp = toPath(closes);
-        const firstX = padL + xStep * 0.5;
-        const lastX = padL + Math.max(0, candles.length - 1) * xStep + xStep * 0.5;
-        const ap = candles.length
-            ? `${lp} L ${lastX.toFixed(1)} ${(padT + pricePlotH).toFixed(1)} L ${firstX.toFixed(1)} ${(padT + pricePlotH).toFixed(1)} Z`
-            : '';
-
-        return {
-            emaFastPath: toPath(ema7),
-            emaSlowPath: toPath(ema21),
-            linePath: lp,
-            areaPath: ap
-        };
-    }, [candles, xStep, minVal, maxVal, pricePlotH]);
-
-    const priceTicks = useMemo(() => {
-        const steps = 6;
-        return Array.from({ length: steps + 1 }).map((_, i) => {
-            const ratio = i / steps;
-            const val = maxVal - ratio * (maxVal - minVal);
-            const y = padT + ratio * (totalPlotH - 4);
-            return { val, y };
+        // Volume Histogram (bottom 18% of pane)
+        const volSeries = chart.addSeries(HistogramSeries, {
+            priceFormat: { type: 'volume' },
+            priceScaleId: 'volume'
         });
-    }, [minVal, maxVal, totalPlotH]);
+        chart.priceScale('volume').applyOptions({
+            scaleMargins: { top: 0.82, bottom: 0 }
+        });
+        volumeSeriesRef.current = volSeries;
 
-    const xTickIndices = useMemo(() => {
-        const out: number[] = [];
-        const step = Math.max(6, Math.floor(candles.length / 10));
-        for (let i = 3; i < candles.length - 2; i += step) {
-            out.push(i);
+        // EMA 7 (Teal) & EMA 21 (Amber)
+        const ema7 = chart.addSeries(LineSeries, {
+            color: 'rgba(45, 212, 191, 0.78)',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false
+        });
+        const ema21 = chart.addSeries(LineSeries, {
+            color: 'rgba(245, 158, 11, 0.78)',
+            lineWidth: 1,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false
+        });
+        ema7SeriesRef.current = ema7;
+        ema21SeriesRef.current = ema21;
+
+        // Main Series (Candlestick or Area Line)
+        const createMainSeries = (mode: TradeChartMode) => {
+            if (mode === 'CANDLE') {
+                return chart.addSeries(CandlestickSeries, {
+                    upColor: '#10B981',
+                    downColor: '#EF4444',
+                    wickUpColor: '#10B981',
+                    wickDownColor: '#EF4444',
+                    borderVisible: false,
+                    priceFormat: {
+                        type: 'price',
+                        precision: Math.min(5, asset.decimals),
+                        minMove
+                    }
+                });
+            }
+            return chart.addSeries(AreaSeries, {
+                lineColor: '#10B981',
+                topColor: 'rgba(16, 185, 129, 0.28)',
+                bottomColor: 'rgba(16, 185, 129, 0.0)',
+                lineWidth: 2,
+                priceFormat: {
+                    type: 'price',
+                    precision: Math.min(5, asset.decimals),
+                    minMove
+                }
+            });
+        };
+
+        mainSeriesRef.current = createMainSeries(chartMode);
+
+        // Expose broker zoom & "Torna al live" controls to parent toolbar
+        controlsRef.current = {
+            zoomIn: () => {
+                const ts = chart.timeScale();
+                const range = ts.getVisibleLogicalRange();
+                if (!range) return;
+                const span = range.to - range.from;
+                if (span < 12) return;
+                const delta = span * 0.16;
+                ts.setVisibleLogicalRange({
+                    from: range.from + delta,
+                    to: range.to - delta * 0.45
+                });
+            },
+            zoomOut: () => {
+                const ts = chart.timeScale();
+                const range = ts.getVisibleLogicalRange();
+                if (!range) return;
+                const span = range.to - range.from;
+                const delta = Math.max(8, span * 0.24);
+                ts.setVisibleLogicalRange({
+                    from: range.from - delta,
+                    to: range.to + delta * 0.35
+                });
+            },
+            scrollToLive: () => {
+                chart.timeScale().scrollToRealTime();
+                isViewingHistoryRef.current = false;
+                emitMeta();
+            }
+        };
+
+        // Crosshair OHLCV HUD listener
+        const handleCrosshair = (param: any) => {
+            if (!param || !param.time) {
+                setHoverCandle(null);
+                return;
+            }
+            const t = typeof param.time === 'number' ? param.time : null;
+            if (t !== null) {
+                const found = candleByTimeRef.current.get(t);
+                if (found) {
+                    setHoverCandle(found);
+                    return;
+                }
+            }
+            setHoverCandle(null);
+        };
+        chart.subscribeCrosshairMove(handleCrosshair);
+
+        // Logical range listener: detect history inspection & trigger intraday lazy loading
+        const handleVisibleLogicalRangeChange = (logicalRange: LogicalRange | null) => {
+            if (!logicalRange) return;
+            const total = candlesRef.current.length;
+            const viewingPast = total > 10 && logicalRange.to < total - 4;
+            if (viewingPast !== isViewingHistoryRef.current) {
+                isViewingHistoryRef.current = viewingPast;
+                emitMeta();
+            }
+
+            // User dragged near left edge -> fetch previous 500 candles without resetting zoom
+            if (
+                isChartIntraday(timeframe) &&
+                logicalRange.from < 20 &&
+                hasMoreHistoryRef.current &&
+                !isLoadingMoreRef.current &&
+                total > 0
+            ) {
+                void loadOlderBlockRef.current();
+            }
+        };
+        chart.timeScale().subscribeVisibleLogicalRangeChange(handleVisibleLogicalRangeChange);
+
+        // Responsive ResizeObserver (width 100%, zero clipping!)
+        const ro = new ResizeObserver((entries) => {
+            const rect = entries[0]?.contentRect;
+            if (rect && rect.width > 120) {
+                chart.applyOptions({ width: Math.floor(rect.width) });
+            }
+        });
+        ro.observe(container);
+
+        // Fetch initial candle dataset (500 intraday or full listing history for 1D/1W/1M/ALL)
+        const abortCtrl = new AbortController();
+        setIsLoadingInitial(true);
+        emitMeta({ isLoadingInitial: true });
+
+        fetchCandlesHistory({
+            symbol: asset.symbol,
+            interval: timeframe,
+            limit: isChartIntraday(timeframe) ? 500 : 5000,
+            fallbackAnchorPrice: asset.price,
+            category: asset.category,
+            signal: abortCtrl.signal
+        }).then((res) => {
+            if (abortCtrl.signal.aborted || !chartRef.current) return;
+            candlesRef.current = res.candles;
+            hasMoreHistoryRef.current = res.hasMoreHistory;
+            metaRef.current = {
+                source: res.source,
+                isLive: res.isLive,
+                cached: res.cached
+            };
+
+            applySeriesData(res.candles, chartMode);
+            syncGuideLines();
+
+            // Set smart initial viewport:
+            // - ALL / 1M / 1W: show full available listing history via fitContent()
+            // - 1D / intraday: show recent comfortable window while keeping entire history scrollable left
+            const len = res.candles.length;
+            if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
+                chart.timeScale().fitContent();
+            } else {
+                const visibleBars = timeframe === '1D' ? 140 : 110;
+                chart.timeScale().setVisibleLogicalRange({
+                    from: Math.max(0, len - visibleBars),
+                    to: len + 4
+                });
+            }
+
+            emitLiveStatsFromBars(res.candles);
+            setIsLoadingInitial(false);
+            emitMeta({ isLoadingInitial: false });
+        });
+
+        return () => {
+            abortCtrl.abort();
+            controlsRef.current = null;
+            ro.disconnect();
+            chart.unsubscribeCrosshairMove(handleCrosshair);
+            chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleVisibleLogicalRangeChange);
+            chart.remove();
+            chartRef.current = null;
+            mainSeriesRef.current = null;
+            volumeSeriesRef.current = null;
+            ema7SeriesRef.current = null;
+            ema21SeriesRef.current = null;
+            slLineRef.current = null;
+            tpLineRef.current = null;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [asset.symbol, timeframe]);
+
+    // 2. Switch cleanly between Candlesticks & Line/Area without losing loaded history or viewport
+    useEffect(() => {
+        const chart = chartRef.current;
+        if (!chart) return;
+
+        const prevRange = chart.timeScale().getVisibleLogicalRange();
+        const prevMain = mainSeriesRef.current;
+        if (prevMain) {
+            try {
+                chart.removeSeries(prevMain);
+            } catch {
+                // ignore
+            }
+            slLineRef.current = null;
+            tpLineRef.current = null;
         }
-        return out;
-    }, [candles.length]);
 
-    const activeBar = hoverIdx !== null && candles[hoverIdx] ? candles[hoverIdx] : null;
-    const gradId = `tradeTermArea-${asset.symbol.replace(/[^a-zA-Z0-9]/g, '')}`;
+        const minMove = Number((1 / Math.pow(10, Math.min(5, asset.decimals))).toFixed(5));
+        if (chartMode === 'CANDLE') {
+            mainSeriesRef.current = chart.addSeries(CandlestickSeries, {
+                upColor: '#10B981',
+                downColor: '#EF4444',
+                wickUpColor: '#10B981',
+                wickDownColor: '#EF4444',
+                borderVisible: false,
+                priceFormat: {
+                    type: 'price',
+                    precision: Math.min(5, asset.decimals),
+                    minMove
+                }
+            });
+        } else {
+            mainSeriesRef.current = chart.addSeries(AreaSeries, {
+                lineColor: '#10B981',
+                topColor: 'rgba(16, 185, 129, 0.28)',
+                bottomColor: 'rgba(16, 185, 129, 0.0)',
+                lineWidth: 2,
+                priceFormat: {
+                    type: 'price',
+                    precision: Math.min(5, asset.decimals),
+                    minMove
+                }
+            });
+        }
+
+        if (candlesRef.current.length > 0) {
+            applySeriesData(candlesRef.current, chartMode);
+            syncGuideLines();
+            if (prevRange) {
+                chart.timeScale().setVisibleLogicalRange(prevRange);
+            }
+        }
+    }, [applySeriesData, asset.decimals, chartMode, syncGuideLines]);
+
+    // 3. Keep SL & TP horizontal price lines synced with Order Ticket
+    useEffect(() => {
+        syncGuideLines();
+    }, [syncGuideLines]);
+
+    // 4. Live 1-second tick via series.update(...) WITHOUT forcing scroll right!
+    useEffect(() => {
+        const volStep = getCategoryTickVol(asset.category);
+        const stepSec = CHART_INTERVAL_SECONDS[timeframe];
+
+        const timer = setInterval(() => {
+            const bars = candlesRef.current;
+            const main = mainSeriesRef.current;
+            const volSeries = volumeSeriesRef.current;
+            if (!main || !volSeries || bars.length === 0) return;
+
+            const lastIdx = bars.length - 1;
+            const prev = bars[lastIdx];
+            const nowBucket = Math.floor(Date.now() / 1000 / stepSec) * stepSec;
+            const deltaPct = (Math.random() - 0.496) * volStep * 2;
+            const nextClose = Math.max(0.0001, prev.close * (1 + deltaPct));
+            const tickVol = Math.max(1, Math.round((prev.volume || 100) * 0.004 * Math.random()));
+
+            let updatedBar: ChartCandle;
+            // Roll into a new candle if an intraday bucket elapsed
+            if (isChartIntraday(timeframe) && nowBucket > prev.time) {
+                updatedBar = {
+                    time: nowBucket,
+                    open: prev.close,
+                    high: Math.max(prev.close, nextClose),
+                    low: Math.min(prev.close, nextClose),
+                    close: nextClose,
+                    volume: tickVol
+                };
+                bars.push(updatedBar);
+            } else {
+                updatedBar = {
+                    time: prev.time,
+                    open: prev.open,
+                    high: Math.max(prev.high, nextClose),
+                    low: Math.min(prev.low, nextClose),
+                    close: nextClose,
+                    volume: prev.volume + tickVol
+                };
+                bars[lastIdx] = updatedBar;
+            }
+
+            candleByTimeRef.current.set(updatedBar.time, updatedBar);
+
+            try {
+                if (chartMode === 'CANDLE') {
+                    (main as ISeriesApi<'Candlestick'>).update({
+                        time: updatedBar.time as UTCTimestamp,
+                        open: updatedBar.open,
+                        high: updatedBar.high,
+                        low: updatedBar.low,
+                        close: updatedBar.close
+                    });
+                } else {
+                    (main as ISeriesApi<'Area'>).update({
+                        time: updatedBar.time as UTCTimestamp,
+                        value: updatedBar.close
+                    });
+                }
+
+                volSeries.update({
+                    time: updatedBar.time as UTCTimestamp,
+                    value: updatedBar.volume,
+                    color:
+                        updatedBar.close >= updatedBar.open
+                            ? 'rgba(16, 185, 129, 0.28)'
+                            : 'rgba(239, 68, 68, 0.28)'
+                });
+            } catch {
+                // Guard against timestamp ordering edge cases during transitions
+            }
+
+            emitLiveStatsFromBars(bars);
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [asset.category, chartMode, emitLiveStatsFromBars, timeframe]);
+
+    const displayedBar =
+        hoverCandle || (candlesRef.current.length > 0 ? candlesRef.current[candlesRef.current.length - 1] : null);
+    const barIsUp = displayedBar ? displayedBar.close >= displayedBar.open : true;
 
     return (
-        <div
-            ref={containerRef}
-            className="w-full h-[356px] rounded-xl bg-[#0B101B]/70 border border-white/[0.08] overflow-hidden relative select-none"
-            onMouseLeave={() => setHoverIdx(null)}
-            onMouseMove={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const relX = e.clientX - rect.left - padL;
-                const idx = Math.max(
-                    0,
-                    Math.min(candles.length - 1, Math.floor(relX / Math.max(1, xStep)))
-                );
-                setHoverIdx(idx);
-            }}
-        >
-            {/* Hover OHLC Floating Pill */}
-            {activeBar && (
-                <div className="pointer-events-none absolute top-2 left-3 z-20 px-2.5 py-1 rounded-lg bg-[#0B101B]/92 border border-white/[0.12] flex items-center gap-3 text-[10px] font-mono text-slate-300 tabular-nums">
-                    <span className="text-slate-400">{activeBar.timeLabel}</span>
-                    <span>
-                        O <strong className="text-white">{formatAssetQuote(activeBar.open, asset.decimals, asset.unit)}</strong>
+        <div className="w-full h-[368px] rounded-xl bg-[#0B101B] border border-white/[0.09] overflow-hidden relative select-none">
+            {/* OHLCV Crosshair HUD */}
+            {displayedBar && (
+                <div className="pointer-events-none absolute top-2 left-2.5 z-20 px-2.5 py-1 rounded-lg bg-[#0B101B]/88 backdrop-blur-md border border-white/[0.1] flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] font-mono text-slate-300 tabular-nums max-w-[calc(100%-16px)]">
+                    <span className="text-slate-400">
+                        {formatCrosshairTime(displayedBar.time, timeframe)}
                     </span>
                     <span>
-                        H <strong className="text-[#10B981]">{formatAssetQuote(activeBar.high, asset.decimals, asset.unit)}</strong>
+                        O{' '}
+                        <strong className="text-white">
+                            {formatAssetQuote(displayedBar.open, asset.decimals, asset.unit)}
+                        </strong>
                     </span>
                     <span>
-                        L <strong className="text-[#EF4444]">{formatAssetQuote(activeBar.low, asset.decimals, asset.unit)}</strong>
+                        H{' '}
+                        <strong className="text-[#10B981]">
+                            {formatAssetQuote(displayedBar.high, asset.decimals, asset.unit)}
+                        </strong>
                     </span>
                     <span>
-                        C <strong className="text-white">{formatAssetQuote(activeBar.close, asset.decimals, asset.unit)}</strong>
+                        L{' '}
+                        <strong className="text-[#EF4444]">
+                            {formatAssetQuote(displayedBar.low, asset.decimals, asset.unit)}
+                        </strong>
+                    </span>
+                    <span>
+                        C{' '}
+                        <strong className={barIsUp ? 'text-[#10B981]' : 'text-[#EF4444]'}>
+                            {formatAssetQuote(displayedBar.close, asset.decimals, asset.unit)}
+                        </strong>
+                    </span>
+                    <span className="hidden sm:inline">
+                        V{' '}
+                        <strong className="text-slate-200">
+                            {formatCompactVol(displayedBar.volume)}
+                        </strong>
                     </span>
                 </div>
             )}
 
-            <svg width={chartWidth} height={svgH} className="block w-full h-full">
-                <defs>
-                    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={isUp ? '#10B981' : '#EF4444'} stopOpacity="0.28" />
-                        <stop offset="100%" stopColor={isUp ? '#10B981' : '#EF4444'} stopOpacity="0" />
-                    </linearGradient>
-                </defs>
+            {/* Lazy-Loading Older History Pill */}
+            {isLoadingOlder && (
+                <div className="pointer-events-none absolute top-10 left-2.5 z-20 px-2.5 py-1 rounded-lg bg-[#131B2E]/95 border border-[#F59E0B]/45 text-[#FACC15] text-[10px] font-mono font-bold inline-flex items-center gap-1.5 shadow-lg">
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                    <span>Caricamento blocco storico precedente...</span>
+                </div>
+            )}
 
-                {/* Horizontal Dashed Grid & Right Price Axis */}
-                {priceTicks.map((t, i) => (
-                    <g key={i}>
-                        <line
-                            x1={padL}
-                            y1={t.y}
-                            x2={padL + plotW}
-                            y2={t.y}
-                            stroke="rgba(255,255,255,0.055)"
-                            strokeDasharray="3 3"
-                        />
-                        <text
-                            x={padL + plotW + 7}
-                            y={t.y + 3}
-                            fill="#94A3B8"
-                            fontSize="9.5"
-                            fontFamily="JetBrains Mono, monospace"
-                        >
-                            {formatAssetQuote(t.val, asset.decimals, asset.unit)}
-                        </text>
-                    </g>
-                ))}
+            {/* End-of-History Notice */}
+            {historyNotice && !isLoadingOlder && (
+                <div className="pointer-events-none absolute top-10 left-2.5 z-20 px-2.5 py-1 rounded-lg bg-[#131B2E]/95 border border-white/15 text-slate-300 text-[10px] font-mono inline-flex items-center gap-1.5">
+                    <History className="w-3 h-3 text-[#FACC15]" />
+                    <span>{historyNotice}</span>
+                </div>
+            )}
 
-                {/* Bottom Volume Histogram Bars */}
-                {candles.map((c, idx) => {
-                    const bull = c.close >= c.open;
-                    const cx = padL + idx * xStep + xStep * 0.5;
-                    const barW = Math.max(2.5, Math.min(8, xStep * 0.65));
-                    const h = Math.max(2, (c.volume / maxVol) * volH);
-                    return (
-                        <rect
-                            key={`vol-${idx}`}
-                            x={cx - barW / 2}
-                            y={volTopY + (volH - h)}
-                            width={barW}
-                            height={h}
-                            rx="1"
-                            fill={bull ? 'rgba(16, 185, 129, 0.30)' : 'rgba(239, 68, 68, 0.30)'}
-                        />
-                    );
-                })}
+            {/* Initial Skeleton Overlay */}
+            {isLoadingInitial && (
+                <div className="absolute inset-0 z-30 bg-[#0B101B]/80 backdrop-blur-sm flex items-center justify-center">
+                    <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#131B2E] border border-white/12 text-xs font-mono text-slate-200">
+                        <RefreshCw className="w-3.5 h-3.5 text-[#FACC15] animate-spin" />
+                        <span>
+                            Caricamento storico {asset.symbol} ({timeframe})...
+                        </span>
+                    </div>
+                </div>
+            )}
 
-                {/* Moving Averages (EMA7 Teal + EMA21 Amber) */}
-                <path
-                    d={emaSlowPath}
-                    fill="none"
-                    stroke="rgba(245, 158, 11, 0.72)"
-                    strokeWidth="1.35"
-                />
-                <path
-                    d={emaFastPath}
-                    fill="none"
-                    stroke="rgba(45, 212, 191, 0.72)"
-                    strokeWidth="1.35"
-                />
-
-                {/* Candlesticks or Smooth Line/Area */}
-                {chartMode === 'LINE' ? (
-                    <>
-                        <path d={areaPath} fill={`url(#${gradId})`} />
-                        <path
-                            d={linePath}
-                            fill="none"
-                            stroke={isUp ? '#10B981' : '#EF4444'}
-                            strokeWidth="2.1"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                    </>
-                ) : (
-                    candles.map((c, idx) => {
-                        const cx = padL + idx * xStep + xStep * 0.5;
-                        const yOpen = yFor(c.open);
-                        const yClose = yFor(c.close);
-                        const yHigh = yFor(c.high);
-                        const yLow = yFor(c.low);
-                        const bull = c.close >= c.open;
-                        const color = bull ? '#10B981' : '#EF4444';
-                        const bodyW = Math.max(3, Math.min(8.5, xStep * 0.64));
-                        const bodyTop = Math.min(yOpen, yClose);
-                        const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
-                        return (
-                            <g key={`c-${idx}`}>
-                                <line
-                                    x1={cx}
-                                    y1={yHigh}
-                                    x2={cx}
-                                    y2={yLow}
-                                    stroke={color}
-                                    strokeWidth="1.15"
-                                />
-                                <rect
-                                    x={cx - bodyW / 2}
-                                    y={bodyTop}
-                                    width={bodyW}
-                                    height={bodyH}
-                                    rx="0.8"
-                                    fill={color}
-                                />
-                            </g>
-                        );
-                    })
-                )}
-
-                {/* Optional SL / TP Horizontal Guide Lines */}
-                {stopLoss && stopLoss >= minVal && stopLoss <= maxVal && (
-                    <line
-                        x1={padL}
-                        y1={yFor(stopLoss)}
-                        x2={padL + plotW}
-                        y2={yFor(stopLoss)}
-                        stroke="#EF4444"
-                        strokeWidth="1.1"
-                        strokeDasharray="4 4"
-                    />
-                )}
-                {takeProfit && takeProfit >= minVal && takeProfit <= maxVal && (
-                    <line
-                        x1={padL}
-                        y1={yFor(takeProfit)}
-                        x2={padL + plotW}
-                        y2={yFor(takeProfit)}
-                        stroke="#10B981"
-                        strokeWidth="1.1"
-                        strokeDasharray="4 4"
-                    />
-                )}
-
-                {/* Live Price Dotted Line + Emerald Right-Axis Pill */}
-                <line
-                    x1={padL}
-                    y1={yFor(livePrice)}
-                    x2={padL + plotW}
-                    y2={yFor(livePrice)}
-                    stroke="#10B981"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                    opacity="0.8"
-                />
-                <rect
-                    x={padL + plotW + 3}
-                    y={yFor(livePrice) - 9}
-                    width={padR - 6}
-                    height={18}
-                    rx="4"
-                    fill="#10B981"
-                />
-                <text
-                    x={padL + plotW + 7}
-                    y={yFor(livePrice) + 3}
-                    fill="#05100B"
-                    fontSize="9"
-                    fontWeight="800"
-                    fontFamily="JetBrains Mono, monospace"
-                >
-                    {formatAssetQuote(livePrice, asset.decimals, asset.unit)}
-                </text>
-
-                {/* Bottom Clock Time Axis Labels */}
-                {xTickIndices.map((idx) => (
-                    <text
-                        key={`t-${idx}`}
-                        x={padL + idx * xStep + xStep * 0.5}
-                        y={svgH - 7}
-                        textAnchor="middle"
-                        fill="#94A3B8"
-                        fontSize="9"
-                        fontFamily="JetBrains Mono, monospace"
-                    >
-                        {candles[idx]?.timeLabel}
-                    </text>
-                ))}
-
-                {/* Hover Crosshair */}
-                {hoverIdx !== null && candles[hoverIdx] && (
-                    <line
-                        x1={padL + hoverIdx * xStep + xStep * 0.5}
-                        y1={padT}
-                        x2={padL + hoverIdx * xStep + xStep * 0.5}
-                        y2={padT + totalPlotH}
-                        stroke="rgba(255,255,255,0.22)"
-                        strokeDasharray="2 2"
-                    />
-                )}
-            </svg>
+            <div ref={containerRef} className="w-full h-full" />
         </div>
     );
 };
@@ -586,7 +923,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     onTriggerScreenshot,
     onClearScreenshot
 }) => {
-    const [timeframe, setTimeframe] = useState<TradeTimeframe>('1H');
+    const [timeframe, setTimeframe] = useState<ChartTimeframe>('1h');
     const [chartMode, setChartMode] = useState<TradeChartMode>('CANDLE');
     const [liveStats, setLiveStats] = useState<{
         price: number;
@@ -602,6 +939,31 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
         changeAbs: (selectedAsset.price * selectedAsset.changePct) / 100
     });
 
+    const [chartMeta, setChartMeta] = useState<{
+        source: ChartDataSource;
+        isLive: boolean;
+        cached?: boolean;
+        barCount: number;
+        isLoadingInitial: boolean;
+        isLoadingMore: boolean;
+        isViewingHistory: boolean;
+        hasMoreHistory: boolean;
+    }>({
+        source: 'yahoo',
+        isLive: false,
+        barCount: 0,
+        isLoadingInitial: true,
+        isLoadingMore: false,
+        isViewingHistory: false,
+        hasMoreHistory: true
+    });
+
+    const controlsRef = useRef<{
+        zoomIn: () => void;
+        zoomOut: () => void;
+        scrollToLive: () => void;
+    } | null>(null);
+
     // Immediately reset header metrics when selectedAsset changes
     useEffect(() => {
         setLiveStats({
@@ -611,7 +973,13 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
             changePct: selectedAsset.changePct,
             changeAbs: (selectedAsset.price * selectedAsset.changePct) / 100
         });
-    }, [selectedAsset.symbol, selectedAsset.price, selectedAsset.dayHigh, selectedAsset.dayLow, selectedAsset.changePct]);
+    }, [
+        selectedAsset.symbol,
+        selectedAsset.price,
+        selectedAsset.dayHigh,
+        selectedAsset.dayLow,
+        selectedAsset.changePct
+    ]);
 
     const parsedSl = parseOptionalTradeNumber(stopLossStr);
     const parsedTp = parseOptionalTradeNumber(takeProfitStr);
@@ -620,16 +988,24 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
     return (
         <section className="w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]">
-            {/* TOP ROW: Title + Quick Ticker Switcher */}
+            {/* TOP ROW: Title + Data Source Badge + Quick Ticker Switcher */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                    LIVE TRADING CHART TERMINAL
-                </h1>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                        LIVE TRADING CHART TERMINAL
+                    </h1>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B101B]/80 border border-white/[0.1] text-[9px] font-mono text-slate-300 tabular-nums">
+                        <Database className="w-2.5 h-2.5 text-[#FACC15]" />
+                        <span>{formatSourceLabel(chartMeta.source, chartMeta.isLive, chartMeta.cached)}</span>
+                        {chartMeta.barCount > 0 && (
+                            <span className="text-slate-400">• {chartMeta.barCount} barre</span>
+                        )}
+                    </span>
+                </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                     {quickChips.slice(0, 6).map((chip) => {
-                        const active =
-                            selectedAsset.symbol.toUpperCase() === chip.toUpperCase();
+                        const active = selectedAsset.symbol.toUpperCase() === chip.toUpperCase();
                         return (
                             <button
                                 key={chip}
@@ -648,7 +1024,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* ASSET HEADER: Clickable Ticker Picker Trigger ("BTC/USD ▾") + Live Price + 24h High/Low/Volume */}
+            {/* ASSET HEADER: Clickable Ticker Picker Trigger + Live Price + 24h High/Low/Volume */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -730,15 +1106,15 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
             </div>
 
-            {/* TOOLBAR: Timeframes (1m..1D) + Linea / Candele Switch */}
-            <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-white/[0.06]">
-                <div className="flex items-center gap-1 font-mono">
+            {/* TOOLBAR: Full Timeframes (1m..ALL) + Broker Zoom / Live Controls + Linea/Candele */}
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-white/[0.06]">
+                <div className="flex items-center gap-1 font-mono overflow-x-auto no-scrollbar max-w-full">
                     {TIMEFRAMES.map((tf) => (
                         <button
                             key={tf}
                             type="button"
                             onClick={() => setTimeframe(tf)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                            className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer shrink-0 ${
                                 timeframe === tf
                                     ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] shadow-[0_0_12px_rgba(245,158,11,0.16)]'
                                     : 'bg-[#0B101B]/60 border-white/[0.08] text-slate-300 hover:text-white'
@@ -749,42 +1125,82 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     ))}
                 </div>
 
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
-                    <button
-                        type="button"
-                        onClick={() => setChartMode('LINE')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer border ${
-                            chartMode === 'LINE'
-                                ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
-                                : 'border-transparent text-slate-300 hover:text-white'
-                        }`}
-                    >
-                        <LineChartIcon className="w-3.5 h-3.5" />
-                        <span>Linea</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setChartMode('CANDLE')}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer border ${
-                            chartMode === 'CANDLE'
-                                ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
-                                : 'border-transparent text-slate-300 hover:text-white'
-                        }`}
-                    >
-                        <CandlestickChart className="w-3.5 h-3.5" />
-                        <span>Candele</span>
-                    </button>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    {/* Zoom + / - and Torna al live */}
+                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
+                        <button
+                            type="button"
+                            onClick={() => controlsRef.current?.zoomIn()}
+                            className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+                            title="Zoom avanti (+)"
+                            aria-label="Zoom avanti"
+                        >
+                            <ZoomIn className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => controlsRef.current?.zoomOut()}
+                            className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+                            title="Zoom indietro (-)"
+                            aria-label="Zoom indietro"
+                        >
+                            <ZoomOut className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => controlsRef.current?.scrollToLive()}
+                            className={`px-2 py-1 rounded-md text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
+                                chartMeta.isViewingHistory
+                                    ? 'bg-[#F59E0B]/20 border-[#F59E0B]/65 text-[#FACC15] animate-pulse'
+                                    : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.08]'
+                            }`}
+                            title="Torna all'ultima candela live"
+                        >
+                            <FastForward className="w-3 h-3" />
+                            <span>Torna al live</span>
+                        </button>
+                    </div>
+
+                    {/* Linea / Candele Switch */}
+                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
+                        <button
+                            type="button"
+                            onClick={() => setChartMode('LINE')}
+                            className={`px-2 py-1 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
+                                chartMode === 'LINE'
+                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
+                                    : 'border-transparent text-slate-300 hover:text-white'
+                            }`}
+                        >
+                            <LineChartIcon className="w-3.5 h-3.5" />
+                            <span>Linea</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setChartMode('CANDLE')}
+                            className={`px-2 py-1 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
+                                chartMode === 'CANDLE'
+                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
+                                    : 'border-transparent text-slate-300 hover:text-white'
+                            }`}
+                        >
+                            <CandlestickChart className="w-3.5 h-3.5" />
+                            <span>Candele</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {/* KEYED INTERACTIVE CHART CANVAS (Clean reset on symbol or timeframe change) */}
-            <KeyedCandleCanvas
+            {/* KEYED LIGHTWEIGHT-CHARTS CANVAS (Clean reset on symbol or timeframe change) */}
+            <KeyedLightweightChart
                 key={`${selectedAsset.symbol}-${timeframe}`}
                 asset={selectedAsset}
                 timeframe={timeframe}
                 chartMode={chartMode}
                 stopLoss={parsedSl}
                 takeProfit={parsedTp}
+                controlsRef={controlsRef}
+                onMetaUpdate={setChartMeta}
                 onLivePriceChange={(price, high, low, changePct, changeAbs) => {
                     setLiveStats({ price, high, low, changePct, changeAbs });
                     onLivePriceTick?.(price);

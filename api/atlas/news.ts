@@ -21,6 +21,7 @@ import {
     withCache
 } from '../_lib/cacheAndRateLimit';
 import { runStructuredReasoning } from '../_lib/reasoningEngine';
+import { fetchLocalRssHeadlines } from '../../src/lib/api-clients/newsClient';
 
 type NewsSentiment = 'BULLISH' | 'BEARISH' | 'VOLATILITÀ' | 'NEUTRAL';
 type NewsHorizon = 'Intraday' | 'Multi-day';
@@ -30,7 +31,7 @@ interface RawHeadline {
     source: string;
     url: string;
     publishedAt: string;
-    provider: 'marketaux' | 'newsdata' | 'gnews';
+    provider: 'marketaux' | 'newsdata' | 'gnews' | 'rss';
 }
 
 export interface ServerNewsItem {
@@ -178,6 +179,22 @@ async function fetchExternalHeadlines(
         }
     }
 
+    if (headlines.length < 20) {
+        const rssItems = await fetchLocalRssHeadlines(iso2, 24);
+        if (rssItems.length > 0) {
+            for (const r of rssItems) {
+                headlines.push({
+                    title: r.title,
+                    source: r.source,
+                    url: r.url,
+                    publishedAt: r.publishedAt,
+                    provider: 'rss'
+                });
+            }
+            providersUsed.push('rss');
+        }
+    }
+
     const seen = new Set<string>();
     const unique = headlines.filter((h) => {
         const key = h.title.toLowerCase().slice(0, 72);
@@ -186,7 +203,7 @@ async function fetchExternalHeadlines(
         return true;
     });
 
-    return { headlines: unique.slice(0, 10), providersUsed };
+    return { headlines: unique.slice(0, 22), providersUsed };
 }
 
 function causalFallbackForHeadline(
