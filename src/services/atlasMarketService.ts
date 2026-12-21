@@ -622,7 +622,7 @@ export async function fetchPublicLiveQuotes(forceRefresh = false): Promise<LiveQ
             const authHeaders = await getApiAuthHeaders();
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), 10000);
-            const res = await fetch('/api/atlas/markets', {
+            const res = await fetch('/api/quotes', {
                 headers: authHeaders,
                 signal: controller.signal
             });

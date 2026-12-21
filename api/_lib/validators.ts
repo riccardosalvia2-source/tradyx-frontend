@@ -9,10 +9,10 @@ import { ApiResponse } from './http';
 
 const ISO2_REGEX = /^[A-Z]{2}$/;
 const ISO3_REGEX = /^[A-Z]{3}$/;
-const TICKER_REGEX = /^[A-Z0-9._/\-^]{1,20}$/;
+const TICKER_REGEX = /^[A-Z0-9._/\-^ ]{1,24}$/;
 
 /**
- * Query schema for GET /api/atlas/markets
+ * Query schema for GET /api/atlas/markets & GET /api/quotes
  */
 export const marketsQuerySchema = z.object({
     iso2: z
@@ -24,7 +24,7 @@ export const marketsQuerySchema = z.object({
     symbols: z
         .string()
         .trim()
-        .max(300, 'Troppi simboli nella query.')
+        .max(800, 'Troppi simboli nella query.')
         .transform((val) =>
             val
                 .split(',')
@@ -32,8 +32,8 @@ export const marketsQuerySchema = z.object({
                 .filter(Boolean)
         )
         .refine(
-            (arr) => arr.length <= 25 && arr.every((s) => TICKER_REGEX.test(s)),
-            'Uno o più ticker non sono validi (ammessi max 25 ticker alfanumerici).'
+            (arr) => arr.length <= 60 && arr.every((s) => TICKER_REGEX.test(s)),
+            'Uno o più ticker non sono validi (ammessi max 60 ticker).'
         )
         .optional(),
     category: z

@@ -130,7 +130,8 @@ function buildHonestStatusBadge(
     source: ChartDataSource,
     marketStatus: 'open' | 'closed',
     barCount: number,
-    isLoading: boolean
+    isLoading: boolean,
+    isWsActive = false
 ): { label: string; tone: 'emerald' | 'slate' | 'amber' | 'rose' } {
     if (isLoading && barCount === 0) {
         return { label: 'CARICAMENTO...', tone: 'slate' };
@@ -140,15 +141,17 @@ function buildHonestStatusBadge(
     }
     if (source === 'cache') {
         return {
-            label: marketStatus === 'closed' ? 'CHIUSO • CACHE' : 'CACHE',
+            label: marketStatus === 'closed' ? 'ULTIMA CHIUSURA • CACHE' : 'CACHE',
             tone: 'amber'
         };
     }
-    const srcTag = source.toUpperCase();
     if (marketStatus === 'closed') {
-        return { label: `CHIUSO • Ultima seduta (${srcTag})`, tone: 'slate' };
+        return { label: 'ULTIMA CHIUSURA', tone: 'slate' };
     }
-    return { label: `LIVE • ${srcTag}`, tone: 'emerald' };
+    if (source === 'binance' && isWsActive) {
+        return { label: 'LIVE WS', tone: 'emerald' };
+    }
+    return { label: `LIVE 1s • ${source.toUpperCase()}`, tone: 'emerald' };
 }
 
 interface KeyedLightweightChartProps {
@@ -986,7 +989,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
         chartMeta.source,
         chartMeta.marketStatus,
         chartMeta.barCount,
-        chartMeta.isLoadingInitial
+        chartMeta.isLoadingInitial,
+        selectedAsset.category === 'CRYPTO' && marketWebSocketService.isConnected()
     );
 
     const badgeToneClass =

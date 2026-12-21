@@ -8,6 +8,10 @@
       "destination": "/api/atlas/markets?health=1"
     },
     {
+      "source": "/api/quotes",
+      "destination": "/api/atlas/markets?mode=quotes"
+    },
+    {
       "source": "/api/markets",
       "destination": "/api/atlas/markets"
     },

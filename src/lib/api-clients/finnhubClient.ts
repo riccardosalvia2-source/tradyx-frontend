@@ -40,7 +40,10 @@ export async function fetchFinnhubQuotes(
                     `${FINNHUB_BASE}/quote?symbol=${encodeURIComponent(sym)}&token=${encodeURIComponent(apiKey)}`,
                     { signal: controller.signal, headers: { Accept: 'application/json' } }
                 );
-                if (!res.ok) return;
+                if (!res.ok) {
+                    console.warn(`[Tradyx Markets] provider=finnhub symbol=${sym} status=${res.status}`);
+                    return;
+                }
                 const raw = (await res.json()) as {
                     c?: number;
                     pc?: number;

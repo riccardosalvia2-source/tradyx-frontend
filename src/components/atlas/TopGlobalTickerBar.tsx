@@ -7,14 +7,13 @@
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Play, Pause } from 'lucide-react';
 import { AtlasLiveAsset } from '../../types/atlas';
 import {
     buildGlobalBaselineAssets,
     fetchPublicLiveQuotes,
     hydrateAssetsWithLiveQuotes,
-    applyOneSecondTick,
-    CRYPTO_POLL_INTERVAL_MS
+    applyOneSecondTick
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 
@@ -42,12 +41,17 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         const [tapeAssets, setTapeAssets] = useState<AtlasLiveAsset[]>(() =>
             buildGlobalBaselineAssets().filter((a) => TAPE_SYMBOL_SET.has(a.symbol))
         );
+        const [isPlaying, setIsPlaying] = useState<boolean>(true);
+        const [isWsLive, setIsWsLive] = useState<boolean>(false);
+        const isPlayingRef = useRef<boolean>(true);
+        isPlayingRef.current = isPlaying;
         const wsOverridesRef = useRef<Record<string, { price: number; change24h: number }>>({});
 
         useEffect(() => {
             let isMounted = true;
             marketWebSocketService.start();
             const unsub = marketWebSocketService.subscribe((tick: MarketTick) => {
+                if (tick.viaWs) setIsWsLive(true);
                 if (tick.symbol && tick.price > 0 && TAPE_SYMBOL_SET.has(tick.symbol)) {
                     wsOverridesRef.current[tick.symbol] = {
                         price: tick.price,
@@ -64,8 +68,13 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
             };
 
             syncLive(true);
-            const pollTimer = setInterval(() => syncLive(true), CRYPTO_POLL_INTERVAL_MS);
+            // Server-side cached quotes refresh every 30s (Crypto streams in real time via Binance WS)
+            const pollTimer = setInterval(() => {
+                if (isPlayingRef.current) syncLive(true);
+            }, 30_000);
             const wsTimer = setInterval(() => {
+                if (!isPlayingRef.current) return;
+                setIsWsLive(marketWebSocketService.isConnected());
                 setTapeAssets((prev) => applyOneSecondTick(prev, wsOverridesRef.current));
             }, 1000);
 
@@ -91,25 +100,55 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         return (
             <div className="w-full bg-[#0E1525]/94 border-b border-white/[0.12] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
                 <div className="flex items-center h-8 sm:h-9 overflow-hidden">
-                    <div className="shrink-0 h-full px-3 bg-[#131B2E] border-r border-white/[0.12] flex items-center gap-1.5 z-10">
-                        <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                                hasLiveCrypto
-                                    ? 'bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]'
-                                    : 'bg-[#F59E0B]'
-                            }`}
-                        />
-                        <span
-                            className={`text-[10px] font-mono font-black tracking-wider ${
-                                hasLiveCrypto ? 'text-[#10B981]' : 'text-[#FACC15]'
-                            }`}
+                    <div className="shrink-0 h-full px-2.5 bg-[#131B2E] border-r border-white/[0.12] flex items-center gap-2 z-10">
+                        <div className="flex items-center gap-1.5">
+                            <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                    !isPlaying
+                                        ? 'bg-slate-400'
+                                        : isWsLive || hasLiveCrypto
+                                        ? 'bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]'
+                                        : 'bg-[#F59E0B]'
+                                }`}
+                            />
+                            <span
+                                className={`text-[10px] font-mono font-black tracking-wider ${
+                                    !isPlaying
+                                        ? 'text-slate-400'
+                                        : isWsLive || hasLiveCrypto
+                                        ? 'text-[#10B981]'
+                                        : 'text-[#FACC15]'
+                                }`}
+                            >
+                                {!isPlaying
+                                    ? 'PAUSA'
+                                    : isWsLive
+                                    ? 'LIVE WS'
+                                    : hasLiveCrypto
+                                    ? 'LIVE 1s'
+                                    : 'SYNC...'}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setIsPlaying((p) => !p)}
+                            title={isPlaying ? 'Metti in pausa il ticker live' : 'Riprendi ticker live 1s'}
+                            aria-label={isPlaying ? 'Pausa ticker live' : 'Avvia ticker live'}
+                            className="w-5 h-5 rounded bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
                         >
-                            {hasLiveCrypto ? 'LIVE • REAL' : 'SYNC...'}
-                        </span>
+                            {isPlaying ? (
+                                <Pause className="w-2.5 h-2.5" />
+                            ) : (
+                                <Play className="w-2.5 h-2.5" />
+                            )}
+                        </button>
                     </div>
 
                     <div className="flex-1 overflow-hidden">
-                        <div className="animate-atlas-ticker items-center">
+                        <div
+                            className="animate-atlas-ticker items-center"
+                            style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
+                        >
                             {[...orderedItems, ...orderedItems].map(({ display, asset }, idx) => {
                                 const isPos = asset.changePct >= 0;
                                 const dec = asset.decimals ?? 2;

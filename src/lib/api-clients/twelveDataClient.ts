@@ -58,9 +58,12 @@ function toTwelveDataSymbol(rawSymbol: string): string {
         DAX: 'DAX',
         FTSEMIB: 'FTSEMIB',
         'FTSE MIB': 'FTSEMIB',
+        UKX: 'FTSE',
+        CAC: 'FCHI',
         GOLD: 'XAU/USD',
         SILVER: 'XAG/USD',
         WTI: 'WTI/USD',
+        'WTI OIL': 'WTI/USD',
         BRENT: 'BRENT/USD'
     };
     return aliases[clean] || clean;
@@ -164,17 +167,26 @@ export async function fetchTwelveDataQuotes(
     if (now - lastRequestAt < MIN_REQUEST_GAP_MS) return out;
     lastRequestAt = now;
 
-    const batch = symbols.slice(0, 6).map(toTwelveDataSymbol);
+    const mappedBatch = symbols.slice(0, 8).map((orig) => ({
+        orig: orig.toUpperCase(),
+        td: toTwelveDataSymbol(orig)
+    }));
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4200);
     try {
         const url = `${TWELVEDATA_BASE}/quote?symbol=${encodeURIComponent(
-            batch.join(',')
+            mappedBatch.map((b) => b.td).join(',')
         )}&apikey=${encodeURIComponent(getTwelveDataKey())}`;
         const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) return out;
+        if (!res.ok) {
+            console.warn(`[Tradyx Markets] provider=twelvedata symbol=${mappedBatch.map((b) => b.orig).join(',')} status=${res.status}`);
+            return out;
+        }
         const payload = (await res.json()) as Record<string, any>;
-        if (payload?.status === 'error') return out;
+        if (payload?.status === 'error') {
+            console.warn(`[Tradyx Markets] provider=twelvedata symbol=batch status=${payload?.code || 'ERR'} msg=${payload?.message || ''}`);
+            return out;
+        }
 
         const nowIso = new Date().toISOString();
         const entries =
@@ -182,12 +194,19 @@ export async function fetchTwelveDataQuotes(
                 ? [[String(payload.symbol), payload]]
                 : Object.entries(payload || {});
 
-        for (const [sym, raw] of entries) {
+        for (const [tdSym, raw] of entries) {
+            if (raw?.status === 'error') {
+                console.warn(`[Tradyx Markets] provider=twelvedata symbol=${tdSym} status=${raw?.code || 400}`);
+                continue;
+            }
             const price = Number(raw?.close ?? raw?.previous_close ?? raw?.price);
             const changePct = Number(raw?.percent_change ?? 0);
             if (Number.isFinite(price) && price > 0) {
-                out[sym.toUpperCase()] = {
-                    symbol: sym.toUpperCase(),
+                const upTd = tdSym.toUpperCase();
+                const origMatch = mappedBatch.find((b) => b.td.toUpperCase() === upTd);
+                const key = origMatch ? origMatch.orig : upTd;
+                out[key] = {
+                    symbol: key,
                     price,
                     changePct: Number.isFinite(changePct) ? Number(changePct.toFixed(2)) : 0,
                     dayHigh: Number.isFinite(Number(raw?.high)) ? Number(raw.high) : undefined,
@@ -197,8 +216,8 @@ export async function fetchTwelveDataQuotes(
                 };
             }
         }
-    } catch {
-        // ignore
+    } catch (err: any) {
+        console.warn(`[Tradyx Markets] provider=twelvedata symbol=batch status=${err?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERR'}`);
     } finally {
         clearTimeout(timer);
     }

@@ -1,31 +1,59 @@
 // ============================================================================
 // TRADYX REAL-TIME MARKET WEBSOCKET SERVICE (src/services/marketWebSocketService.ts)
-// Public Real-Time Crypto WebSocket (Binance !miniTicker@arr) & Macro Streamer
-// Zero Cost, Resilient Auto-Reconnect, Zero Memory Leaks
+// Connects directly to Binance Public Combined Stream WebSocket:
+//   wss://stream.binance.com:9443/stream?streams=btcusdt@ticker/ethusdt@ticker/solusdt@ticker/...
+// With automatic fallback mirror (`data-stream.binance.vision`) AND automatic
+// REST `/api/v3/ticker/24hr` backup polling if WebSocket disconnects!
 // ============================================================================
 
 export interface MarketTick {
-    symbol: string;             // e.g. "BTC", "ETH", "SOL", "SPX", "XAU"
+    symbol: string; // e.g. "BTC", "ETH", "SOL", "BNB", "XRP", "LINK"
     price: number;
-    change24h: number;          // % change
+    change24h: number; // 24h % change directly from Binance ticker
     high24h: number;
     low24h: number;
     volume: number;
     timestamp: number;
+    viaWs?: boolean;
 }
 
 type TickListener = (tick: MarketTick) => void;
 
+const TRACKED_STREAMS = [
+    'btcusdt@ticker',
+    'ethusdt@ticker',
+    'solusdt@ticker',
+    'bnbusdt@ticker',
+    'xrpusdt@ticker',
+    'linkusdt@ticker',
+    'adausdt@ticker',
+    'dogeusdt@ticker'
+];
+
+const REST_PAIRS = [
+    'BTCUSDT',
+    'ETHUSDT',
+    'SOLUSDT',
+    'BNBUSDT',
+    'XRPUSDT',
+    'LINKUSDT',
+    'ADAUSDT',
+    'DOGEUSDT'
+];
+
 class MarketWebSocketService {
     private ws: WebSocket | null = null;
     private listeners: Set<TickListener> = new Set();
-    private reconnectTimeout: any = null;
+    private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+    private restFallbackInterval: ReturnType<typeof setInterval> | null = null;
     private isDestroyed: boolean = false;
     private wsEndpointIndex: number = 0;
+    private wsOpen: boolean = false;
+    private lastWsMessageAt: number = 0;
 
     private readonly BINANCE_WS_ENDPOINTS = [
-        'wss://data-stream.binance.vision/ws/!miniTicker@arr',
-        'wss://stream.binance.com:9443/ws/!miniTicker@arr'
+        `wss://stream.binance.com:9443/stream?streams=${TRACKED_STREAMS.join('/')}`,
+        `wss://data-stream.binance.vision/stream?streams=${TRACKED_STREAMS.join('/')}`
     ];
 
     constructor() {
@@ -35,17 +63,21 @@ class MarketWebSocketService {
     }
 
     /**
-     * Start WebSocket connection (100% real Binance Crypto stream — ZERO simulated macro ticks)
+     * Returns true when Binance WebSocket is actively streaming live frames.
+     */
+    public isConnected(): boolean {
+        return this.wsOpen && Date.now() - this.lastWsMessageAt < 15_000;
+    }
+
+    /**
+     * Start Binance Combined WebSocket + dormant REST fallback safety monitor.
      */
     public start(): void {
         this.isDestroyed = false;
         this.connectBinance();
+        this.startRestFallbackMonitor();
     }
 
-    /**
-     * Connect to Binance Public MiniTicker Array WebSocket Stream
-     * Idempotent: avoids closing/recreating an already open or connecting socket.
-     */
     private connectBinance(): void {
         if (this.isDestroyed || typeof window === 'undefined') return;
         if (
@@ -58,80 +90,141 @@ class MarketWebSocketService {
 
         try {
             if (this.ws) {
-                try { this.ws.close(); } catch {}
+                try {
+                    this.ws.close();
+                } catch {}
                 this.ws = null;
             }
 
-            const wsUrl = this.BINANCE_WS_ENDPOINTS[this.wsEndpointIndex % this.BINANCE_WS_ENDPOINTS.length];
+            const wsUrl =
+                this.BINANCE_WS_ENDPOINTS[
+                    this.wsEndpointIndex % this.BINANCE_WS_ENDPOINTS.length
+                ];
             this.ws = new WebSocket(wsUrl);
 
             this.ws.onopen = () => {
-                // Connection established
+                this.wsOpen = true;
+                this.lastWsMessageAt = Date.now();
             };
 
             this.ws.onmessage = (event: MessageEvent) => {
                 try {
-                    const data = JSON.parse(event.data);
-                    if (!Array.isArray(data)) return;
+                    const raw = JSON.parse(event.data);
+                    // Combined stream wraps each ticker in { stream, data }
+                    const items = Array.isArray(raw)
+                        ? raw
+                        : raw?.data
+                        ? [raw.data]
+                        : [raw];
 
                     const now = Date.now();
-                    for (let i = 0; i < data.length; i++) {
-                        const item = data[i];
-                        const pair: string = item.s || '';
+                    this.lastWsMessageAt = now;
 
-                        // Only process USDT spot pairs
+                    for (let i = 0; i < items.length; i += 1) {
+                        const item = items[i];
+                        const pair: string = item?.s || '';
                         if (!pair.endsWith('USDT')) continue;
 
                         const symbol = pair.slice(0, -4).toUpperCase();
                         const price = parseFloat(item.c);
                         const open = parseFloat(item.o);
+                        const pctField = parseFloat(item.P);
                         const high = parseFloat(item.h);
                         const low = parseFloat(item.l);
                         const volume = parseFloat(item.q || item.v);
 
-                        if (isNaN(price)) continue;
+                        if (!Number.isFinite(price) || price <= 0) continue;
 
-                        const change24h = open > 0 
-                            ? Number((((price - open) / open) * 100).toFixed(2)) 
+                        const change24h = Number.isFinite(pctField)
+                            ? Number(pctField.toFixed(2))
+                            : open > 0
+                            ? Number((((price - open) / open) * 100).toFixed(2))
                             : 0;
 
-                        const tick: MarketTick = {
+                        this.dispatchTick({
                             symbol,
                             price,
                             change24h,
-                            high24h: high,
-                            low24h: low,
-                            volume,
-                            timestamp: now
-                        };
-
-                        this.dispatchTick(tick);
+                            high24h: Number.isFinite(high) ? high : price,
+                            low24h: Number.isFinite(low) ? low : price,
+                            volume: Number.isFinite(volume) ? volume : 0,
+                            timestamp: now,
+                            viaWs: true
+                        });
                     }
                 } catch {
-                    // Frame parse skip
+                    // Ignore malformed frame
                 }
             };
 
             this.ws.onerror = () => {
-                // Handled in onclose
+                this.wsOpen = false;
             };
 
             this.ws.onclose = () => {
+                this.wsOpen = false;
                 if (!this.isDestroyed) {
                     this.scheduleReconnect();
                 }
             };
         } catch {
+            this.wsOpen = false;
             this.scheduleReconnect();
         }
     }
 
     /**
-     * Reconnection scheduler with exponential safety
+     * Automatic REST `/api/v3/ticker/24hr` fallback ONLY when WebSocket is down or silent > 7s.
      */
+    private startRestFallbackMonitor(): void {
+        if (this.restFallbackInterval || typeof window === 'undefined') return;
+        this.restFallbackInterval = setInterval(() => {
+            if (this.isDestroyed || this.listeners.size === 0) return;
+            if (this.wsOpen && Date.now() - this.lastWsMessageAt < 7_000) return;
+            void this.pollBinanceRestFallback();
+        }, 8_000);
+    }
+
+    private async pollBinanceRestFallback(): Promise<void> {
+        const qs = `symbols=${encodeURIComponent(JSON.stringify(REST_PAIRS))}`;
+        for (const host of ['https://data-api.binance.vision', 'https://api.binance.com']) {
+            try {
+                const res = await fetch(`${host}/api/v3/ticker/24hr?${qs}`);
+                if (!res.ok) continue;
+                const rows = await res.json();
+                if (!Array.isArray(rows)) continue;
+                const now = Date.now();
+                for (const row of rows) {
+                    const pair = String(row?.symbol || '');
+                    if (!pair.endsWith('USDT')) continue;
+                    const price = parseFloat(row.lastPrice);
+                    if (!Number.isFinite(price) || price <= 0) continue;
+                    const change24h = parseFloat(row.priceChangePercent);
+                    const high = parseFloat(row.highPrice);
+                    const low = parseFloat(row.lowPrice);
+                    const volume = parseFloat(row.quoteVolume || row.volume);
+                    this.dispatchTick({
+                        symbol: pair.slice(0, -4).toUpperCase(),
+                        price,
+                        change24h: Number.isFinite(change24h) ? Number(change24h.toFixed(2)) : 0,
+                        high24h: Number.isFinite(high) ? high : price,
+                        low24h: Number.isFinite(low) ? low : price,
+                        volume: Number.isFinite(volume) ? volume : 0,
+                        timestamp: now,
+                        viaWs: false
+                    });
+                }
+                return;
+            } catch {
+                // Try secondary Binance host
+            }
+        }
+    }
+
     private scheduleReconnect(): void {
         if (this.reconnectTimeout || this.isDestroyed) return;
-        this.wsEndpointIndex = (this.wsEndpointIndex + 1) % this.BINANCE_WS_ENDPOINTS.length;
+        this.wsEndpointIndex =
+            (this.wsEndpointIndex + 1) % this.BINANCE_WS_ENDPOINTS.length;
         this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = null;
             this.connectBinance();
@@ -144,11 +237,8 @@ class MarketWebSocketService {
         }
     }
 
-    /**
-     * Dispatch tick to all active subscribers
-     */
     private dispatchTick(tick: MarketTick): void {
-        this.listeners.forEach(listener => {
+        this.listeners.forEach((listener) => {
             try {
                 listener(tick);
             } catch {
@@ -157,16 +247,11 @@ class MarketWebSocketService {
         });
     }
 
-    /**
-     * Subscribe to real-time market ticks
-     */
     public subscribe(listener: TickListener): () => void {
         this.listeners.add(listener);
-
         if (this.listeners.size === 1) {
             this.start();
         }
-
         return () => {
             this.listeners.delete(listener);
             if (this.listeners.size === 0) {
@@ -175,14 +260,16 @@ class MarketWebSocketService {
         };
     }
 
-    /**
-     * Clean shutdown of all sockets and timers
-     */
     public stop(): void {
         this.isDestroyed = true;
+        this.wsOpen = false;
         if (this.reconnectTimeout) {
             clearTimeout(this.reconnectTimeout);
             this.reconnectTimeout = null;
+        }
+        if (this.restFallbackInterval) {
+            clearInterval(this.restFallbackInterval);
+            this.restFallbackInterval = null;
         }
         if (this.ws) {
             try {
@@ -196,5 +283,4 @@ class MarketWebSocketService {
     }
 }
 
-// Singleton Export
 export const marketWebSocketService = new MarketWebSocketService();

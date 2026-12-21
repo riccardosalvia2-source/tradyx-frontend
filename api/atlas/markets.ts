@@ -193,45 +193,50 @@ export async function fetchAllRealMarketsData(symbols: string[]): Promise<Market
     };
 
     if (needFetch.length > 0) {
-        // 2a. Finnhub for fast equity quotes (60 req/min)
-        if (isFinnhubConfigured()) {
-            const fh = await fetchFinnhubQuotes(needFetch);
+        // 2a. Twelve Data single-request BATCH `/quote?symbol=...` (when TWELVEDATA_API_KEY is configured)
+        if (isTwelveDataConfigured()) {
+            const td = await fetchTwelveDataQuotes(needFetch);
+            storeFresh(td, 'twelvedata');
+        }
+
+        // 2b. Finnhub `/api/v1/quote` for US equities (when FINNHUB_API_KEY is configured, 60 req/min)
+        const afterTd = needFetch.filter((s) => !quotes[s]);
+        if (afterTd.length > 0 && isFinnhubConfigured()) {
+            const fh = await fetchFinnhubQuotes(afterTd);
             storeFresh(fh, 'finnhub');
         }
 
-        // 2b. EODHD if configured
+        // 2c. EODHD if configured
         const afterFh = needFetch.filter((s) => !quotes[s]);
         if (afterFh.length > 0 && isEodhdConfigured()) {
             const eod = await fetchEodhdRealTimeQuotes(afterFh);
             storeFresh(eod, 'eodhd');
         }
 
-        // 2c. CNBC single-request batch quotes (~150ms for ALL 40+ indices, stocks, commodities, bonds & FX — Vercel AWS-IP safe!)
+        // 2d. CNBC single-request batch quotes (~150ms for ALL global indices, commodities, bonds, FX & stocks — AWS/Vercel safe!)
         const afterEod = needFetch.filter((s) => !quotes[s]);
         if (afterEod.length > 0) {
             const cnbc = await fetchCnbcQuotes(afterEod);
             storeFresh(cnbc, 'cnbc');
         }
 
-        // 2d. Yahoo Finance v8 Chart fallback for any symbol still missing after CNBC
+        // 2e. Yahoo Finance v8 Chart (`query1/query2`) for any symbol still missing
         const afterCnbc = needFetch.filter((s) => !quotes[s]);
         if (afterCnbc.length > 0) {
             const yh = await fetchYahooQuotes(afterCnbc);
             storeFresh(yh, 'yahoo');
         }
 
-        // 2e. Twelve Data throttled backup for anything still missing
-        const afterYh = needFetch.filter((s) => !quotes[s]);
-        if (afterYh.length > 0 && isTwelveDataConfigured()) {
-            const td = await fetchTwelveDataQuotes(afterYh);
-            storeFresh(td, 'twelvedata');
-        }
-
-        // 2f. Stale SWR fallback for any ticker whose live refresh timed out
+        // 2f. Anti-error SWR fallback: serve last real cached price on 429/403/timeout & log exact miss
         for (const sym of needFetch) {
             if (!quotes[sym]) {
                 const stale = tradQuotesCache.get(sym);
-                if (stale) quotes[sym] = stale.quote;
+                if (stale) {
+                    quotes[sym] = { ...stale.quote };
+                    console.warn(`[Tradyx Markets] provider=cache_swr symbol=${sym} status=STALE_OK`);
+                } else {
+                    console.warn(`[Tradyx Markets] provider=all symbol=${sym} status=NO_DATA`);
+                }
             }
         }
     }
@@ -367,7 +372,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         return;
     }
 
-    // 3. Global markets mode (GET /api/atlas/markets & rewritten GET /api/markets)
+    // 3. Global / Batched Quotes mode (GET /api/quotes?symbols=... & GET /api/atlas/markets)
     const parsed = marketsQuerySchema.safeParse({
         iso2: getQueryParam(req, 'iso2'),
         symbols: getQueryParam(req, 'symbols'),
@@ -381,20 +386,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const { iso2, symbols = [], category = 'ALL' } = parsed.data;
     const targetSymbols = symbols.length > 0 ? symbols : CORE_GLOBAL_SYMBOLS;
-    const cacheKey = `tradyx:atlas:markets:v4:${iso2 || 'GLOBAL'}:${category}:${symbols.join(',') || 'CORE'}`;
+    const isQuotesMode = getQueryParam(req, 'mode') === 'quotes';
+    const equityOpen = getMarketStatusInfo('STOCKS').isOpen;
+    const gatewayTtl = isQuotesMode ? (equityOpen ? 30 : 900) : 10;
+    const cacheKey = `tradyx:atlas:markets:v5:${iso2 || 'GLOBAL'}:${category}:${symbols.join(',') || 'CORE'}`;
 
     try {
-        // 8s gateway cache so 5s-10s Crypto polling gets genuinely fresh Binance prices!
         const cached = await withCache<MarketsGatewayResponse>(
             cacheKey,
-            8,
+            gatewayTtl,
             () => fetchAllRealMarketsData(targetSymbols),
             {
                 isValidPayload: (data) => data.isLive
             }
         );
 
-        res.setHeader('Cache-Control', 'public, s-maxage=8, stale-while-revalidate=30');
+        res.setHeader(
+            'Cache-Control',
+            `public, s-maxage=${gatewayTtl}, stale-while-revalidate=${gatewayTtl * 4}`
+        );
         res.status(200).json({
             ...cached.data,
             cacheHit: cached.hit,

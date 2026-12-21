@@ -51,7 +51,10 @@ async function fetchYahooV8Chart(
                 headers: BROWSER_HEADERS
             });
             lastYahooStatus = res.status;
-            if (!res.ok) continue;
+            if (!res.ok) {
+                console.warn(`[Tradyx Markets] provider=yahoo symbol=${yahooSymbol} status=${res.status}`);
+                continue;
+            }
             const json = await res.json();
             const result = json?.chart?.result?.[0];
             if (result) {
