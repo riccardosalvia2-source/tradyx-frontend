@@ -261,22 +261,22 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
 
                 {/* Mobile-Only Fixed Bottom Navigation Bar (< 768px; replaced on Desktop by 2-Tier Top Header) */}
                 <BottomNavBar activeTab={activeTab} setActiveTab={setActiveTab} />
-
-                {/* Global Wide Profile & Protocol Settings Modal */}
-                <ProfileProtocolModal
-                    isOpen={isProfileModalOpen}
-                    onClose={() => setIsProfileModalOpen(false)}
-                    onRequestLogout={handleRequestLogoutFromProfile}
-                />
-
-                {/* Global Logout Confirmation Modal (30-day GDPR retention vs immediate wipe) */}
-                <LogoutConfirmModal
-                    isOpen={isLogoutModalOpen}
-                    authUser={authUser}
-                    onConfirmLogout={handleConfirmLogout}
-                    onCancel={() => setIsLogoutModalOpen(false)}
-                />
             </div>
+
+            {/* Global Wide Profile & Protocol Settings Modal (outside z-10 content wrapper so never clipped by z-50 header) */}
+            <ProfileProtocolModal
+                isOpen={isProfileModalOpen}
+                onClose={() => setIsProfileModalOpen(false)}
+                onRequestLogout={handleRequestLogoutFromProfile}
+            />
+
+            {/* Global Logout Confirmation Modal (30-day GDPR retention vs immediate wipe) */}
+            <LogoutConfirmModal
+                isOpen={isLogoutModalOpen}
+                authUser={authUser}
+                onConfirmLogout={handleConfirmLogout}
+                onCancel={() => setIsLogoutModalOpen(false)}
+            />
         </div>
     );
 };
