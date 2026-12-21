@@ -2,7 +2,7 @@
 // TRADYX UNIFIED 2-TIER OBSIDIAN GLASS TOP HEADER
 // (src/components/layout/DesktopTopHeader.tsx)
 // Tier 1: Compact • LIVE 1s Market Tape (S&P 500, NASDAQ, FTSE MIB, DAX, EUR/USD, GOLD, BTC)
-// Tier 2 (Desktop >= 768px): TRADYX logo + 7 horizontal tabs + global search (105+ paesi) + quick icons
+// Tier 2 (Desktop >= 768px): TRADYX • ATLAS logo + 7 tabs + flexible search + unclipped right controls
 // ============================================================================
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -10,7 +10,6 @@ import {
     Search,
     X,
     Star,
-    LogOut,
     User,
     MapPin,
     ArrowUpRight,
@@ -44,7 +43,7 @@ export interface DesktopTopHeaderProps {
     onSelectGlobalHub: (hub: GlobalHub) => void;
     onSelectGlobalAsset: (asset: PreselectedTradeAsset) => void;
     onTickerBarAssetClick: (asset: AtlasLiveAsset) => void;
-    onOpenLogout: () => void;
+    onOpenProfile: () => void;
 }
 
 export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
@@ -55,7 +54,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
     onSelectGlobalHub,
     onSelectGlobalAsset,
     onTickerBarAssetClick,
-    onOpenLogout
+    onOpenProfile
 }) => {
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
@@ -105,37 +104,37 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
             <TopGlobalTickerBar onSelectAsset={onTickerBarAssetClick} />
 
             {/* TIER 2: Institutional Obsidian Glass Desktop Navbar (>= 768px) */}
-            <header className="hidden md:flex w-full h-14 px-4 lg:px-6 bg-[#111829]/90 backdrop-blur-2xl border-b border-white/[0.12] items-center justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.36)]">
-                {/* Left: TRADYX Logo + Subtitle */}
+            <header className="hidden md:flex w-full h-14 px-3 lg:px-5 bg-[#0A0F1A]/94 backdrop-blur-2xl border-b border-white/[0.1] items-center justify-between gap-3 lg:gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.4)] overflow-x-clip">
+                {/* Left: TRADYX • ATLAS Logo (Compact & Unclippable) */}
                 <button
                     type="button"
                     onClick={() => setActiveTab('home')}
                     className="flex items-center gap-2.5 shrink-0 cursor-pointer group text-left"
                 >
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F59E0B]/25 via-[#131B2E] to-[#FACC15]/20 border border-[#F59E0B]/50 flex items-center justify-center shadow-[0_0_18px_rgba(245,158,11,0.22)] group-hover:border-[#FACC15]/85 transition">
-                        <span className="font-sans font-black text-sm text-[#FACC15] tracking-tighter">
+                    <div className="w-8 h-8 rounded-lg bg-[#0D1422] border border-[#10B981]/35 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.16)] group-hover:border-[#10B981]/70 transition shrink-0">
+                        <span className="font-sans font-black text-sm text-[#10B981] tracking-tighter">
                             T
                         </span>
                     </div>
-                    <div className="leading-tight">
-                        <div className="flex items-center gap-1.5">
-                            <span className="font-sans font-black text-sm tracking-[0.14em] text-white">
+                    <div className="leading-tight shrink-0">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
+                            <span className="font-sans font-black text-xs lg:text-[13px] tracking-[0.14em] text-white">
                                 TRADYX
                             </span>
-                            <span className="hidden xl:inline-block w-1 h-1 rounded-full bg-[#F59E0B]" />
-                            <span className="hidden xl:inline-block text-[9px] font-mono font-bold tracking-wider uppercase text-slate-300">
-                                ATLAS • GLOBAL MACRO INTELLIGENCE
+                            <span className="text-[10px] text-slate-400">•</span>
+                            <span className="font-sans font-extrabold text-xs lg:text-[13px] tracking-[0.12em] text-slate-200">
+                                ATLAS
                             </span>
                         </div>
-                        <span className="xl:hidden block text-[8px] font-mono font-bold tracking-wider uppercase text-slate-400">
-                            ATLAS • MACRO TERMINAL
+                        <span className="block text-[8px] font-mono font-semibold tracking-[0.12em] uppercase text-slate-400 whitespace-nowrap">
+                            GLOBAL MACRO INTELLIGENCE
                         </span>
                     </div>
                 </button>
 
                 {/* Center: Horizontal Navigation Links */}
                 <nav
-                    className="flex items-center gap-1 lg:gap-1.5 h-full"
+                    className="flex items-center gap-0.5 lg:gap-1 h-full shrink-0"
                     aria-label="Desktop Main Navigation"
                 >
                     {NAV_LINKS.map((link) => {
@@ -148,9 +147,9 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                     setActiveTab(link.id);
                                     window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
-                                className={`relative px-3 lg:px-3.5 py-1.5 rounded-lg inline-flex items-center text-[11px] font-mono tracking-wider transition-all cursor-pointer border ${
+                                className={`relative px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-lg inline-flex items-center text-[11px] font-mono tracking-wider transition-all cursor-pointer border whitespace-nowrap ${
                                     isActive
-                                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] font-black shadow-[0_0_16px_rgba(245,158,11,0.18)]'
+                                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] font-black shadow-[0_0_16px_rgba(245,158,11,0.16)]'
                                         : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.04] font-semibold'
                                 }`}
                             >
@@ -160,9 +159,13 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                     })}
                 </nav>
 
-                {/* Right: Global Search + Quick Icons */}
-                <div className="flex items-center gap-2 shrink-0">
-                    <div ref={searchBoxRef} className="relative w-44 lg:w-64 xl:w-72">
+                {/* Right: Flexible Global Search + Fixed Unclipped Action Controls */}
+                <div className="flex items-center justify-end gap-1.5 lg:gap-2 min-w-0 flex-1">
+                    {/* Search bar shrinks smoothly so Profilo & controls never clip at 1280px–1440px+ */}
+                    <div
+                        ref={searchBoxRef}
+                        className="relative min-w-0 flex-1 max-w-[270px] xl:max-w-[310px]"
+                    >
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
@@ -173,7 +176,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                 setIsSearchOpen(true);
                             }}
                             placeholder={`Cerca paese, città o asset (${UNIQUE_COUNTRIES_COUNT}+ paesi)...`}
-                            className="w-full h-9 pl-8 pr-7 rounded-xl bg-[#161F30]/90 border border-white/15 focus:border-[#F59E0B]/75 text-[11px] text-white placeholder-slate-300/75 outline-none transition font-sans"
+                            className="w-full min-w-0 h-9 pl-8 pr-7 rounded-xl bg-[#0D1320]/95 border border-slate-400/18 focus:border-[#F59E0B]/70 text-[11px] text-white placeholder-slate-400 outline-none transition font-sans truncate"
                         />
                         {searchQuery && (
                             <button
@@ -186,7 +189,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         )}
 
                         {isSearchOpen && (
-                            <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-[#0F172A]/95 backdrop-blur-2xl border border-white/15 shadow-[0_16px_48px_rgba(0,0,0,0.7)] divide-y divide-white/[0.08] z-50">
+                            <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-[#0B101B]/98 backdrop-blur-2xl border border-slate-400/20 shadow-[0_16px_48px_rgba(0,0,0,0.75)] divide-y divide-white/[0.08] z-50">
                                 {searchMatches.hubs.length > 0 && (
                                     <div className="p-2 space-y-0.5">
                                         <div className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-slate-400">
@@ -271,45 +274,51 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         )}
                     </div>
 
-                    {/* Global Preferred Currency Selector (EUR, USD, GBP, CHF, JPY + Custom ISO 4217) */}
-                    <CurrencySelector />
+                    {/* Fixed Right Controls Cluster (shrink-0 -> NEVER clipped) */}
+                    <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+                        {/* Global Preferred Currency Selector (EUR, USD, GBP, CHF, JPY + Custom ISO 4217) */}
+                        <CurrencySelector />
 
-                    {/* Quick Watchlist Button */}
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('home')}
-                        title="Watchlist salvata"
-                        className="relative w-9 h-9 rounded-xl bg-[#101726]/90 hover:bg-white/[0.1] border border-white/15 hover:border-[#FACC15]/50 text-slate-200 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer"
-                    >
-                        <Star className="w-4 h-4" />
-                        {watchlistCount > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FACC15] text-[#050A08] text-[9px] font-mono font-black flex items-center justify-center">
-                                {watchlistCount}
-                            </span>
-                        )}
-                    </button>
+                        {/* Quick Watchlist Button */}
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('home')}
+                            title="Watchlist salvata"
+                            className="relative w-9 h-9 rounded-xl bg-[#0D1320]/90 hover:bg-white/[0.08] border border-slate-400/18 hover:border-[#FACC15]/50 text-slate-300 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer shrink-0"
+                        >
+                            <Star className="w-4 h-4" />
+                            {watchlistCount > 0 && (
+                                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FACC15] text-[#050A08] text-[9px] font-mono font-black flex items-center justify-center">
+                                    {watchlistCount}
+                                </span>
+                            )}
+                        </button>
 
-                    {/* Quick AI Coach Trigger */}
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('coach')}
-                        title="Apri Tradyx AI Copilot"
-                        className="w-9 h-9 rounded-xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/45 text-[#FACC15] flex items-center justify-center transition cursor-pointer"
-                    >
-                        <Sparkles className="w-4 h-4" />
-                    </button>
+                        {/* Quick AI Coach Trigger */}
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('coach')}
+                            title="Apri Tradyx AI Copilot"
+                            className="w-9 h-9 rounded-xl bg-[#0D1320]/90 hover:bg-[#F59E0B]/15 border border-slate-400/18 hover:border-[#F59E0B]/55 text-slate-200 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer shrink-0"
+                        >
+                            <Sparkles className="w-4 h-4" />
+                        </button>
 
-                    {/* Profile / Logout Pill */}
-                    <button
-                        type="button"
-                        onClick={onOpenLogout}
-                        title={userName ? `Profilo ${userName} / Esci` : 'Profilo / Esci'}
-                        className="h-9 px-3 rounded-xl bg-[#131B2E]/90 hover:bg-white/[0.1] border border-white/[0.12] hover:border-rose-400/50 text-[10px] font-mono font-bold text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95"
-                    >
-                        <User className="w-3.5 h-3.5 text-[#FACC15]" />
-                        <span className="hidden lg:inline">Profilo</span>
-                        <LogOut className="w-3.5 h-3.5 text-rose-400" />
-                    </button>
+                        {/* Profilo Button -> Opens full PROFILE & PROTOCOL SETTINGS modal */}
+                        <button
+                            type="button"
+                            onClick={onOpenProfile}
+                            title={
+                                userName
+                                    ? `Profilo & Protocollo (${userName})`
+                                    : 'Profilo & Protocollo'
+                            }
+                            className="h-9 px-3 rounded-xl bg-[#0D1320]/95 hover:bg-white/[0.09] border border-slate-400/20 hover:border-[#10B981]/60 text-xs font-medium text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
+                        >
+                            <User className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                            <span>Profilo</span>
+                        </button>
+                    </div>
                 </div>
             </header>
         </div>

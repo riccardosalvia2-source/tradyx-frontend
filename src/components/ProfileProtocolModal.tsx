@@ -1,54 +1,59 @@
 // ============================================================================
-// TRADYX PROFILE & PROTOCOL SETTINGS MODAL / FULLSCREEN SHEET
+// TRADYX PROFILE & PROTOCOL SETTINGS MODAL (Wide Obsidian Glass Redesign)
 // (src/components/ProfileProtocolModal.tsx)
-// Ultra-Modern Dark Fintech / Institutional Terminal Style
-// Inspired by Linear, Raycast & Bloomberg Terminal
+// Centered max-w-5xl w-[95vw] max-h-[90vh] flex-col layout:
+// - Fixed Header (T icon, title, plan badge, Chiudi X)
+// - Single-Row 5-Tab Bar (zero truncation on desktop)
+// - Scrollable Body (flex-1 overflow-y-auto p-6) preserving all 5 protocols
+// - Fixed Footer (VALUTA • PIANO on left, Esci + Salva & Chiudi on right)
 // ============================================================================
 
-import React, { useState, useMemo } from 'react';
-import { 
-    useSettingsStore, 
-    WORLD_CURRENCIES, 
-    Currency, 
-    SubscriptionPlan 
-} from '../store/useSettingsStore';
+import React, { useState, useEffect } from 'react';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { CurrencySelector } from './ui/CurrencySelector';
-import { 
-    X, 
-    Shield, 
-    ShieldCheck, 
-    User, 
-    Mail, 
-    Globe, 
-    Search, 
-    Coins, 
-    Percent, 
-    Check, 
-    Sparkles, 
-    CreditCard, 
-    Lock, 
-    KeyRound, 
-    Smartphone, 
-    Laptop, 
-    FileText, 
-    ExternalLink, 
-    Zap, 
-    CheckCircle2, 
-    ChevronDown, 
-    ArrowRight,
+import {
+    X,
+    ShieldCheck,
+    User,
+    Coins,
+    Percent,
+    Check,
+    Star,
+    CreditCard,
+    Lock,
+    KeyRound,
+    Smartphone,
+    Laptop,
+    FileText,
+    CheckCircle2,
     Sliders,
-    Layers,
-    AlertCircle
+    LogOut
 } from 'lucide-react';
 
 interface ProfileProtocolModalProps {
     isOpen: boolean;
     onClose: () => void;
+    onRequestLogout?: () => void;
 }
+
+type ProfileSectionId = 'IDENTITY' | 'BUDGET' | 'PLANS' | 'SECURITY' | 'PAYMENTS';
+
+const PROFILE_TABS: Array<{
+    id: ProfileSectionId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+}> = [
+    { id: 'IDENTITY', label: 'Identity & Protocol', icon: User },
+    { id: 'BUDGET', label: 'Budget Allocation', icon: Sliders },
+    { id: 'PLANS', label: 'Subscription Tiers', icon: Star },
+    { id: 'SECURITY', label: 'Encryption & Sessions', icon: Lock },
+    { id: 'PAYMENTS', label: 'Payment Protocols', icon: CreditCard }
+];
 
 export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
     isOpen,
-    onClose
+    onClose,
+    onRequestLogout
 }) => {
     const {
         email,
@@ -65,7 +70,6 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
         invoices,
         setEmail,
         setProtocolName,
-        setBaseCurrency,
         setReinvestProfits,
         setMonthlyBudget,
         setMaxRiskPerTrade,
@@ -75,34 +79,28 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
         formatMoney
     } = useSettingsStore();
 
-    // Local form states
-    const [currencySearch, setCurrencySearch] = useState<string>('');
-    const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState<boolean>(false);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
-    
-    // Password change form state
     const [isChangingPassword, setIsChangingPassword] = useState<boolean>(false);
     const [currentPassword, setCurrentPassword] = useState<string>('');
     const [newPassword, setNewPassword] = useState<string>('');
     const [confirmPassword, setConfirmPassword] = useState<string>('');
-    
-    // Active Tab in Profile
-    const [activeSection, setActiveSection] = useState<'IDENTITY' | 'BUDGET' | 'PLANS' | 'SECURITY' | 'PAYMENTS'>('IDENTITY');
+    const [activeSection, setActiveSection] = useState<ProfileSectionId>('IDENTITY');
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, onClose]);
 
     const showToast = (msg: string) => {
         setToastMessage(msg);
-        setTimeout(() => setToastMessage(null), 3000);
+        window.setTimeout(() => {
+            setToastMessage((prev) => (prev === msg ? null : prev));
+        }, 3000);
     };
-
-    const filteredCurrencies = useMemo(() => {
-        if (!currencySearch.trim()) return WORLD_CURRENCIES;
-        const q = currencySearch.toLowerCase();
-        return WORLD_CURRENCIES.filter(c => 
-            c.code.toLowerCase().includes(q) ||
-            c.name.toLowerCase().includes(q) ||
-            c.symbol.toLowerCase().includes(q)
-        );
-    }, [currencySearch]);
 
     const handlePasswordChangeSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -128,29 +126,32 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-            {/* Modal Surface: Glassmorphism Dark Fintech */}
-            <div 
-                className="w-full max-w-2xl bg-[#0D111A]/95 backdrop-blur-2xl border-t sm:border border-white/[0.08] rounded-t-3xl sm:rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden text-slate-100"
+        <div
+            className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in duration-150"
+            onClick={onClose}
+        >
+            {/* Wide Obsidian Glass Modal Container */}
+            <div
+                className="max-w-5xl w-[95vw] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-[#06080D]/96 backdrop-blur-2xl border border-slate-400/15 shadow-[0_24px_80px_rgba(0,0,0,0.78)] text-slate-100"
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* 1. MODAL TOP HEADER */}
-                <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08] bg-[#0D111A]/80 backdrop-blur-xl shrink-0">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl glass-subcard border border-[#10B981]/40 flex items-center justify-center shadow-[0_0_15px_rgba(0,229,153,0.2)]">
-                            <span className="font-sans font-black text-lg text-[#10B981]">T</span>
+                {/* 1. FIXED HEADER */}
+                <div className="px-5 sm:px-7 py-4 border-b border-white/[0.08] bg-[#080C14]/95 flex items-center justify-between gap-4 shrink-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#0D1422] border border-[#10B981]/30 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.16)] shrink-0">
+                            <span className="font-sans font-black text-base text-[#10B981]">T</span>
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight uppercase font-mono">
-                                    PROFILE & PROTOCOL SETTINGS
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-wide uppercase truncate">
+                                    PROFILE &amp; PROTOCOL SETTINGS
                                 </h2>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-black font-mono bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 shrink-0">
                                     {selectedPlan.toUpperCase()}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-slate-400 font-mono">
-                                Identità, Valuta Operativa, Rischio & Abbonamento
+                            <p className="text-xs text-slate-400 mt-0.5 truncate">
+                                Identità, Valuta Operativa, Rischio &amp; Abbonamento
                             </p>
                         </div>
                     </div>
@@ -158,169 +159,155 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-2 sm:px-3 sm:py-1.5 rounded-xl glass-subcard hover:bg-white/10 text-slate-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-                        title="Chiudi Scheda"
+                        className="px-3.5 py-2 rounded-xl bg-[#0D1320]/90 hover:bg-white/[0.08] border border-slate-400/20 text-slate-200 hover:text-white transition inline-flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
+                        title="Chiudi pannello"
                     >
-                        <span className="text-xs font-mono font-bold hidden sm:inline">Chiudi</span>
+                        <span className="text-xs font-medium hidden sm:inline">Chiudi</span>
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                {/* Toast Notification Alert */}
+                {/* Toast Notification Banner */}
                 {toastMessage && (
-                    <div className="px-5 py-2.5 bg-[#10B981]/15 border-b border-[#10B981]/30 text-[#10B981] text-xs font-mono font-bold flex items-center gap-2 animate-in slide-in-from-top-1">
+                    <div className="px-5 sm:px-7 py-2.5 bg-[#10B981]/12 border-b border-[#10B981]/30 text-[#10B981] text-xs font-mono font-semibold flex items-center gap-2 shrink-0">
                         <CheckCircle2 className="w-4 h-4 shrink-0 text-[#10B981]" />
                         <span>{toastMessage}</span>
                     </div>
                 )}
 
-                {/* 2. SECTION NAVIGATION CHIPS */}
-                <div className="px-4 py-2.5 border-b border-white/[0.06] bg-[#0A0D14]/80 backdrop-blur-lg flex items-center gap-1.5 overflow-x-auto no-scrollbar font-mono text-[11px] shrink-0">
-                    {[
-                        { id: 'IDENTITY', label: 'Identity & Protocol', icon: User },
-                        { id: 'BUDGET', label: 'Budget Allocation', icon: Sliders },
-                        { id: 'PLANS', label: 'Subscription Tiers', icon: Sparkles },
-                        { id: 'SECURITY', label: 'Encryption & Sessions', icon: Shield },
-                        { id: 'PAYMENTS', label: 'Payment Protocols', icon: CreditCard },
-                    ].map(tab => {
-                        const Icon = tab.icon;
-                        const isActive = activeSection === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setActiveSection(tab.id as any)}
-                                className={`px-3 py-1.5 rounded-xl shrink-0 font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                                    isActive
-                                        ? 'bg-[#10B981] text-[#08090C] border-[#10B981] shadow-[0_0_12px_rgba(0,229,153,0.3)]'
-                                        : 'glass-subcard text-slate-400 border-white/[0.06] hover:text-white'
-                                }`}
-                            >
-                                <Icon className="w-3.5 h-3.5" />
-                                <span>{tab.label}</span>
-                            </button>
-                        );
-                    })}
+                {/* 2. SINGLE-ROW TAB BAR (Zero truncation on desktop) */}
+                <div className="px-5 sm:px-7 pt-4 pb-3 bg-[#06080D] shrink-0">
+                    <div className="flex lg:grid lg:grid-cols-5 items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+                        {PROFILE_TABS.map((tab) => {
+                            const Icon = tab.icon;
+                            const isActive = activeSection === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setActiveSection(tab.id)}
+                                    className={`h-10 px-3.5 rounded-xl text-xs transition-all inline-flex items-center justify-center gap-2 cursor-pointer border whitespace-nowrap shrink-0 ${
+                                        isActive
+                                            ? 'bg-[#10B981] text-[#05110C] border-[#10B981] font-bold shadow-[0_0_20px_rgba(16,185,129,0.28)]'
+                                            : 'bg-[#0B101B]/90 hover:bg-white/[0.06] text-slate-300 hover:text-white border-slate-400/15 font-medium'
+                                    }`}
+                                >
+                                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                                    <span>{tab.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
 
-                {/* 3. MODAL SCROLLABLE BODY */}
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 scrollbar-thin pb-16">
-
+                {/* 3. SCROLLABLE CENTRAL BODY */}
+                <div className="flex-1 overflow-y-auto px-5 sm:px-7 pt-2 pb-6 space-y-5 scrollbar-thin">
                     {/* SECTION 1: IDENTITY & PROTOCOL */}
                     {activeSection === 'IDENTITY' && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
-                            
-                            {/* Protocol Name */}
-                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-2">
-                                <label className="text-[11px] font-mono uppercase text-slate-400 font-bold flex items-center gap-1.5">
-                                    <User className="w-3.5 h-3.5 text-[#10B981]" />
-                                    <span>Protocol Trader Name</span>
+                        <div className="rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 p-5 sm:p-6 space-y-5 animate-in fade-in duration-150">
+                            {/* Protocol Trader Name */}
+                            <div className="space-y-2">
+                                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold block">
+                                    PROTOCOL TRADER NAME
                                 </label>
                                 <input
                                     type="text"
                                     value={protocolName}
                                     onChange={(e) => setProtocolName(e.target.value)}
                                     placeholder="Nome e cognome del trader..."
-                                    className="w-full h-11 px-3.5 rounded-xl bg-[#08090C] border border-white/[0.08] text-white font-mono text-sm focus:border-[#10B981] focus:outline-none transition-colors"
+                                    className="w-full h-11 px-4 rounded-xl bg-[#111827]/85 border border-slate-400/18 text-white text-sm focus:border-[#10B981] focus:outline-none transition-colors"
                                 />
-                                <span className="text-[10px] text-slate-400 font-mono">
-                                    Il nome mostrato nell'Institutional Header e nei report PDF generati.
-                                </span>
+                                <p className="text-[11px] text-slate-400">
+                                    Il nome mostrato nell&apos;Institutional Header e nei report PDF generati.
+                                </p>
                             </div>
 
-                            {/* User Email */}
-                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-2">
-                                <label className="text-[11px] font-mono uppercase text-slate-400 font-bold flex items-center gap-1.5">
-                                    <Mail className="w-3.5 h-3.5 text-[#10B981]" />
-                                    <span>Identity & Auth Email</span>
+                            {/* Identity & Auth Email */}
+                            <div className="space-y-2">
+                                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold block">
+                                    IDENTITY &amp; AUTH EMAIL
                                 </label>
                                 <input
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full h-11 px-3.5 rounded-xl bg-[#08090C] border border-white/[0.08] text-white font-mono text-sm focus:border-[#10B981] focus:outline-none transition-colors"
+                                    className="w-full h-11 px-4 rounded-xl bg-[#111827]/85 border border-slate-400/18 text-white text-sm focus:border-[#10B981] focus:outline-none transition-colors"
                                 />
-                                <span className="text-[10px] text-slate-400 font-mono">
+                                <p className="text-[11px] text-slate-400">
                                     Email protetta con crittografia client-side di livello istituzionale.
-                                </span>
-                            </div>
-
-                            {/* Global Preferred Currency Dropdown (Frankfurter Live FX + Custom ISO 4217) */}
-                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-2.5 relative">
-                                <label className="text-[11px] font-mono uppercase text-slate-400 font-bold flex items-center justify-between">
-                                    <span className="flex items-center gap-1.5">
-                                        <Globe className="w-3.5 h-3.5 text-[#FACC15]" />
-                                        <span>Valuta Preferita Globale (Tassi Live Frankfurter + ISO 4217)</span>
-                                    </span>
-                                    <span className="text-[#FACC15] font-mono font-bold text-xs">
-                                        {baseCurrency.code} ({baseCurrency.symbol})
-                                    </span>
-                                </label>
-
-                                <CurrencySelector fullWidth align="left" />
-                            </div>
-
-                            {/* Reinvest Profits (Interesse Composto Automatico) */}
-                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <Zap className="w-4 h-4 text-[#10B981]" />
-                                        <span className="text-xs font-mono font-bold text-white uppercase">
-                                            Reinvest Profits (Interesse Composto)
-                                        </span>
-                                    </div>
-                                    
-                                    {/* Toggle Switch */}
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setReinvestProfits(!reinvestProfits);
-                                            showToast(`Interesse composto ${!reinvestProfits ? 'ATTIVATO' : 'DISATTIVATO'}`);
-                                        }}
-                                        className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer p-0.5 border ${
-                                            reinvestProfits 
-                                                ? 'bg-[#10B981] border-[#10B981]' 
-                                                : 'bg-slate-800 border-white/10'
-                                        }`}
-                                    >
-                                        <div className={`w-5 h-5 rounded-full transition-transform ${
-                                            reinvestProfits 
-                                                ? 'translate-x-6 bg-[#08090C]' 
-                                                : 'translate-x-0 bg-slate-400'
-                                        }`} />
-                                    </button>
-                                </div>
-
-                                <p className="text-[11px] text-slate-300 font-mono leading-relaxed bg-[#08090C] p-3 rounded-xl border border-white/5">
-                                    <em>"Attiva l'interesse composto automatico: quando abilitato, i profitti realizzati incrementano automaticamente il capitale operativo per il calcolo del rischio percentuale sui trade successivi."</em>
                                 </p>
                             </div>
 
+                            {/* Global Preferred Currency (Frankfurter Live FX + ISO 4217) */}
+                            <div className="space-y-2 relative">
+                                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold block">
+                                    VALUTA PREFERITA GLOBALE (TASSI LIVE FRANKFURTER + ISO 4217)
+                                </label>
+                                <CurrencySelector fullWidth align="left" />
+                            </div>
+
+                            {/* Reinvest Profits (Interesse Composto) */}
+                            <div className="space-y-2 pt-1">
+                                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-semibold block">
+                                    REINVEST PROFITS (INTERESSE COMPOSTO)
+                                </span>
+                                <div className="p-4 rounded-xl bg-[#0F1624]/85 border border-slate-400/15 flex items-center justify-between gap-4">
+                                    <p className="text-xs text-slate-300 leading-relaxed">
+                                        Attiva l&apos;interesse composto automatico: quando abilitato, i profitti realizzati incrementano automaticamente il capitale operativo per il calcolo del rischio percentuale sui trade successivi.
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={reinvestProfits}
+                                        onClick={() => {
+                                            setReinvestProfits(!reinvestProfits);
+                                            showToast(
+                                                `Interesse composto ${!reinvestProfits ? 'ATTIVATO' : 'DISATTIVATO'}`
+                                            );
+                                        }}
+                                        className={`w-12 h-7 rounded-full transition-colors relative cursor-pointer p-1 shrink-0 border ${
+                                            reinvestProfits
+                                                ? 'bg-[#10B981] border-[#10B981]'
+                                                : 'bg-slate-800 border-white/15'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`w-5 h-5 rounded-full transition-transform shadow-sm ${
+                                                reinvestProfits
+                                                    ? 'translate-x-5 bg-white'
+                                                    : 'translate-x-0 bg-slate-400'
+                                            }`}
+                                        />
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     )}
 
                     {/* SECTION 2: BUDGET ALLOCATION PROTOCOL */}
                     {activeSection === 'BUDGET' && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
-                            
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-in fade-in duration-150">
                             {/* Monthly Budget Card */}
-                            <div className="p-5 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-4">
-                                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 space-y-4">
+                                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                                     <div className="flex items-center gap-2">
                                         <Coins className="w-4 h-4 text-[#10B981]" />
                                         <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
                                             Capitale Allocato Mensile
                                         </h3>
                                     </div>
-                                    <span className="text-xs font-black font-mono text-[#10B981]">
+                                    <span className="text-sm font-black font-mono text-[#10B981] tabular-nums">
                                         {formatMoney(monthlyBudget, false)}
                                     </span>
                                 </div>
 
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                     <div className="flex items-center justify-between text-xs font-mono text-slate-400">
                                         <span>Capitale Operativo ({baseCurrency.symbol}):</span>
-                                        <span className="text-white font-bold">{monthlyBudget.toLocaleString('it-IT')} {baseCurrency.symbol}</span>
+                                        <span className="text-white font-bold tabular-nums">
+                                            {monthlyBudget.toLocaleString('it-IT')} {baseCurrency.symbol}
+                                        </span>
                                     </div>
 
                                     <input
@@ -333,16 +320,16 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         className="w-full accent-[#10B981] cursor-pointer"
                                     />
 
-                                    <div className="flex gap-2 pt-1 font-mono text-[10px]">
-                                        {[5000, 10000, 25000, 50000].map(val => (
+                                    <div className="flex flex-wrap gap-2 pt-1 font-mono text-[11px]">
+                                        {[5000, 10000, 25000, 50000].map((val) => (
                                             <button
                                                 key={val}
                                                 type="button"
                                                 onClick={() => setMonthlyBudget(val)}
-                                                className={`px-2.5 py-1 rounded-lg border transition-all ${
-                                                    monthlyBudget === val 
-                                                        ? 'bg-[#10B981] text-[#08090C] border-[#10B981] font-black' 
-                                                        : 'bg-[#08090C] text-slate-400 border-white/5 hover:text-white'
+                                                className={`px-3 py-1.5 rounded-lg border transition-all cursor-pointer tabular-nums ${
+                                                    monthlyBudget === val
+                                                        ? 'bg-[#10B981] text-[#05110C] border-[#10B981] font-bold'
+                                                        : 'bg-[#111827]/85 text-slate-300 border-slate-400/15 hover:text-white'
                                                 }`}
                                             >
                                                 {val.toLocaleString('it-IT')} {baseCurrency.symbol}
@@ -352,40 +339,49 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 </div>
                             </div>
 
-                            {/* Max Risk Per Trade */}
-                            <div className="p-5 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-4">
-                                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                            {/* Max Risk Per Trade Card */}
+                            <div className="p-5 sm:p-6 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 space-y-4">
+                                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                                     <div className="flex items-center gap-2">
-                                        <Percent className="w-4 h-4 text-cyan-400" />
+                                        <Percent className="w-4 h-4 text-[#FACC15]" />
                                         <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider">
                                             Tetto Massimo di Rischio per Trade
                                         </h3>
                                     </div>
-                                    <span className="text-xs font-black font-mono text-cyan-400">
-                                        {maxRiskPerTrade} {maxRiskType === 'FIXED' ? baseCurrency.symbol : '%'}
+                                    <span className="text-sm font-black font-mono text-[#FACC15] tabular-nums">
+                                        {maxRiskPerTrade}{' '}
+                                        {maxRiskType === 'FIXED' ? baseCurrency.symbol : '%'}
                                     </span>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-mono text-slate-400 uppercase">Valore Tetto:</label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block">
+                                            Valore Tetto
+                                        </label>
                                         <input
                                             type="number"
                                             value={maxRiskPerTrade}
-                                            onChange={(e) => setMaxRiskPerTrade(Number(e.target.value))}
-                                            className="w-full h-11 px-3.5 rounded-xl bg-[#08090C] border border-white/[0.08] text-white font-mono text-sm focus:border-cyan-400 focus:outline-none"
+                                            onChange={(e) =>
+                                                setMaxRiskPerTrade(Number(e.target.value))
+                                            }
+                                            className="w-full h-11 px-3.5 rounded-xl bg-[#111827]/85 border border-slate-400/18 text-white font-mono text-sm focus:border-[#10B981] focus:outline-none tabular-nums"
                                         />
                                     </div>
 
-                                    <div className="space-y-1">
-                                        <label className="text-[10px] font-mono text-slate-400 uppercase">Tipo di Calcolo:</label>
-                                        <div className="grid grid-cols-2 gap-1.5 h-11 p-1 bg-[#08090C] rounded-xl border border-white/[0.08]">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block">
+                                            Tipo di Calcolo
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-1.5 h-11 p-1 bg-[#111827]/85 rounded-xl border border-slate-400/18">
                                             <button
                                                 type="button"
-                                                onClick={() => setMaxRiskPerTrade(maxRiskPerTrade, 'FIXED')}
-                                                className={`rounded-lg font-mono text-xs font-bold transition-all ${
+                                                onClick={() =>
+                                                    setMaxRiskPerTrade(maxRiskPerTrade, 'FIXED')
+                                                }
+                                                className={`rounded-lg font-mono text-xs font-bold transition-all cursor-pointer ${
                                                     maxRiskType === 'FIXED'
-                                                        ? 'bg-[#1D68BD] text-white'
+                                                        ? 'bg-[#10B981] text-[#05110C]'
                                                         : 'text-slate-400 hover:text-white'
                                                 }`}
                                             >
@@ -393,10 +389,15 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => setMaxRiskPerTrade(maxRiskPerTrade > 10 ? 2 : maxRiskPerTrade, 'PERCENT')}
-                                                className={`rounded-lg font-mono text-xs font-bold transition-all ${
+                                                onClick={() =>
+                                                    setMaxRiskPerTrade(
+                                                        maxRiskPerTrade > 10 ? 2 : maxRiskPerTrade,
+                                                        'PERCENT'
+                                                    )
+                                                }
+                                                className={`rounded-lg font-mono text-xs font-bold transition-all cursor-pointer ${
                                                     maxRiskType === 'PERCENT'
-                                                        ? 'bg-[#1D68BD] text-white'
+                                                        ? 'bg-[#10B981] text-[#05110C]'
                                                         : 'text-slate-400 hover:text-white'
                                                 }`}
                                             >
@@ -406,47 +407,46 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="p-3 bg-[#08090C] rounded-xl border border-white/5 text-[11px] font-mono text-slate-300">
-                                    <div className="flex justify-between">
+                                <div className="p-3.5 bg-[#111827]/80 rounded-xl border border-white/[0.06] text-xs font-mono text-slate-300">
+                                    <div className="flex items-center justify-between gap-2">
                                         <span>Rischio Max per Operazione:</span>
-                                        <strong className="text-white">
-                                            {maxRiskType === 'PERCENT' 
-                                                ? `${((monthlyBudget * maxRiskPerTrade) / 100).toLocaleString('it-IT')} ${baseCurrency.symbol} (${maxRiskPerTrade}%)` 
-                                                : `${maxRiskPerTrade.toLocaleString('it-IT')} ${baseCurrency.symbol} (${((maxRiskPerTrade / monthlyBudget) * 100).toFixed(2)}%)`
-                                            }
+                                        <strong className="text-white tabular-nums">
+                                            {maxRiskType === 'PERCENT'
+                                                ? `${((monthlyBudget * maxRiskPerTrade) / 100).toLocaleString('it-IT')} ${baseCurrency.symbol} (${maxRiskPerTrade}%)`
+                                                : `${maxRiskPerTrade.toLocaleString('it-IT')} ${baseCurrency.symbol} (${((maxRiskPerTrade / monthlyBudget) * 100).toFixed(2)}%)`}
                                         </strong>
                                     </div>
                                 </div>
                             </div>
-
                         </div>
                     )}
 
-                    {/* SECTION 3: SUBSCRIPTION PLANS (PRICING MATRIX) */}
+                    {/* SECTION 3: SUBSCRIPTION TIERS */}
                     {activeSection === 'PLANS' && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
-                            
+                        <div className="space-y-5 animate-in fade-in duration-150">
                             <div className="text-center space-y-1">
-                                <h3 className="text-base font-black text-white uppercase font-mono tracking-tight">
+                                <h3 className="text-base font-black text-white uppercase tracking-wide">
                                     TRADYX PROTOCOL TIERS
                                 </h3>
-                                <p className="text-xs text-slate-400 font-mono">
+                                <p className="text-xs text-slate-400">
                                     Potenzia il tuo journal con gli algoritmi predittivi e la Quasar Bubble live
                                 </p>
                             </div>
 
-                            {/* 3 Comparative Cards */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                                 {/* 1. FREE PLAN */}
-                                <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
-                                    selectedPlan === 'Free' 
-                                        ? 'bg-[#111318] border-[#10B981]/60 shadow-[0_0_20px_rgba(0,229,153,0.15)]' 
-                                        : 'bg-[#111318]/70 border-white/[0.08]'
-                                }`}>
-                                    <div className="space-y-3">
+                                <div
+                                    className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
+                                        selectedPlan === 'Free'
+                                            ? 'bg-[#0B101B] border-[#10B981]/60 shadow-[0_0_24px_rgba(16,185,129,0.14)]'
+                                            : 'bg-[#0B101B]/75 border-slate-400/15'
+                                    }`}
+                                >
+                                    <div className="space-y-3.5">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-mono font-bold uppercase text-slate-300">Free</span>
+                                            <span className="text-xs font-mono font-bold uppercase text-slate-300">
+                                                Free
+                                            </span>
                                             {selectedPlan === 'Free' && (
                                                 <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#10B981]/20 text-[#10B981]">
                                                     ATTIVO
@@ -455,24 +455,28 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         </div>
 
                                         <div>
-                                            <div className="text-2xl font-black font-sans text-white">0,00 €</div>
-                                            <span className="text-[10px] text-slate-400 font-mono">/mese per sempre</span>
+                                            <div className="text-2xl font-black font-sans text-white tabular-nums">
+                                                0,00 €
+                                            </div>
+                                            <span className="text-[11px] text-slate-400 font-mono">
+                                                /mese per sempre
+                                            </span>
                                         </div>
 
-                                        <ul className="space-y-2 text-[11px] font-mono text-slate-300 border-t border-white/5 pt-3">
-                                            <li className="flex items-start gap-1.5">
+                                        <ul className="space-y-2 text-xs text-slate-300 border-t border-white/[0.07] pt-3.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Accesso base al journal</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Fino a 30 trade/mese</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Quasar Bubble oraria</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Statistiche essenziali</span>
                                             </li>
@@ -486,29 +490,33 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             showToast('Piano aggiornato a FREE.');
                                         }}
                                         disabled={selectedPlan === 'Free'}
-                                        className={`w-full mt-4 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
+                                        className={`w-full mt-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                             selectedPlan === 'Free'
-                                                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                                                : 'bg-[#111318] hover:bg-white/10 text-white border border-white/10'
+                                                ? 'bg-slate-800/80 text-slate-500 cursor-not-allowed'
+                                                : 'bg-[#111827] hover:bg-white/10 text-white border border-slate-400/20 cursor-pointer'
                                         }`}
                                     >
                                         {selectedPlan === 'Free' ? 'Piano Attuale' : 'Passa a Free'}
                                     </button>
                                 </div>
 
-                                {/* 2. PLUS PLAN (RECOMMENDED) */}
-                                <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative ${
-                                    selectedPlan === 'Plus' 
-                                        ? 'bg-[#111318] border-[#10B981] shadow-[0_0_25px_rgba(0,229,153,0.25)]' 
-                                        : 'bg-[#111318] border-white/20'
-                                }`}>
-                                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-[#10B981] text-[#08090C] rounded-full text-[9px] font-black uppercase font-mono tracking-wider shadow-md">
+                                {/* 2. PLUS PLAN */}
+                                <div
+                                    className={`p-5 rounded-2xl border transition-all flex flex-col justify-between relative ${
+                                        selectedPlan === 'Plus'
+                                            ? 'bg-[#0B101B] border-[#10B981] shadow-[0_0_28px_rgba(16,185,129,0.2)]'
+                                            : 'bg-[#0B101B]/90 border-slate-400/25'
+                                    }`}
+                                >
+                                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[#10B981] text-[#05110C] rounded-full text-[10px] font-black uppercase font-mono tracking-wider shadow-md">
                                         POPOLARE
                                     </div>
 
-                                    <div className="space-y-3 pt-1">
+                                    <div className="space-y-3.5 pt-1">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-mono font-bold uppercase text-[#10B981]">Plus</span>
+                                            <span className="text-xs font-mono font-bold uppercase text-[#10B981]">
+                                                Plus
+                                            </span>
                                             {selectedPlan === 'Plus' && (
                                                 <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#10B981]/20 text-[#10B981]">
                                                     ATTIVO
@@ -517,28 +525,32 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         </div>
 
                                         <div>
-                                            <div className="text-2xl font-black font-sans text-white">9,99 €</div>
-                                            <span className="text-[10px] text-slate-400 font-mono">/mese fatturato mensile</span>
+                                            <div className="text-2xl font-black font-sans text-white tabular-nums">
+                                                9,99 €
+                                            </div>
+                                            <span className="text-[11px] text-slate-400 font-mono">
+                                                /mese fatturato mensile
+                                            </span>
                                         </div>
 
-                                        <ul className="space-y-2 text-[11px] font-mono text-slate-200 border-t border-white/5 pt-3">
-                                            <li className="flex items-start gap-1.5">
+                                        <ul className="space-y-2 text-xs text-slate-200 border-t border-white/[0.07] pt-3.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <strong className="text-white">Trade illimitati</strong>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Quasar Bubble live real-time</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>AI Coach reattivo psicologia</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Rilevamento tilt di base</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
+                                            <li className="flex items-start gap-2">
                                                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
                                                 <span>Supporto multi-asset crypto/stocks</span>
                                             </li>
@@ -552,10 +564,10 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             showToast('Piano aggiornato a PLUS.');
                                         }}
                                         disabled={selectedPlan === 'Plus'}
-                                        className={`w-full mt-4 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
+                                        className={`w-full mt-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                             selectedPlan === 'Plus'
-                                                ? 'bg-[#10B981] text-[#08090C] font-black cursor-not-allowed shadow-[0_0_15px_#10B981]'
-                                                : 'bg-[#10B981] hover:bg-[#059669] text-[#08090C] font-black shadow-lg shadow-[#10B981]/20'
+                                                ? 'bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/50 cursor-not-allowed'
+                                                : 'bg-[#10B981] hover:bg-[#059669] text-[#05110C] font-black shadow-lg shadow-[#10B981]/20 cursor-pointer'
                                         }`}
                                     >
                                         {selectedPlan === 'Plus' ? 'Piano Attuale' : 'Attiva Plus'}
@@ -563,45 +575,55 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 </div>
 
                                 {/* 3. PREMIUM PLAN */}
-                                <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
-                                    selectedPlan === 'Premium' 
-                                        ? 'bg-[#111318] border-[#1D68BD] shadow-[0_0_25px_rgba(29,104,189,0.35)]' 
-                                        : 'bg-[#111318]/70 border-white/[0.08]'
-                                }`}>
-                                    <div className="space-y-3">
+                                <div
+                                    className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
+                                        selectedPlan === 'Premium'
+                                            ? 'bg-[#0B101B] border-[#F59E0B] shadow-[0_0_24px_rgba(245,158,11,0.2)]'
+                                            : 'bg-[#0B101B]/75 border-slate-400/15'
+                                    }`}
+                                >
+                                    <div className="space-y-3.5">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-mono font-bold uppercase text-cyan-400">Premium</span>
+                                            <span className="text-xs font-mono font-bold uppercase text-[#FACC15]">
+                                                Premium
+                                            </span>
                                             {selectedPlan === 'Premium' && (
-                                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#1D68BD]/30 text-cyan-300">
+                                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-[#F59E0B]/20 text-[#FACC15]">
                                                     ATTIVO
                                                 </span>
                                             )}
                                         </div>
 
                                         <div>
-                                            <div className="text-2xl font-black font-sans text-white">19,99 €</div>
-                                            <span className="text-[10px] text-slate-400 font-mono">/mese accesso completo</span>
+                                            <div className="text-2xl font-black font-sans text-white tabular-nums">
+                                                19,99 €
+                                            </div>
+                                            <span className="text-[11px] text-slate-400 font-mono">
+                                                /mese accesso completo
+                                            </span>
                                         </div>
 
-                                        <ul className="space-y-2 text-[11px] font-mono text-slate-200 border-t border-white/5 pt-3">
-                                            <li className="flex items-start gap-1.5">
-                                                <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                                        <ul className="space-y-2 text-xs text-slate-200 border-t border-white/[0.07] pt-3.5">
+                                            <li className="flex items-start gap-2">
+                                                <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0 mt-0.5" />
                                                 <span>Tutte le funzioni Plus</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
-                                                <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-                                                <strong className="text-white">Gemini Copilot Risk Manager predittivo</strong>
+                                            <li className="flex items-start gap-2">
+                                                <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0 mt-0.5" />
+                                                <strong className="text-white">
+                                                    Gemini Copilot Risk Manager predittivo
+                                                </strong>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
-                                                <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-                                                <span>Export report fiscali & prop firm</span>
+                                            <li className="flex items-start gap-2">
+                                                <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0 mt-0.5" />
+                                                <span>Export report fiscali &amp; prop firm</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
-                                                <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-                                                <span>Heatmap avanzata & tilt predittivo</span>
+                                            <li className="flex items-start gap-2">
+                                                <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0 mt-0.5" />
+                                                <span>Heatmap avanzata &amp; tilt predittivo</span>
                                             </li>
-                                            <li className="flex items-start gap-1.5">
-                                                <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                                            <li className="flex items-start gap-2">
+                                                <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0 mt-0.5" />
                                                 <span>Priorità news flash istituzionali</span>
                                             </li>
                                         </ul>
@@ -614,183 +636,189 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             showToast('Piano aggiornato a PREMIUM.');
                                         }}
                                         disabled={selectedPlan === 'Premium'}
-                                        className={`w-full mt-4 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
+                                        className={`w-full mt-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                             selectedPlan === 'Premium'
-                                                ? 'bg-[#1D68BD] text-white font-black cursor-not-allowed shadow-[0_0_15px_#1D68BD]'
-                                                : 'bg-[#1D68BD] hover:bg-[#15549c] text-white font-bold'
+                                                ? 'bg-[#F59E0B]/20 text-[#FACC15] border border-[#F59E0B]/50 cursor-not-allowed'
+                                                : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#05110C] font-black cursor-pointer'
                                         }`}
                                     >
-                                        {selectedPlan === 'Premium' ? 'Piano Attuale' : 'Upgrade a Premium'}
+                                        {selectedPlan === 'Premium'
+                                            ? 'Piano Attuale'
+                                            : 'Upgrade a Premium'}
                                     </button>
                                 </div>
-
                             </div>
-
                         </div>
                     )}
 
-                    {/* SECTION 4: ENCRYPTION & ACCESS */}
+                    {/* SECTION 4: ENCRYPTION & SESSIONS */}
                     {activeSection === 'SECURITY' && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
-                            
+                        <div className="space-y-5 animate-in fade-in duration-150">
                             {/* Security Badge */}
-                            <div className="p-4 rounded-2xl bg-[#111318] border border-white/[0.08] flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 flex items-center justify-center">
+                            <div className="p-5 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-3.5">
+                                    <div className="w-10 h-10 rounded-xl bg-[#10B981]/12 border border-[#10B981]/35 flex items-center justify-center shrink-0">
                                         <ShieldCheck className="w-5 h-5 text-[#10B981]" />
                                     </div>
                                     <div>
-                                        <div className="text-xs font-bold text-white font-mono">
+                                        <div className="text-sm font-bold text-white font-mono">
                                             {encryptionBadge}
                                         </div>
-                                        <div className="text-[10px] text-slate-400 font-mono">
+                                        <div className="text-xs text-slate-400">
                                             Crittografia end-to-end con firma client SHA-512
                                         </div>
                                     </div>
                                 </div>
 
-                                <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40 flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping" />
+                                <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 inline-flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
                                     ATTIVO
                                 </span>
                             </div>
 
-                            {/* Password Change Form */}
-                            <div className="p-5 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-3">
-                                <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
-                                    <div className="flex items-center gap-2">
-                                        <KeyRound className="w-4 h-4 text-cyan-400" />
-                                        <span className="text-xs font-mono font-bold text-white uppercase">
-                                            Modifica Password Crittografica
-                                        </span>
-                                    </div>
-
-                                    {!isChangingPassword && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsChangingPassword(true)}
-                                            className="px-2.5 py-1 rounded-lg bg-[#08090C] hover:bg-white/10 text-xs font-mono font-bold text-slate-300 border border-white/10"
-                                        >
-                                            Modifica
-                                        </button>
-                                    )}
-                                </div>
-
-                                {isChangingPassword ? (
-                                    <form onSubmit={handlePasswordChangeSubmit} className="space-y-3 font-mono">
-                                        <input
-                                            type="password"
-                                            placeholder="Password Corrente"
-                                            value={currentPassword}
-                                            onChange={(e) => setCurrentPassword(e.target.value)}
-                                            className="w-full h-10 px-3 rounded-xl bg-[#08090C] border border-white/[0.08] text-xs text-white"
-                                        />
-                                        <input
-                                            type="password"
-                                            placeholder="Nuova Password (min 8 caratteri)"
-                                            value={newPassword}
-                                            onChange={(e) => setNewPassword(e.target.value)}
-                                            className="w-full h-10 px-3 rounded-xl bg-[#08090C] border border-white/[0.08] text-xs text-white"
-                                        />
-                                        <input
-                                            type="password"
-                                            placeholder="Conferma Nuova Password"
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            className="w-full h-10 px-3 rounded-xl bg-[#08090C] border border-white/[0.08] text-xs text-white"
-                                        />
-                                        <div className="flex gap-2 pt-1">
-                                            <button
-                                                type="submit"
-                                                className="px-4 py-2 rounded-xl bg-[#10B981] text-[#08090C] font-black text-xs cursor-pointer"
-                                            >
-                                                Salva Password
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsChangingPassword(false)}
-                                                className="px-4 py-2 rounded-xl bg-[#08090C] text-slate-400 text-xs cursor-pointer border border-white/5"
-                                            >
-                                                Annulla
-                                            </button>
-                                        </div>
-                                    </form>
-                                ) : (
-                                    <p className="text-[11px] text-slate-400 font-mono">
-                                        Ultimo cambio password: 14 giorni fa. Le sessioni rimangono crittografate.
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Active Sessions */}
-                            <div className="p-5 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-3">
-                                <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
-                                    <div className="flex items-center gap-2">
-                                        <Smartphone className="w-4 h-4 text-[#10B981]" />
-                                        <span className="text-xs font-mono font-bold text-white uppercase">
-                                            Sessioni Attive Dispositivi
-                                        </span>
-                                    </div>
-
-                                    {activeSessions.length > 1 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                terminateOtherSessions();
-                                                showToast('Tutte le altre sessioni sono state terminate.');
-                                            }}
-                                            className="text-[10px] font-mono text-[#DC2626] hover:underline"
-                                        >
-                                            Termina altre sessioni
-                                        </button>
-                                    )}
-                                </div>
-
-                                <div className="space-y-2 font-mono text-xs">
-                                    {activeSessions.map(session => (
-                                        <div
-                                            key={session.id}
-                                            className="p-3 rounded-xl bg-[#08090C] border border-white/5 flex items-center justify-between"
-                                        >
-                                            <div className="flex items-center gap-2.5">
-                                                {session.device.includes('iPhone') ? (
-                                                    <Smartphone className="w-4 h-4 text-[#10B981]" />
-                                                ) : (
-                                                    <Laptop className="w-4 h-4 text-cyan-400" />
-                                                )}
-                                                <div>
-                                                    <div className="text-white font-bold flex items-center gap-1.5">
-                                                        <span>{session.device}</span>
-                                                        {session.isCurrent && (
-                                                            <span className="px-1.5 py-0.2 rounded text-[8px] bg-[#10B981]/20 text-[#10B981]">
-                                                                QUESTO DISPOSITIVO
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="text-[10px] text-slate-400">
-                                                        {session.browser} • {session.ip}
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <span className="text-[10px] text-slate-500">
-                                                {session.lastActive}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                                {/* Password Change Form */}
+                                <div className="p-5 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 space-y-3.5">
+                                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                                        <div className="flex items-center gap-2">
+                                            <KeyRound className="w-4 h-4 text-[#10B981]" />
+                                            <span className="text-xs font-mono font-bold text-white uppercase">
+                                                Modifica Password Crittografica
                                             </span>
                                         </div>
-                                    ))}
+
+                                        {!isChangingPassword && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsChangingPassword(true)}
+                                                className="px-3 py-1 rounded-lg bg-[#111827] hover:bg-white/10 text-xs font-medium text-slate-200 border border-slate-400/20 cursor-pointer"
+                                            >
+                                                Modifica
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {isChangingPassword ? (
+                                        <form
+                                            onSubmit={handlePasswordChangeSubmit}
+                                            className="space-y-3 font-mono"
+                                        >
+                                            <input
+                                                type="password"
+                                                placeholder="Password Corrente"
+                                                value={currentPassword}
+                                                onChange={(e) => setCurrentPassword(e.target.value)}
+                                                className="w-full h-10 px-3.5 rounded-xl bg-[#111827]/90 border border-slate-400/18 text-xs text-white focus:border-[#10B981] focus:outline-none"
+                                            />
+                                            <input
+                                                type="password"
+                                                placeholder="Nuova Password (min 8 caratteri)"
+                                                value={newPassword}
+                                                onChange={(e) => setNewPassword(e.target.value)}
+                                                className="w-full h-10 px-3.5 rounded-xl bg-[#111827]/90 border border-slate-400/18 text-xs text-white focus:border-[#10B981] focus:outline-none"
+                                            />
+                                            <input
+                                                type="password"
+                                                placeholder="Conferma Nuova Password"
+                                                value={confirmPassword}
+                                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                                className="w-full h-10 px-3.5 rounded-xl bg-[#111827]/90 border border-slate-400/18 text-xs text-white focus:border-[#10B981] focus:outline-none"
+                                            />
+                                            <div className="flex gap-2 pt-1">
+                                                <button
+                                                    type="submit"
+                                                    className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#05110C] font-bold text-xs cursor-pointer"
+                                                >
+                                                    Salva Password
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsChangingPassword(false)}
+                                                    className="px-4 py-2 rounded-xl bg-[#111827] text-slate-300 hover:text-white text-xs cursor-pointer border border-slate-400/15"
+                                                >
+                                                    Annulla
+                                                </button>
+                                            </div>
+                                        </form>
+                                    ) : (
+                                        <p className="text-xs text-slate-400 leading-relaxed">
+                                            Ultimo cambio password: 14 giorni fa. Le sessioni rimangono crittografate con standard istituzionale AES-256.
+                                        </p>
+                                    )}
+                                </div>
+
+                                {/* Active Sessions */}
+                                <div className="p-5 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 space-y-3.5">
+                                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                                        <div className="flex items-center gap-2">
+                                            <Smartphone className="w-4 h-4 text-[#10B981]" />
+                                            <span className="text-xs font-mono font-bold text-white uppercase">
+                                                Sessioni Attive Dispositivi
+                                            </span>
+                                        </div>
+
+                                        {activeSessions.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    terminateOtherSessions();
+                                                    showToast(
+                                                        'Tutte le altre sessioni sono state terminate.'
+                                                    );
+                                                }}
+                                                className="text-[11px] font-mono text-[#EF4444] hover:underline cursor-pointer"
+                                            >
+                                                Termina altre sessioni
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2.5 font-mono text-xs">
+                                        {activeSessions.map((session) => (
+                                            <div
+                                                key={session.id}
+                                                className="p-3 rounded-xl bg-[#111827]/80 border border-white/[0.06] flex items-center justify-between gap-2"
+                                            >
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                    {session.device.includes('iPhone') ? (
+                                                        <Smartphone className="w-4 h-4 text-[#10B981] shrink-0" />
+                                                    ) : (
+                                                        <Laptop className="w-4 h-4 text-slate-300 shrink-0" />
+                                                    )}
+                                                    <div className="min-w-0">
+                                                        <div className="text-white font-bold flex items-center gap-1.5 flex-wrap">
+                                                            <span className="truncate">
+                                                                {session.device}
+                                                            </span>
+                                                            {session.isCurrent && (
+                                                                <span className="px-1.5 py-0.5 rounded text-[9px] bg-[#10B981]/20 text-[#10B981]">
+                                                                    QUESTO DISPOSITIVO
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className="text-[10px] text-slate-400 truncate">
+                                                            {session.browser} • {session.ip}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <span className="text-[10px] text-slate-500 shrink-0">
+                                                    {session.lastActive}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
-
                         </div>
                     )}
 
                     {/* SECTION 5: PAYMENT PROTOCOLS */}
                     {activeSection === 'PAYMENTS' && (
-                        <div className="space-y-4 animate-in fade-in duration-200">
-                            
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-in fade-in duration-150">
                             {/* Current Payment Method */}
-                            <div className="p-5 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-3">
-                                <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 space-y-4">
+                                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                                     <div className="flex items-center gap-2">
                                         <CreditCard className="w-4 h-4 text-[#10B981]" />
                                         <span className="text-xs font-mono font-bold text-white uppercase">
@@ -802,27 +830,27 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     </span>
                                 </div>
 
-                                <div className="p-4 rounded-xl bg-[#08090C] border border-white/5 flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-7 rounded bg-slate-800 border border-white/10 flex items-center justify-center font-mono font-bold text-[10px] text-white">
+                                <div className="p-4 rounded-xl bg-[#111827]/85 border border-white/[0.07] flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-11 h-7 rounded-md bg-slate-800 border border-white/10 flex items-center justify-center font-mono font-bold text-[10px] text-white shrink-0">
                                             MC
                                         </div>
-                                        <div>
-                                            <div className="font-mono text-sm font-bold text-white">
+                                        <div className="min-w-0">
+                                            <div className="font-mono text-sm font-bold text-white truncate">
                                                 {paymentMethod.label}
                                             </div>
-                                            <div className="font-mono text-[10px] text-slate-400">
+                                            <div className="font-mono text-[11px] text-slate-400">
                                                 Scadenza: {paymentMethod.expires || '12/28'}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[#10B981]/15 text-[#10B981]">
+                                    <span className="px-2.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 shrink-0">
                                         PREDEFINITO
                                     </span>
                                 </div>
 
-                                <div className="flex gap-2 pt-1 font-mono text-xs">
+                                <div className="grid grid-cols-2 gap-2.5 pt-1 font-mono text-xs">
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -833,7 +861,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             });
                                             showToast('Carta di pagamento aggiornata via Stripe.');
                                         }}
-                                        className="flex-1 py-2 rounded-xl bg-[#08090C] hover:bg-white/5 border border-white/10 text-white font-bold"
+                                        className="py-2.5 rounded-xl bg-[#111827] hover:bg-white/[0.08] border border-slate-400/20 text-white font-semibold cursor-pointer transition"
                                     >
                                         Aggiorna Carta
                                     </button>
@@ -845,9 +873,11 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                 label: 'Web3 Wallet •••• 0x7A4b (USDC)',
                                                 expires: 'Multi-Chain'
                                             });
-                                            showToast('Metodo aggiornato a Web3 Crypto Checkout (USDC).');
+                                            showToast(
+                                                'Metodo aggiornato a Web3 Crypto Checkout (USDC).'
+                                            );
                                         }}
-                                        className="flex-1 py-2 rounded-xl bg-[#08090C] hover:bg-white/5 border border-white/10 text-cyan-300 font-bold"
+                                        className="py-2.5 rounded-xl bg-[#111827] hover:bg-white/[0.08] border border-slate-400/20 text-[#FACC15] font-semibold cursor-pointer transition"
                                     >
                                         Collega Web3 Crypto
                                     </button>
@@ -855,12 +885,12 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                             </div>
 
                             {/* Invoices History */}
-                            <div className="p-5 rounded-2xl bg-[#111318] border border-white/[0.08] space-y-3">
-                                <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-[#0B101B]/85 border border-slate-400/15 space-y-4">
+                                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                                     <div className="flex items-center gap-2">
-                                        <FileText className="w-4 h-4 text-cyan-400" />
+                                        <FileText className="w-4 h-4 text-[#10B981]" />
                                         <span className="text-xs font-mono font-bold text-white uppercase">
-                                            Cronologia Fatture & Ricevute Fiscali
+                                            Cronologia Fatture &amp; Ricevute Fiscali
                                         </span>
                                     </div>
                                     <span className="text-[10px] font-mono text-slate-400">
@@ -868,11 +898,11 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     </span>
                                 </div>
 
-                                <div className="space-y-2 font-mono text-xs">
-                                    {invoices.map(inv => (
+                                <div className="space-y-2.5 font-mono text-xs">
+                                    {invoices.map((inv) => (
                                         <div
                                             key={inv.id}
-                                            className="p-3 rounded-xl bg-[#08090C] border border-white/5 flex items-center justify-between"
+                                            className="p-3.5 rounded-xl bg-[#111827]/80 border border-white/[0.06] flex items-center justify-between gap-2"
                                         >
                                             <div>
                                                 <div className="text-white font-bold">
@@ -883,8 +913,10 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                 </div>
                                             </div>
 
-                                            <div className="text-right flex items-center gap-2.5">
-                                                <span className="text-white font-bold">{inv.amount}</span>
+                                            <div className="text-right flex items-center gap-2.5 shrink-0">
+                                                <span className="text-white font-bold tabular-nums">
+                                                    {inv.amount}
+                                                </span>
                                                 <span className="px-2 py-0.5 rounded text-[9px] font-black bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
                                                     {inv.status}
                                                 </span>
@@ -893,27 +925,41 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     ))}
                                 </div>
                             </div>
-
                         </div>
                     )}
-
                 </div>
 
-                {/* 4. MODAL FOOTER */}
-                <div className="p-4 border-t border-white/[0.08] bg-[#111318]/90 flex items-center justify-between shrink-0">
-                    <span className="text-[10px] font-mono text-slate-400">
-                        VALUTA: <strong className="text-[#10B981]">{baseCurrency.code} ({baseCurrency.symbol})</strong> • PIANO: <strong className="text-white">{selectedPlan}</strong>
+                {/* 4. FIXED FOOTER */}
+                <div className="px-5 sm:px-7 py-4 border-t border-white/[0.08] bg-[#080C14]/95 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <span className="text-xs font-mono text-slate-400">
+                        VALUTA:{' '}
+                        <strong className="text-[#10B981]">
+                            {baseCurrency.code} ({baseCurrency.symbol})
+                        </strong>{' '}
+                        • PIANO: <strong className="text-[#10B981]">{selectedPlan}</strong>
                     </span>
 
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#08090C] font-black font-mono text-xs transition active:scale-95 shadow-lg shadow-[#10B981]/20 cursor-pointer"
-                    >
-                        Salva & Chiudi
-                    </button>
-                </div>
+                    <div className="flex items-center gap-2.5">
+                        {onRequestLogout && (
+                            <button
+                                type="button"
+                                onClick={onRequestLogout}
+                                className="h-10 px-4 rounded-xl bg-[#EF4444]/[0.08] hover:bg-[#EF4444]/20 border border-[#EF4444]/45 hover:border-[#EF4444]/75 text-[#F87171] hover:text-rose-200 text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer active:scale-95"
+                            >
+                                <LogOut className="w-3.5 h-3.5" />
+                                <span>Esci</span>
+                            </button>
+                        )}
 
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="h-10 px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#05110C] font-bold text-xs transition active:scale-95 shadow-[0_0_20px_rgba(16,185,129,0.28)] cursor-pointer"
+                        >
+                            Salva &amp; Chiudi
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     );

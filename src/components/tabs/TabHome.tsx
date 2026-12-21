@@ -27,11 +27,10 @@ import { buildTradyxLiveContext } from '../../services/tradyxNeuralContext';
 import { AtlasLiveAsset } from '../../types/atlas';
 import { UserAccount } from '../../types/auth';
 import { AppTab } from '../BottomNavBar';
-import { ProfileProtocolModal } from '../ProfileProtocolModal';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
 import { formatInstrumentPrice } from '../../utils/tradeMath';
-import { Settings, Star, Globe, PlusCircle } from 'lucide-react';
+import { Star, Globe, PlusCircle } from 'lucide-react';
 
 type EquityRange = '1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL';
 
@@ -136,8 +135,6 @@ export const TabHome: React.FC<TabHomeProps> = ({
         protocolName,
         monthlyBudget,
         selectedPlan,
-        isProfileModalOpen,
-        setIsProfileModalOpen,
         formatMoney,
         convertFromLedger
     } = useSettingsStore();
@@ -472,15 +469,6 @@ export const TabHome: React.FC<TabHomeProps> = ({
                                 </button>
                             </div>
                         </div>
-
-                        <button
-                            type="button"
-                            onClick={() => setIsProfileModalOpen(true)}
-                            className="w-8 h-8 rounded-lg bg-[#0B101B]/75 hover:bg-white/[0.08] border border-white/[0.12] hover:border-[#F59E0B]/60 text-slate-300 hover:text-[#FACC15] flex items-center justify-center shrink-0 transition cursor-pointer"
-                            title="Impostazioni Profilo & Protocollo"
-                        >
-                            <Settings className="w-4 h-4" />
-                        </button>
                     </div>
 
                     {/* Alice AI Discipline Status Pill */}
@@ -1032,12 +1020,6 @@ export const TabHome: React.FC<TabHomeProps> = ({
             <footer className="w-full pt-1 text-center text-[10px] font-mono text-slate-500 tracking-wide">
                 Connected • Node #01 • {UNIQUE_COUNTRIES_COUNT} Countries Active • Latency: 18ms • Live Stream 1s • Tradyx Terminal OS v2.4
             </footer>
-
-            {/* FULL SCREEN PROFILE & PROTOCOL SETTINGS MODAL */}
-            <ProfileProtocolModal
-                isOpen={isProfileModalOpen}
-                onClose={() => setIsProfileModalOpen(false)}
-            />
         </div>
     );
 };

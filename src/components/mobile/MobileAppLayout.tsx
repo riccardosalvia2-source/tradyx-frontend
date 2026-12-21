@@ -2,10 +2,11 @@
 // TRADYX UNIFIED RESPONSIVE APP LAYOUT (src/components/mobile/MobileAppLayout.tsx)
 // Desktop (>= 768px): 2-Tier Obsidian Glass Top Header (Live 1s Tape + Navbar)
 // Mobile (< 768px): Compact Live 1s Tape + Thumb-Friendly 7-Tab Bottom Nav
+// Global Modals: ProfileProtocolModal (with Esci -> LogoutConfirmModal)
 // ============================================================================
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { LogOut, User } from 'lucide-react';
+import { User } from 'lucide-react';
 import { UserAccount } from '../../types/auth';
 import { BottomNavBar, AppTab } from '../BottomNavBar';
 import { DesktopTopHeader } from '../layout/DesktopTopHeader';
@@ -16,6 +17,7 @@ import { TabStats } from '../tabs/TabStats';
 import { TabWallet } from '../tabs/TabWallet';
 import { TabAICoach } from '../tabs/TabAICoach';
 import { AtlasTerminalView } from '../atlas/AtlasTerminalView';
+import { ProfileProtocolModal } from '../ProfileProtocolModal';
 import { LogoutConfirmModal, LogoutMode } from '../LogoutConfirmModal';
 import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 import { CurrencySelector } from '../ui/CurrencySelector';
@@ -24,6 +26,7 @@ import {
     recordNeuralEvent
 } from '../../services/tradyxNeuralContext';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { GlobalHub, AtlasLiveAsset } from '../../types/atlas';
 
 interface MobileAppLayoutProps {
@@ -53,6 +56,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     });
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false);
     const [requestedAtlasHub, setRequestedAtlasHub] = useState<GlobalHub | null>(null);
+    const { isProfileModalOpen, setIsProfileModalOpen } = useSettingsStore();
 
     const setActiveTab = useCallback((tab: AppTab) => {
         setActiveTabState(tab);
@@ -150,6 +154,11 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
         [onLogout]
     );
 
+    const handleRequestLogoutFromProfile = useCallback(() => {
+        setIsProfileModalOpen(false);
+        setIsLogoutModalOpen(true);
+    }, [setIsProfileModalOpen]);
+
     return (
         <div className="w-full min-h-[100dvh] bg-[#0B101B] flex flex-col selection:bg-[#F59E0B] selection:text-[#0B101B] relative">
             {/* Soft Ambient Radial Background Lights for 2K Obsidian Glass Depth */}
@@ -170,7 +179,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                 onSelectGlobalHub={handleSelectGlobalHub}
                 onSelectGlobalAsset={handleTradeFromAtlas}
                 onTickerBarAssetClick={handleTickerBarAssetClick}
-                onOpenLogout={() => setIsLogoutModalOpen(true)}
+                onOpenProfile={() => setIsProfileModalOpen(true)}
             />
 
             {/* Main Viewport Container: Full-Bleed for ATLAS; Natural Scrollable 1440px Shell for Other Tabs */}
@@ -181,19 +190,18 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                         : 'w-full max-w-[1440px] mx-auto text-white overflow-x-hidden relative z-10 block h-auto md:py-2'
                 }
             >
-                {/* Mobile-Only Top-Right Quick Access Bar (Currency + "Profilo / Esci") */}
+                {/* Mobile-Only Top-Right Quick Access Bar (Currency + "Profilo") */}
                 {showMobileQuickProfilePill && (
                     <div className="md:hidden w-full px-3 sm:px-4 pt-2 pb-0.5 flex items-center justify-end gap-2 z-40">
                         <CurrencySelector compact align="right" />
                         <button
                             type="button"
-                            onClick={() => setIsLogoutModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#101726]/90 hover:bg-white/[0.1] border border-white/15 hover:border-[#10B981]/55 text-[10px] font-mono font-bold text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
-                            title="Gestisci profilo o esci dall'account"
+                            onClick={() => setIsProfileModalOpen(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0D1320]/95 hover:bg-white/[0.1] border border-slate-400/20 hover:border-[#10B981]/55 text-[11px] font-medium text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
+                            title="Apri Profilo & Protocol Settings"
                         >
-                            <User className="w-3 h-3 text-[#10B981]" />
-                            <span>Profilo / Esci</span>
-                            <LogOut className="w-3 h-3 text-rose-400" />
+                            <User className="w-3.5 h-3.5 text-[#10B981]" />
+                            <span>Profilo</span>
                         </button>
                     </div>
                 )}
@@ -253,6 +261,13 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
 
                 {/* Mobile-Only Fixed Bottom Navigation Bar (< 768px; replaced on Desktop by 2-Tier Top Header) */}
                 <BottomNavBar activeTab={activeTab} setActiveTab={setActiveTab} />
+
+                {/* Global Wide Profile & Protocol Settings Modal */}
+                <ProfileProtocolModal
+                    isOpen={isProfileModalOpen}
+                    onClose={() => setIsProfileModalOpen(false)}
+                    onRequestLogout={handleRequestLogoutFromProfile}
+                />
 
                 {/* Global Logout Confirmation Modal (30-day GDPR retention vs immediate wipe) */}
                 <LogoutConfirmModal
