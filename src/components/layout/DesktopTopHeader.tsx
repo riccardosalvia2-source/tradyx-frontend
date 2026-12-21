@@ -104,7 +104,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
             <TopGlobalTickerBar onSelectAsset={onTickerBarAssetClick} />
 
             {/* TIER 2: Institutional Obsidian Glass Desktop Navbar (>= 768px) */}
-            <header className="hidden md:flex w-full h-14 px-3 lg:px-5 bg-[#0A0F1A]/94 backdrop-blur-2xl border-b border-white/[0.1] items-center justify-between gap-3 lg:gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.4)] overflow-x-clip">
+            <header className="hidden md:flex relative z-50 w-full h-14 px-3 lg:px-5 bg-[#0A0F1A]/94 backdrop-blur-2xl border-b border-white/[0.1] items-center justify-between gap-3 lg:gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
                 {/* Left: TRADYX • ATLAS Logo (Compact & Unclippable) */}
                 <button
                     type="button"
