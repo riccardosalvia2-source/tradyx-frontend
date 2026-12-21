@@ -37,6 +37,7 @@ export type ChartDataSource =
     | 'twelvedata'
     | 'eodhd'
     | 'yahoo'
+    | 'cnbc'
     | 'coingecko'
     | 'cache'
     | 'error';

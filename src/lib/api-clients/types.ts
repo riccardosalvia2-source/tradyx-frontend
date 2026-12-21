@@ -30,6 +30,7 @@ export type CandleSource =
     | 'twelvedata'
     | 'eodhd'
     | 'yahoo'
+    | 'cnbc'
     | 'coingecko'
     | 'cache'
     | 'error';
@@ -73,7 +74,7 @@ export interface NormalizedQuote {
     dayHigh?: number;
     dayLow?: number;
     volume?: number;
-    source: 'binance' | 'eodhd' | 'yahoo' | 'coingecko' | 'twelvedata' | 'finnhub' | 'fx_api';
+    source: 'binance' | 'eodhd' | 'yahoo' | 'cnbc' | 'coingecko' | 'twelvedata' | 'finnhub' | 'fx_api';
     updatedAt: string;
 }
 

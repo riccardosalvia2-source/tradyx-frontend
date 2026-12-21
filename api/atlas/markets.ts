@@ -22,6 +22,7 @@ import {
     isTwelveDataConfigured
 } from '../../src/lib/api-clients/twelveDataClient';
 import { fetchYahooQuotes } from '../../src/lib/api-clients/yahooClient';
+import { fetchCnbcQuotes } from '../../src/lib/api-clients/cnbcClient';
 import { getMarketStatusInfo } from '../../src/lib/api-clients/marketHours';
 import { normalizeCountryCodes } from '../../src/lib/api-clients/symbolMapper';
 
@@ -62,23 +63,44 @@ const CORE_GLOBAL_SYMBOLS = [
     'CAC40',
     'N225',
     'HSI',
+    'NIFTY50',
     'EUR/USD',
     'GBP/USD',
     'USD/JPY',
+    'USD/CHF',
+    'AUD/USD',
+    'USD/CAD',
+    'USD/CNY',
+    'DXY',
     'NVDA',
     'AAPL',
     'MSFT',
     'TSLA',
     'TSM',
+    'ASML.AS',
     'UCG.MI',
     'RACE.MI',
+    'MC.PA',
+    'SAP.DE',
     'XAU/USD',
     'XAG/USD',
     'WTI',
     'BRENT',
+    'NATGAS',
+    'COPPER',
     'US10Y',
+    'US2Y',
+    'BTP10Y',
+    'DE10Y',
+    'UK10Y',
+    'JP10Y',
+    'FR10Y',
     'SPY',
-    'QQQ'
+    'QQQ',
+    'VWCE',
+    'GLD',
+    'TLT',
+    'EEM'
 ];
 
 // Per-ticker warm SWR cache for traditional markets (60s open / 30m closed)
@@ -184,21 +206,28 @@ export async function fetchAllRealMarketsData(symbols: string[]): Promise<Market
             storeFresh(eod, 'eodhd');
         }
 
-        // 2c. Yahoo Finance (`yahoo-finance2` batched quote()) for indices, FX, commodities, global stocks
+        // 2c. CNBC single-request batch quotes (~150ms for ALL 40+ indices, stocks, commodities, bonds & FX — Vercel AWS-IP safe!)
         const afterEod = needFetch.filter((s) => !quotes[s]);
         if (afterEod.length > 0) {
-            const yh = await fetchYahooQuotes(afterEod);
+            const cnbc = await fetchCnbcQuotes(afterEod);
+            storeFresh(cnbc, 'cnbc');
+        }
+
+        // 2d. Yahoo Finance v8 Chart fallback for any symbol still missing after CNBC
+        const afterCnbc = needFetch.filter((s) => !quotes[s]);
+        if (afterCnbc.length > 0) {
+            const yh = await fetchYahooQuotes(afterCnbc);
             storeFresh(yh, 'yahoo');
         }
 
-        // 2d. Twelve Data throttled backup for anything still missing
+        // 2e. Twelve Data throttled backup for anything still missing
         const afterYh = needFetch.filter((s) => !quotes[s]);
         if (afterYh.length > 0 && isTwelveDataConfigured()) {
             const td = await fetchTwelveDataQuotes(afterYh);
             storeFresh(td, 'twelvedata');
         }
 
-        // 2e. Stale SWR fallback for any ticker whose live refresh timed out
+        // 2f. Stale SWR fallback for any ticker whose live refresh timed out
         for (const sym of needFetch) {
             if (!quotes[sym]) {
                 const stale = tradQuotesCache.get(sym);
@@ -207,14 +236,16 @@ export async function fetchAllRealMarketsData(symbols: string[]): Promise<Market
         }
     }
 
-    // 2f. Mirror canonical aliases so both display & provider keys resolve seamlessly
+    // 2g. Mirror canonical aliases so both display & provider keys resolve seamlessly
     const aliasPairs: Array<[string, string]> = [
         ['XAU/USD', 'GOLD'],
         ['XAG/USD', 'SILVER'],
         ['WTI', 'WTI OIL'],
         ['FTSE100', 'UKX'],
         ['CAC40', 'CAC'],
-        ['FTSEMIB', 'FTSE MIB']
+        ['FTSEMIB', 'FTSE MIB'],
+        ['ASML.AS', 'ASML'],
+        ['SAP.DE', 'SAP']
     ];
     for (const [primary, alias] of aliasPairs) {
         if (quotes[primary] && !quotes[alias]) {

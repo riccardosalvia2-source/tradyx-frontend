@@ -171,6 +171,8 @@ const QUOTE_ALIASES: Record<string, string[]> = {
     UKX: ['FTSE100', 'UKX'],
     CAC: ['CAC40', 'CAC'],
     FTSEMIB: ['FTSEMIB', 'FTSE MIB'],
+    ASML: ['ASML', 'ASML.AS'],
+    SAP: ['SAP', 'SAP.DE'],
     'BTC/USD': ['BTC', 'BTC/USD'],
     'ETH/USD': ['ETH', 'ETH/USD'],
     'SOL/USD': ['SOL', 'SOL/USD']
@@ -203,20 +205,7 @@ function resolveQuoteFromSnapshot(
         }
     }
 
-    if (category === 'FOREX' && clean.includes('/')) {
-        const [base, quote] = clean.split('/');
-        const rBase = base === 'USD' ? 1 : snap.fx[base];
-        const rQuote = quote === 'USD' ? 1 : snap.fx[quote];
-        if (rBase && rQuote && rBase > 0 && rQuote > 0) {
-            const pairPrice = rQuote / rBase;
-            return {
-                price: Number(pairPrice.toFixed(pairPrice > 20 ? 2 : 4)),
-                changePct: 0,
-                source: 'fx_api'
-            };
-        }
-    }
-
+    // Check server quotes first (CNBC / Yahoo / Finnhub / EODHD — includes real daily % change!)
     const keys = QUOTE_ALIASES[clean] || [clean];
     for (const k of keys) {
         const q = snap.quotes[k];
@@ -228,6 +217,8 @@ function resolveQuoteFromSnapshot(
                     ? 'twelvedata'
                     : q.source === 'eodhd'
                     ? 'eodhd'
+                    : q.source === 'cnbc'
+                    ? 'cnbc'
                     : q.source === 'yahoo'
                     ? 'yahoo'
                     : 'live_engine';
@@ -237,6 +228,20 @@ function resolveQuoteFromSnapshot(
                 dayHigh: q.dayHigh,
                 dayLow: q.dayLow,
                 source: src
+            };
+        }
+    }
+
+    if (category === 'FOREX' && clean.includes('/')) {
+        const [base, quote] = clean.split('/');
+        const rBase = base === 'USD' ? 1 : snap.fx[base];
+        const rQuote = quote === 'USD' ? 1 : snap.fx[quote];
+        if (rBase && rQuote && rBase > 0 && rQuote > 0) {
+            const pairPrice = rQuote / rBase;
+            return {
+                price: Number(pairPrice.toFixed(pairPrice > 20 ? 2 : 4)),
+                changePct: 0,
+                source: 'fx_api'
             };
         }
     }
@@ -616,7 +621,7 @@ export async function fetchPublicLiveQuotes(forceRefresh = false): Promise<LiveQ
         try {
             const authHeaders = await getApiAuthHeaders();
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 5000);
+            const timer = setTimeout(() => controller.abort(), 10000);
             const res = await fetch('/api/atlas/markets', {
                 headers: authHeaders,
                 signal: controller.signal

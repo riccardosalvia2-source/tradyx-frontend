@@ -16,6 +16,7 @@ import { isFinnhubConfigured } from '../../src/lib/api-clients/finnhubClient';
 import { isTwelveDataConfigured } from '../../src/lib/api-clients/twelveDataClient';
 import { probeBinanceHealth } from '../../src/lib/api-clients/binanceClient';
 import { probeYahooHealth } from '../../src/lib/api-clients/yahooClient';
+import { probeCnbcHealth } from '../../src/lib/api-clients/cnbcClient';
 
 interface ProviderHealth {
     configured: boolean;
@@ -38,6 +39,7 @@ export interface MarketsHealthResponse {
     providers: {
         binance: ProviderHealth;
         coingecko: ProviderHealth;
+        cnbc: ProviderHealth;
         yahoo: ProviderHealth;
         finnhub: ProviderHealth;
         twelvedata: ProviderHealth;
@@ -89,9 +91,10 @@ export async function sendMarketsHealthResponse(res: ApiResponse): Promise<void>
                     !process.env.COINGECKO_API_KEY?.startsWith('your_')
             );
 
-            const [binanceProbe, yahooProbe, cgProbe, finnhubProbe, tdProbe, eodhdProbe] =
+            const [binanceProbe, cnbcProbe, yahooProbe, cgProbe, finnhubProbe, tdProbe, eodhdProbe] =
                 await Promise.all([
                     probeBinanceHealth(),
+                    probeCnbcHealth(),
                     probeYahooHealth(),
                     probeHttpJson(
                         'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd'
@@ -135,6 +138,14 @@ export async function sendMarketsHealthResponse(res: ApiResponse): Promise<void>
                     httpStatus: cgProbe.status,
                     latencyMs: cgProbe.latencyMs,
                     samplePrice: cgProbe.json?.bitcoin?.usd
+                },
+                cnbc: {
+                    configured: true,
+                    requiresKey: false,
+                    ok: cnbcProbe.ok,
+                    httpStatus: cnbcProbe.httpStatus,
+                    latencyMs: cnbcProbe.latencyMs,
+                    samplePrice: cnbcProbe.samplePrice
                 },
                 yahoo: {
                     configured: true,
@@ -206,6 +217,7 @@ export async function sendMarketsHealthResponse(res: ApiResponse): Promise<void>
 
             const cryptoHealthy = providers.binance.ok || providers.coingecko.ok;
             const tradHealthy =
+                providers.cnbc.ok ||
                 providers.yahoo.ok ||
                 providers.finnhub.ok ||
                 providers.twelvedata.ok ||

@@ -123,7 +123,7 @@ export interface AtlasLiveAsset {
     unit?: string;       // e.g. '%', '$', 'pts'
     decimals?: number;
     sparkline: number[];
-    source: 'binance_ws' | 'binance' | 'coingecko' | 'finnhub' | 'twelvedata' | 'eodhd' | 'yahoo' | 'fx_api' | 'live_engine' | 'cache' | 'error';
+    source: 'binance_ws' | 'binance' | 'coingecko' | 'finnhub' | 'twelvedata' | 'eodhd' | 'yahoo' | 'cnbc' | 'fx_api' | 'live_engine' | 'cache' | 'error';
     marketStatus?: 'open' | 'closed';
     isRealQuote?: boolean;
     lastUpdatedAt?: string;

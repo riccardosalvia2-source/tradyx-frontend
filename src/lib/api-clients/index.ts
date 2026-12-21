@@ -18,6 +18,7 @@ export * from './eodhdClient';
 export * from './twelveDataClient';
 export * from './finnhubClient';
 export * from './yahooClient';
+export * from './cnbcClient';
 export * from './coingeckoClient';
 export * from './macroClient';
 export * from './newsClient';
@@ -38,6 +39,7 @@ import { fetchBinanceKlines } from './binanceClient';
 import { fetchEodhdCandles, isEodhdConfigured } from './eodhdClient';
 import { fetchTwelveDataCandles, isTwelveDataConfigured } from './twelveDataClient';
 import { fetchYahooCandles } from './yahooClient';
+import { fetchCnbcCandles } from './cnbcClient';
 import { fetchCoinGeckoCandles } from './coingeckoClient';
 import {
     getCachedCandles,
@@ -175,7 +177,7 @@ export async function getMultiAssetCandles(
             }
         }
 
-        // 3. Yahoo Finance (`yahoo-finance2` + v8 chart backup)
+        // 3. Yahoo Finance v8 Chart API
         if (!candles || candles.length === 0) {
             candles = await fetchYahooCandles({ ...params, symbol: mapped.canonical, limit });
             if (candles && candles.length > 0) {
@@ -183,7 +185,20 @@ export async function getMultiAssetCandles(
             }
         }
 
-        // Weekend / off-hours safety: if 1m/5m/15m returned empty on initial load, fall back to Yahoo 1h -> 1D
+        // 4. CNBC Harmony Chart API (zero-key, Vercel/AWS IP safe fallback when Yahoo rate-limits!)
+        if (!candles || candles.length === 0) {
+            candles = await fetchCnbcCandles({
+                symbol: mapped.canonical,
+                interval,
+                to: params.to,
+                limit
+            });
+            if (candles && candles.length > 0) {
+                source = 'cnbc';
+            }
+        }
+
+        // Weekend / off-hours safety: if 1m/5m/15m returned empty on initial load, fall back to 1h -> 1D
         if ((!candles || candles.length === 0) && isIntraday && !isHistoricalSlice) {
             if (interval !== '1h') {
                 candles = await fetchYahooCandles({
@@ -191,6 +206,15 @@ export async function getMultiAssetCandles(
                     interval: '1h',
                     limit: Math.min(limit, 500)
                 });
+                if (candles && candles.length > 0) source = 'yahoo';
+            }
+            if (!candles || candles.length === 0) {
+                candles = await fetchCnbcCandles({
+                    symbol: mapped.canonical,
+                    interval: '1D',
+                    limit: Math.min(limit, 500)
+                });
+                if (candles && candles.length > 0) source = 'cnbc';
             }
             if (!candles || candles.length === 0) {
                 candles = await fetchYahooCandles({
@@ -198,9 +222,7 @@ export async function getMultiAssetCandles(
                     interval: '1D',
                     limit: Math.min(limit, 500)
                 });
-            }
-            if (candles && candles.length > 0) {
-                source = 'yahoo';
+                if (candles && candles.length > 0) source = 'yahoo';
             }
         }
     }

@@ -135,6 +135,7 @@ function getSourceBadge(
         eodhd: 'LIVE • EODHD',
         twelvedata: 'LIVE • TWELVE DATA',
         yahoo: 'LIVE • YAHOO',
+        cnbc: 'LIVE • CNBC',
         coingecko: 'LIVE • COINGECKO',
         cache: 'CACHE',
         error: 'ERRORE FEED'
