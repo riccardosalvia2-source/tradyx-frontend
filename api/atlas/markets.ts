@@ -138,7 +138,7 @@ export async function fetchAllRealMarketsData(symbols: string[]): Promise<Market
     const providersUsed: string[] = [];
     const equityStatus = getMarketStatusInfo('STOCKS');
     const fxStatus = getMarketStatusInfo('FOREX');
-    const tradTtlMs = (equityStatus.isOpen ? 60 : 1800) * 1000;
+    const tradTtlMs = (equityStatus.isOpen ? 30 : 1200) * 1000;
 
     // 1. Crypto (24/7): Binance Public `/api/v3/ticker/24hr` primary -> CoinGecko backup
     const [binanceTickers, fx] = await Promise.all([
@@ -388,7 +388,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const targetSymbols = symbols.length > 0 ? symbols : CORE_GLOBAL_SYMBOLS;
     const isQuotesMode = getQueryParam(req, 'mode') === 'quotes';
     const equityOpen = getMarketStatusInfo('STOCKS').isOpen;
-    const gatewayTtl = isQuotesMode ? (equityOpen ? 30 : 900) : 10;
+    const gatewayTtl = isQuotesMode ? (equityOpen ? 30 : 1200) : 10;
     const cacheKey = `tradyx:atlas:markets:v5:${iso2 || 'GLOBAL'}:${category}:${symbols.join(',') || 'CORE'}`;
 
     try {

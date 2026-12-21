@@ -169,15 +169,7 @@ export async function getMultiAssetCandles(
             }
         }
 
-        // 2. Twelve Data /time_series (only if TWELVEDATA_API_KEY is set, rate-limited 8 req/min)
-        if ((!candles || candles.length === 0) && isTwelveDataConfigured()) {
-            candles = await fetchTwelveDataCandles({ ...params, symbol: mapped.canonical, limit });
-            if (candles && candles.length > 0) {
-                source = 'twelvedata';
-            }
-        }
-
-        // 3. Yahoo Finance v8 Chart API
+        // 2. Yahoo Finance v8 Chart API (direct with browser User-Agent)
         if (!candles || candles.length === 0) {
             candles = await fetchYahooCandles({ ...params, symbol: mapped.canonical, limit });
             if (candles && candles.length > 0) {
@@ -185,7 +177,15 @@ export async function getMultiAssetCandles(
             }
         }
 
-        // 4. CNBC Harmony Chart API (zero-key, Vercel/AWS IP safe fallback when Yahoo rate-limits!)
+        // 3. Twelve Data /time_series (only if TWELVEDATA_API_KEY is set, rate-limited 8 req/min)
+        if ((!candles || candles.length === 0) && isTwelveDataConfigured()) {
+            candles = await fetchTwelveDataCandles({ ...params, symbol: mapped.canonical, limit });
+            if (candles && candles.length > 0) {
+                source = 'twelvedata';
+            }
+        }
+
+        // 4. CNBC Harmony Chart API (zero-key, Vercel/AWS IP safe fallback if Yahoo rate-limits!)
         if (!candles || candles.length === 0) {
             candles = await fetchCnbcCandles({
                 symbol: mapped.canonical,
