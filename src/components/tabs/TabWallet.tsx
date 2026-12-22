@@ -168,6 +168,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
     const [sectors, setSectors] = useState<SectorSlice[]>(loadStoredSectors);
     const [transfers, setTransfers] = useState<CashflowTransfer[]>(loadStoredTransfers);
     const [hoveredSectorId, setHoveredSectorId] = useState<string | null>(null);
+    const [selectedSectorId, setSelectedSectorId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -413,8 +414,9 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
     ]);
 
     // Donut SVG geometry (normalized to sum of sector percentages)
+    // viewBox 200x200, r=82, strokeWidth=15 -> innerRadius ~74% (wide 154-166px hole, zero text overlap)
     const donutGeometry = useMemo(() => {
-        const radius = 64;
+        const radius = 82;
         const circumference = 2 * Math.PI * radius;
         const totalPct = sectors.reduce((s, sec) => s + sec.pct, 0) || 100;
         let accumulated = 0;
@@ -422,7 +424,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         return sectors.map((sec) => {
             const normalizedPct = (sec.pct / totalPct) * 100;
             const segLen = (normalizedPct / 100) * circumference;
-            const gap = 3;
+            const gap = 3.5;
             const dashLength = Math.max(2, segLen - gap);
             const dashOffset = -accumulated;
             accumulated += segLen;
@@ -436,6 +438,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
             };
         });
     }, [sectors, walletData.baseBudget]);
+
+    const activeSectorId = hoveredSectorId ?? selectedSectorId;
+    const activeDonutSector = useMemo(
+        () => donutGeometry.find((s) => s.id === activeSectorId) ?? null,
+        [donutGeometry, activeSectorId]
+    );
 
     // Pagination for Movimenti & Cash Flow
     const totalPages = Math.max(1, Math.ceil(walletData.ledger.length / PAGE_SIZE));
@@ -683,87 +691,92 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-6 my-auto">
-                        {/* Interactive SVG Donut Chart */}
-                        <div className="relative w-44 h-44 sm:w-48 sm:h-48 shrink-0 flex items-center justify-center">
+                        {/* Interactive SVG Donut Chart (wide inner hole, perfectly centered label) */}
+                        <div className="relative w-52 h-52 sm:w-56 sm:h-56 shrink-0 flex items-center justify-center">
                             <svg
-                                viewBox="0 0 180 180"
-                                className="w-full h-full -rotate-90 overflow-visible"
+                                viewBox="0 0 200 200"
+                                className="w-full h-full -rotate-90 block"
                             >
                                 <circle
-                                    cx="90"
-                                    cy="90"
-                                    r="64"
+                                    cx="100"
+                                    cy="100"
+                                    r="82"
                                     fill="transparent"
                                     stroke="rgba(255,255,255,0.06)"
-                                    strokeWidth="22"
+                                    strokeWidth="15"
                                 />
                                 {donutGeometry.map((seg) => {
-                                    const isHovered = hoveredSectorId === seg.id;
+                                    const isFocused = activeSectorId === seg.id;
                                     const isDimmed =
-                                        hoveredSectorId !== null && hoveredSectorId !== seg.id;
+                                        activeSectorId !== null && activeSectorId !== seg.id;
                                     return (
                                         <circle
                                             key={seg.id}
-                                            cx="90"
-                                            cy="90"
-                                            r="64"
+                                            cx="100"
+                                            cy="100"
+                                            r="82"
                                             fill="transparent"
                                             stroke={seg.color}
-                                            strokeWidth={isHovered ? 26 : 22}
+                                            strokeWidth={isFocused ? 17 : 15}
                                             strokeDasharray={seg.dashArray}
                                             strokeDashoffset={seg.dashOffset}
-                                            opacity={isDimmed ? 0.35 : 1}
-                                            className="transition-all duration-200 cursor-pointer"
+                                            opacity={isDimmed ? 0.32 : 1}
+                                            className="transition-[stroke-width,opacity] duration-200 cursor-pointer"
                                             onMouseEnter={() => setHoveredSectorId(seg.id)}
                                             onMouseLeave={() => setHoveredSectorId(null)}
+                                            onClick={() =>
+                                                setSelectedSectorId((prev) =>
+                                                    prev === seg.id ? null : seg.id
+                                                )
+                                            }
                                         />
                                     );
                                 })}
                             </svg>
 
-                            {/* Donut Center Label */}
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
-                                {hoveredSectorId ? (
-                                    (() => {
-                                        const active = donutGeometry.find(
-                                            (s) => s.id === hoveredSectorId
-                                        );
-                                        if (!active) return null;
-                                        return (
-                                            <>
-                                                <span className="text-sm sm:text-base font-black text-white font-mono tabular-nums">
-                                                    {formatMoney(active.amount, false)}
-                                                </span>
-                                                <span className="text-[11px] text-slate-400 mt-0.5">
-                                                    {active.label} ({active.normalizedPct}%)
-                                                </span>
-                                            </>
-                                        );
-                                    })()
-                                ) : (
-                                    <>
-                                        <span className="text-base sm:text-lg font-black text-white font-mono tabular-nums">
-                                            {formatMoney(walletData.baseBudget, false)}
-                                        </span>
-                                        <span className="text-[11px] text-slate-400 mt-0.5">
-                                            Budget Mensile
-                                        </span>
-                                    </>
-                                )}
+                            {/* Donut Center Label (single clean block, always inside the dark hole) */}
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-5">
+                                <span className="text-base sm:text-lg font-bold text-white font-mono tabular-nums leading-tight whitespace-nowrap">
+                                    {activeDonutSector
+                                        ? formatMoney(activeDonutSector.amount, false)
+                                        : formatMoney(walletData.baseBudget, false)}
+                                </span>
+                                <span className="text-[11px] text-slate-400 mt-0.5 max-w-[125px] inline-flex items-center justify-center gap-1.5">
+                                    {activeDonutSector ? (
+                                        <>
+                                            <span
+                                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                                style={{ backgroundColor: activeDonutSector.color }}
+                                            />
+                                            <span className="truncate">
+                                                {activeDonutSector.label} ({activeDonutSector.normalizedPct}%)
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <span className="truncate">Budget Mensile</span>
+                                    )}
+                                </span>
                             </div>
                         </div>
 
                         {/* Ordered Sector Legend */}
                         <div className="flex-1 w-full space-y-2.5">
                             {donutGeometry.map((seg) => {
-                                const isHovered = hoveredSectorId === seg.id;
+                                const isFocused = activeSectorId === seg.id;
                                 return (
                                     <div
                                         key={seg.id}
                                         onMouseEnter={() => setHoveredSectorId(seg.id)}
                                         onMouseLeave={() => setHoveredSectorId(null)}
-                                        className={`flex items-center justify-between gap-3 px-2 py-1 rounded-lg transition cursor-pointer ${
-                                            isHovered ? 'bg-white/[0.05]' : ''
+                                        onClick={() =>
+                                            setSelectedSectorId((prev) =>
+                                                prev === seg.id ? null : seg.id
+                                            )
+                                        }
+                                        className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
+                                            isFocused
+                                                ? 'bg-white/[0.06] ring-1 ring-white/10'
+                                                : 'hover:bg-white/[0.03]'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
