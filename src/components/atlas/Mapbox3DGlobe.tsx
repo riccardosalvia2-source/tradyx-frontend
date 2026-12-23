@@ -3,12 +3,13 @@
 // (src/components/atlas/Mapbox3DGlobe.tsx)
 // - Native Three.js WebGL sphere (96x96) with 4K equirectangular NASA Black Marble
 //   (/textures/earth-night.jpg) + real NASA topology bumpMap (/textures/earth-topology.png)
-// - Crisp Natural Earth country borders at r = 1.003 in rgba(226, 232, 240, 0.30)
-// - Subtle drifting orbital cloud shell at r = 1.015 (opacity 0.14)
-// - Custom GLSL Fresnel blue-azure atmosphere (BackSide + AdditiveBlending, #38BDF8/#60A5FA)
-// - Camera calibrated so Earth occupies ~80% of the central column height
-// - Smooth drag + inertia, wheel & +/- zoom, Reset Vista, fly-to focusedHub,
-//   GPU InstancedMesh pinpoint hub markers, hover tooltip & clean white city labels
+// - Deep blue-black oceans (#040812), neutral dark slate continents (#1A222E),
+//   warm golden-white urban lights (emissiveIntensity: 1.35)
+// - Crisp Natural Earth borders at r = 1.005 (#CBD5E1, opacity 0.34, renderOrder 2)
+// - Ultra-light cloud shell at r = 1.015 (opacity 0.06)
+// - Soft feathered Fresnel horizon atmosphere (ZERO hard circular outer ring)
+// - City label hidden by default; shown ONLY on hub click / sidebar selection,
+//   hidden again on Reset Vista or empty click
 // ============================================================================
 
 import React, { useEffect, useRef, useMemo, useState } from 'react';
@@ -33,31 +34,13 @@ const EARTH_RADIUS = 1.0;
 const BORDERS_RADIUS = 1.005;
 const HUBS_RADIUS = 1.007;
 const CLOUDS_RADIUS = 1.015;
-const ATMOSPHERE_RADIUS = 1.155;
+const ATMOSPHERE_RADIUS = 1.14;
 
 const DEFAULT_LAT = 24;
 const DEFAULT_LNG = 10;
 const DEFAULT_CAMERA_Z = 3.45;
 const MIN_CAMERA_Z = 1.55;
 const MAX_CAMERA_Z = 5.4;
-
-const PRIORITY_ORBITAL_CITIES = [
-    'Milano',
-    'Londra',
-    'Madrid',
-    'New York',
-    'Mumbai',
-    'San Paolo',
-    'Tokyo',
-    'Singapore',
-    'Dubai',
-    'Sydney',
-    'Toronto',
-    'Hong Kong',
-    'Francoforte',
-    'Parigi'
-];
-const ORBITAL_LABEL_CITIES = new Set(PRIORITY_ORBITAL_CITIES);
 
 /**
  * Converts geographic (lat, lng) in degrees to exact Three.js SphereGeometry 3D coordinates.
@@ -84,7 +67,7 @@ function latLngToGroupRotation(lat: number, lng: number): { x: number; y: number
 }
 
 /**
- * Generates a lightweight wispy orbital cloud texture procedurally on an offscreen canvas.
+ * Generates an ultra-light wispy orbital cloud texture procedurally on an offscreen canvas.
  */
 function createSubtleCloudTexture(): THREE.CanvasTexture | null {
     if (typeof document === 'undefined') return null;
@@ -96,24 +79,23 @@ function createSubtleCloudTexture(): THREE.CanvasTexture | null {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Deterministic pseudo-random wispy mid-latitude & tropical cloud bands
     let seed = 4219;
     const rand = () => {
         seed = (seed * 16807) % 2147483647;
         return (seed - 1) / 2147483646;
     };
 
-    for (let i = 0; i < 160; i += 1) {
+    for (let i = 0; i < 120; i += 1) {
         const x = rand() * canvas.width;
         const bandBias = rand() < 0.65 ? 0.25 + rand() * 0.5 : rand();
         const y = bandBias * canvas.height;
-        const rx = 18 + rand() * 58;
-        const ry = 4 + rand() * 14;
-        const alpha = 0.08 + rand() * 0.16;
+        const rx = 18 + rand() * 52;
+        const ry = 4 + rand() * 12;
+        const alpha = 0.06 + rand() * 0.12;
 
         const grad = ctx.createRadialGradient(x, y, 1, x, y, rx);
         grad.addColorStop(0, `rgba(226, 238, 255, ${alpha.toFixed(3)})`);
-        grad.addColorStop(0.55, `rgba(191, 219, 254, ${(alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(191, 219, 254, ${(alpha * 0.4).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(191, 219, 254, 0)');
 
         ctx.save();
@@ -134,7 +116,7 @@ function createSubtleCloudTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Creates a crisp radial glow sprite texture for the active/selected hub marker.
+ * Creates a crisp radial glow sprite texture for the active/hovered hub marker.
  */
 function createHubGlowTexture(): THREE.CanvasTexture | null {
     if (typeof document === 'undefined') return null;
@@ -160,7 +142,8 @@ function createHubGlowTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Custom Fresnel Atmosphere GLSL Shader (BackSide + AdditiveBlending, soft orbital blue).
+ * Soft feathered Fresnel Atmosphere GLSL Shader (BackSide + AdditiveBlending).
+ * Intensity smoothly reaches 0.0 at the outer sphere boundary so NO circular ring/outline appears.
  */
 function createAtmosphereMaterial(): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
@@ -185,51 +168,16 @@ function createAtmosphereMaterial(): THREE.ShaderMaterial {
             varying vec3 vViewPosition;
             void main() {
                 vec3 viewDir = normalize(vViewPosition);
-                // BackSide normals point inward, so dot(vNormal, viewDir) is negative at center
-                // and approaches 0 near the sphere limb, producing a smooth uniform 360° rim glow.
-                float fresnel = clamp(0.68 + dot(vNormal, viewDir), 0.0, 1.0);
-                float intensity = pow(fresnel, 3.4) * 0.92;
-                vec3 col = mix(uOuterColor, uInnerColor, clamp(fresnel * 1.2, 0.0, 1.0));
+                // On a BackSide sphere, -dot(vNormal, viewDir) is 0.0 at the outer edge
+                // and increases smoothly toward the Earth horizon (~0.48), fading cleanly to 0 at the rim.
+                float ndv = clamp(-dot(vNormal, viewDir), 0.0, 1.0);
+                float falloff = smoothstep(0.0, 0.50, ndv);
+                float intensity = pow(falloff, 3.2) * 0.56;
+                vec3 col = mix(uOuterColor, uInnerColor, falloff);
                 gl_FragColor = vec4(col, intensity);
             }
         `,
         side: THREE.BackSide,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        depthWrite: false
-    });
-}
-
-/**
- * Subtle inner-limb blue atmospheric scatter (FrontSide + AdditiveBlending, zero white hotspot).
- */
-function createInnerLimbMaterial(): THREE.ShaderMaterial {
-    return new THREE.ShaderMaterial({
-        uniforms: {
-            uColor: { value: new THREE.Color('#38BDF8') }
-        },
-        vertexShader: `
-            varying vec3 vNormal;
-            varying vec3 vViewPosition;
-            void main() {
-                vNormal = normalize(normalMatrix * normal);
-                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                vViewPosition = -mvPosition.xyz;
-                gl_Position = projectionMatrix * mvPosition;
-            }
-        `,
-        fragmentShader: `
-            uniform vec3 uColor;
-            varying vec3 vNormal;
-            varying vec3 vViewPosition;
-            void main() {
-                vec3 viewDir = normalize(vViewPosition);
-                float ndotv = clamp(dot(vNormal, viewDir), 0.0, 1.0);
-                float rim = pow(1.0 - ndotv, 4.2) * 0.42;
-                gl_FragColor = vec4(uColor, rim);
-            }
-        `,
-        side: THREE.FrontSide,
         blending: THREE.AdditiveBlending,
         transparent: true,
         depthWrite: false
@@ -245,7 +193,7 @@ function buildCountryBorderSegments(geojson: any): THREE.BufferGeometry {
             const c2 = coords[i + 1];
             if (!c1 || !c2 || c1.length < 2 || c2.length < 2) continue;
             // Skip antimeridian wrap jumps
-            if (Math.abs(c1[0] - c2[0]) > 180) continue;
+            if (Math.abs(c1[0] - c2[0]) > 120) continue;
             const p1 = latLngToVec3(c1[1], c1[0], BORDERS_RADIUS);
             const p2 = latLngToVec3(c2[1], c2[0], BORDERS_RADIUS);
             positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
@@ -284,9 +232,11 @@ function buildCountryBorderSegments(geojson: any): THREE.BufferGeometry {
 export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
     ({ hubs, onSelectHub, isHidden, focusedHub }) => {
         const mountRef = useRef<HTMLDivElement | null>(null);
-        const labelNodesRef = useRef<Record<string, HTMLButtonElement | null>>({});
+        const activeLabelElRef = useRef<HTMLButtonElement | null>(null);
 
         const [isGlobeReady, setIsGlobeReady] = useState<boolean>(false);
+        // Default: NO city labels visible on globe until user clicks a hub or selects from sidebar
+        const [activeLabelHub, setActiveLabelHub] = useState<GlobalHub | null>(null);
         const [hoveredTooltip, setHoveredTooltip] = useState<{
             id: string;
             city: string;
@@ -303,10 +253,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
         const hubsRef = useRef<GlobalHub[]>(hubs);
         hubsRef.current = hubs;
 
-        const focusedHubRef = useRef<GlobalHub | null>(focusedHub || null);
-        focusedHubRef.current = focusedHub || null;
+        const activeLabelHubRef = useRef<GlobalHub | null>(activeLabelHub);
+        activeLabelHubRef.current = activeLabelHub;
 
-        // Interactive camera & globe rotation state held in refs for 60fps zero-re-render loop
+        const didInitFocusedRef = useRef<boolean>(false);
+        const lastFocusedIdRef = useRef<string | null>(focusedHub?.id || null);
+
+        // Interactive camera & globe rotation state held in refs for 60fps loop
         const initRot = latLngToGroupRotation(DEFAULT_LAT, DEFAULT_LNG);
         const stateRef = useRef({
             rotX: initRot.x,
@@ -326,35 +279,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             hoveredHubId: null as string | null
         });
 
-        // Priority curated major hubs for crisp white city labels
-        const orbitalLabelHubs = useMemo(() => {
-            const seen = new Set<string>();
-            const list: GlobalHub[] = [];
-            if (focusedHub) {
-                seen.add(focusedHub.city);
-                list.push(focusedHub);
-            }
-            const byCity = new Map<string, GlobalHub>();
-            for (const h of hubs) {
-                if (ORBITAL_LABEL_CITIES.has(h.city) && !byCity.has(h.city)) {
-                    byCity.set(h.city, h);
-                }
-            }
-            for (const city of PRIORITY_ORBITAL_CITIES) {
-                if (seen.has(city)) continue;
-                const found = byCity.get(city);
-                if (found) {
-                    seen.add(city);
-                    list.push(found);
-                }
-            }
-            return list;
-        }, [hubs, focusedHub]);
-
-        const orbitalLabelHubsRef = useRef(orbitalLabelHubs);
-        orbitalLabelHubsRef.current = orbitalLabelHubs;
-
-        // Precompute hub 3D unit positions whenever hubs list updates
+        // Precompute hub 3D positions whenever hubs list updates
         const hubPositionsRef = useRef<Array<{ hub: GlobalHub; pos: THREE.Vector3 }>>([]);
         useEffect(() => {
             hubPositionsRef.current = hubs.map((h) => ({
@@ -406,22 +331,22 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             renderer.setSize(width, height);
             renderer.outputColorSpace = THREE.SRGBColorSpace;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.08;
+            renderer.toneMappingExposure = 1.04;
             renderer.domElement.style.display = 'block';
             renderer.domElement.style.width = '100%';
             renderer.domElement.style.height = '100%';
             renderer.domElement.style.cursor = 'grab';
             container.appendChild(renderer.domElement);
 
-            // Neutral balanced orbital lighting so oceans stay deep blue-black and golden city lights pop warmly
-            const ambientLight = new THREE.AmbientLight('#d8dee9', 0.95);
+            // Neutral realistic lighting: deep #040812 oceans, #1A222E neutral dark slate continents, warm golden cities
+            const ambientLight = new THREE.AmbientLight('#c8ccd2', 0.62);
             scene.add(ambientLight);
 
-            const keyLight = new THREE.DirectionalLight('#f1f5f9', 0.75);
+            const keyLight = new THREE.DirectionalLight('#eef1f5', 0.68);
             keyLight.position.set(3.2, 1.8, 3.8);
             scene.add(keyLight);
 
-            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.24);
+            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.16);
             rimLight.position.set(-4.0, -1.6, -2.2);
             scene.add(rimLight);
 
@@ -447,20 +372,20 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
             const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 96, 96);
             const earthMat = new THREE.MeshPhongMaterial({
-                color: new THREE.Color('#c8cdd4'),
+                color: new THREE.Color('#8a929e'),
                 map: nightTex,
                 bumpMap: topoTex,
-                bumpScale: 0.032,
+                bumpScale: 0.03,
                 emissiveMap: nightTex,
-                emissive: new THREE.Color('#fff3dc'),
+                emissive: new THREE.Color('#ffeed0'),
                 emissiveIntensity: 1.35,
-                specular: new THREE.Color('#0c1b30'),
-                shininess: 6
+                specular: new THREE.Color('#071120'),
+                shininess: 5
             });
             const earthMesh = new THREE.Mesh(earthGeo, earthMat);
             earthGroup.add(earthMesh);
 
-            // 2. Very Light Orbital Cloud Shell (r = 1.015, opacity 0.09 so continents & borders stay crisp)
+            // 2. Ultra-Light Orbital Cloud Shell (r = 1.015, opacity 0.06 — barely perceptible)
             const cloudTex = createSubtleCloudTexture();
             let cloudMesh: THREE.Mesh | null = null;
             if (cloudTex) {
@@ -468,7 +393,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const cloudMat = new THREE.MeshPhongMaterial({
                     map: cloudTex,
                     transparent: true,
-                    opacity: 0.09,
+                    opacity: 0.06,
                     depthWrite: false,
                     shininess: 0
                 });
@@ -477,19 +402,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 earthGroup.add(cloudMesh);
             }
 
-            // 3. Soft Inner-Limb Blue Atmospheric Scatter (r = 1.018)
-            const innerLimbGeo = new THREE.SphereGeometry(1.018, 64, 64);
-            const innerLimbMat = createInnerLimbMaterial();
-            const innerLimbMesh = new THREE.Mesh(innerLimbGeo, innerLimbMat);
-            scene.add(innerLimbMesh);
-
-            // 4. Soft Fresnel Outer Blue Atmosphere Halo (BackSide + AdditiveBlending)
+            // 3. Soft Feathered Blue Fresnel Atmosphere Halo (ZERO hard circular ring or rotating orbit)
             const atmoGeo = new THREE.SphereGeometry(ATMOSPHERE_RADIUS, 64, 64);
             const atmoMat = createAtmosphereMaterial();
             const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
             scene.add(atmoMesh);
 
-            // 5. Crisp National Borders at r = 1.005 (always visible above surface & clouds)
+            // 4. Discrete Clean National Borders at r = 1.005 (#CBD5E1, opacity 0.34, renderOrder 2)
             let borderLines: THREE.LineSegments | null = null;
             const borderAbort = new AbortController();
             fetch(COUNTRIES_BORDERS_URL, { signal: borderAbort.signal })
@@ -500,7 +419,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     const borderMat = new THREE.LineBasicMaterial({
                         color: 0xcbd5e1,
                         transparent: true,
-                        opacity: 0.4,
+                        opacity: 0.34,
                         depthWrite: false
                     });
                     borderLines = new THREE.LineSegments(borderGeo, borderMat);
@@ -511,7 +430,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     // ignore abort/fetch error cleanly
                 });
 
-            // 6. Crisp Small Pinpoint Hub Markers (InstancedMesh — zero blurry yellow blobs)
+            // 5. Crisp Small Pinpoint Hub Markers (InstancedMesh)
             const pinGeo = new THREE.SphereGeometry(1, 10, 10);
             const pinMat = new THREE.MeshBasicMaterial({
                 color: 0xffffff,
@@ -535,7 +454,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const mesh = new THREE.InstancedMesh(pinGeo, pinMat, list.length);
                 list.forEach((h, i) => {
                     const pos = latLngToVec3(h.lat, h.lng, HUBS_RADIUS);
-                    const scale = h.isFlagship ? 0.0068 : 0.0038;
+                    const scale = h.isFlagship ? 0.0068 : 0.004;
                     dummyObj.position.copy(pos);
                     dummyObj.scale.setScalar(scale);
                     dummyObj.updateMatrix();
@@ -544,12 +463,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 });
                 mesh.instanceMatrix.needsUpdate = true;
                 if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+                mesh.renderOrder = 3;
                 hubInstancedMesh = mesh;
                 earthGroup.add(mesh);
             };
             rebuildHubMarkers();
 
-            // 7. Dedicated Warm Amber Glow Sprite strictly for Active / Selected Hub (e.g. Milano)
+            // 6. Dedicated Warm Amber Glow Sprite for Active Selected Hub & Hover
             const glowTex = createHubGlowTexture();
             const selectedSpriteMat = new THREE.SpriteMaterial({
                 map: glowTex || undefined,
@@ -562,6 +482,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             const selectedSprite = new THREE.Sprite(selectedSpriteMat);
             selectedSprite.scale.set(0.085, 0.085, 1);
             selectedSprite.visible = false;
+            selectedSprite.renderOrder = 4;
             earthGroup.add(selectedSprite);
 
             const hoverSpriteMat = new THREE.SpriteMaterial({
@@ -575,12 +496,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             const hoverSprite = new THREE.Sprite(hoverSpriteMat);
             hoverSprite.scale.set(0.068, 0.068, 1);
             hoverSprite.visible = false;
+            hoverSprite.renderOrder = 4;
             earthGroup.add(hoverSprite);
 
             const updateSelectedSprite = () => {
-                const f = focusedHubRef.current;
-                if (f) {
-                    const p = latLngToVec3(f.lat, f.lng, HUBS_RADIUS + 0.004);
+                const active = activeLabelHubRef.current;
+                if (active) {
+                    const p = latLngToVec3(active.lat, active.lng, HUBS_RADIUS + 0.004);
                     selectedSprite.position.copy(p);
                     selectedSprite.visible = true;
                 } else {
@@ -589,7 +511,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             };
             updateSelectedSprite();
 
-            // Hit-testing helper (finds closest front-hemisphere hub to cursor ray)
+            // Generous raycast hit-testing around small pinpoint markers for effortless clicking
             const raycaster = new THREE.Raycaster();
             const pointerNdc = new THREE.Vector2();
             const tmpWorld = new THREE.Vector3();
@@ -607,10 +529,9 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const hits = raycaster.intersectObject(earthMesh, false);
                 if (hits.length === 0) return null;
 
-                // Convert world hit point to earthGroup local space for exact angular distance check
                 const localHit = earthGroup.worldToLocal(hits[0].point.clone()).normalize();
-                // Angular pick radius scales gently with zoom
-                const maxAngle = 0.055 * (stateRef.current.camZ / DEFAULT_CAMERA_Z);
+                // Expanded angular pick radius (~5 deg scaled with zoom) so small markers are easy to click
+                const maxAngle = 0.088 * (stateRef.current.camZ / DEFAULT_CAMERA_Z);
                 const minDot = Math.cos(maxAngle);
 
                 let bestHub: GlobalHub | null = null;
@@ -626,7 +547,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 return bestHub ? { hub: bestHub, x: localX, y: localY } : null;
             };
 
-            // Pointer Interaction (Drag Rotate + Inertia + Hover Tooltip + Click Select)
+            // Pointer Interaction (Drag Rotate + Inertia + Hover Tooltip + Click Select/Deselect)
             const domEl = renderer.domElement;
 
             const onPointerDown = (e: PointerEvent) => {
@@ -712,7 +633,11 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     const hit = findHubAtClientPoint(e.clientX, e.clientY);
                     if (hit) {
                         setHoveredTooltip(null);
+                        setActiveLabelHub(hit.hub);
                         onSelectHubRef.current(hit.hub);
+                    } else {
+                        // Clicking empty area hides the selected city label cleanly
+                        setActiveLabelHub(null);
                     }
                 }
             };
@@ -742,91 +667,48 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             domEl.addEventListener('pointerleave', onPointerLeave);
             domEl.addEventListener('wheel', onWheel, { passive: false });
 
-            // Project crisp white city labels 60fps directly via DOM transforms
-            const syncProjectedLabels = () => {
+            // Project ONLY the single active clicked/selected city label (zero clutter by default)
+            const syncActiveLabel = () => {
+                const el = activeLabelElRef.current;
+                const hub = activeLabelHubRef.current;
                 const w = container.clientWidth;
                 const h = container.clientHeight;
-                if (w <= 0 || h <= 0) return;
+                if (!el || !hub || w <= 0 || h <= 0) {
+                    if (el) {
+                        el.style.opacity = '0';
+                        el.style.pointerEvents = 'none';
+                    }
+                    return;
+                }
 
                 earthGroup.updateMatrixWorld();
-                const placedBoxes: Array<{ x: number; y: number }> = [];
-                const focusedId = focusedHubRef.current?.id || null;
-                const zoomFactor = DEFAULT_CAMERA_Z / stateRef.current.camZ;
-                const minDx = zoomFactor > 1.25 ? 46 : 54;
-                const minDy = zoomFactor > 1.25 ? 17 : 20;
+                const localPos = latLngToVec3(hub.lat, hub.lng, HUBS_RADIUS);
+                tmpWorld.copy(localPos).applyMatrix4(earthGroup.matrixWorld);
+                tmpNormal.copy(tmpWorld).normalize();
+                tmpCamDir.copy(camera.position).sub(tmpWorld).normalize();
 
-                for (const hub of orbitalLabelHubsRef.current) {
-                    const el = labelNodesRef.current[hub.id];
-                    if (!el) continue;
-
-                    const isFocused = hub.id === focusedId;
-                    const localPos = latLngToVec3(hub.lat, hub.lng, HUBS_RADIUS);
-                    tmpWorld.copy(localPos).applyMatrix4(earthGroup.matrixWorld);
-                    tmpNormal.copy(tmpWorld).normalize();
-                    tmpCamDir.copy(camera.position).sub(tmpWorld).normalize();
-
-                    // Front-hemisphere visibility check
-                    if (tmpNormal.dot(tmpCamDir) < 0.24) {
-                        el.style.opacity = '0';
-                        el.style.pointerEvents = 'none';
-                        continue;
-                    }
-
-                    tmpWorld.project(camera);
-                    const sx = (tmpWorld.x * 0.5 + 0.5) * w;
-                    const sy = (-tmpWorld.y * 0.5 + 0.5) * h;
-
-                    if (sx < 18 || sx > w - 18 || sy < 18 || sy > h - 26) {
-                        el.style.opacity = '0';
-                        el.style.pointerEvents = 'none';
-                        continue;
-                    }
-
-                    // Directional offsets so nearby European/Asian hubs never touch
-                    const offsetX =
-                        hub.city === 'Londra'
-                            ? -54
-                            : hub.city === 'Madrid'
-                            ? -50
-                            : hub.city === 'Francoforte'
-                            ? 10
-                            : hub.city === 'Mumbai'
-                            ? 10
-                            : 9;
-                    const offsetY =
-                        hub.city === 'Londra'
-                            ? -17
-                            : hub.city === 'Francoforte'
-                            ? -20
-                            : hub.city === 'Milano'
-                            ? -4
-                            : hub.city === 'Madrid'
-                            ? 9
-                            : hub.city === 'Mumbai'
-                            ? -8
-                            : -8;
-                    const ax = sx + offsetX;
-                    const ay = sy + offsetY;
-
-                    const collides =
-                        !isFocused &&
-                        placedBoxes.some(
-                            (b) => Math.abs(b.x - ax) < minDx && Math.abs(b.y - ay) < minDy
-                        );
-                    if (collides) {
-                        el.style.opacity = '0';
-                        el.style.pointerEvents = 'none';
-                        continue;
-                    }
-
-                    placedBoxes.push({ x: ax, y: ay });
-                    el.style.transform = `translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0)`;
-                    el.style.opacity = '1';
-                    el.style.pointerEvents = 'auto';
+                // Hide when rotated behind the Earth
+                if (tmpNormal.dot(tmpCamDir) < 0.16) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
                 }
+
+                tmpWorld.project(camera);
+                const sx = (tmpWorld.x * 0.5 + 0.5) * w;
+                const sy = (-tmpWorld.y * 0.5 + 0.5) * h;
+
+                if (sx < 12 || sx > w - 12 || sy < 12 || sy > h - 18) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                el.style.transform = `translate3d(${(sx + 10).toFixed(1)}px, ${(sy - 12).toFixed(1)}px, 0)`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
             };
 
-            // Resize observer keeps aspect & globe scale crisp at any viewport
             const resizeNow = () => {
                 const w = container.clientWidth;
                 const h = container.clientHeight;
@@ -834,7 +716,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 camera.aspect = w / h;
                 camera.updateProjectionMatrix();
                 renderer.setSize(w, h);
-                syncProjectedLabels();
+                syncActiveLabel();
             };
 
             const ro = new ResizeObserver(resizeNow);
@@ -846,10 +728,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 resizeNow
             };
 
-            // Failsafe fade-in even before texture onload completes
             const readyFailsafe = window.setTimeout(() => setIsGlobeReady(true), 450);
 
-            // 60fps animation loop
             let rafId = 0;
             let pulseTime = 0;
 
@@ -858,19 +738,16 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const st = stateRef.current;
 
                 if (st.isFlying) {
-                    // Shortest angular path on Y
-                    const diffY =
-                        Math.atan2(
-                            Math.sin(st.targetRotY - st.rotY),
-                            Math.cos(st.targetRotY - st.rotY)
-                        );
+                    const diffY = Math.atan2(
+                        Math.sin(st.targetRotY - st.rotY),
+                        Math.cos(st.targetRotY - st.rotY)
+                    );
                     st.rotY += diffY * 0.085;
                     st.rotX += (st.targetRotX - st.rotX) * 0.085;
                     if (Math.abs(diffY) < 0.0015 && Math.abs(st.targetRotX - st.rotX) < 0.0015) {
                         st.isFlying = false;
                     }
                 } else if (!st.isDragging) {
-                    // Smooth inertial damping + very subtle ambient orbital drift
                     st.rotY += st.velY;
                     st.rotX = Math.max(-1.28, Math.min(1.28, st.rotX + st.velX));
                     st.velX *= 0.92;
@@ -878,25 +755,22 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     if (
                         Math.abs(st.velY) < 0.0001 &&
                         Math.abs(st.velX) < 0.0001 &&
-                        !focusedHubRef.current
+                        !activeLabelHubRef.current
                     ) {
-                        st.rotY += 0.00035;
+                        st.rotY += 0.0003;
                     }
                 }
 
-                // Smooth camera zoom interpolation
                 st.camZ += (st.targetCamZ - st.camZ) * 0.12;
                 camera.position.z = st.camZ;
 
                 earthGroup.rotation.x = st.rotX;
                 earthGroup.rotation.y = st.rotY;
 
-                // Subtle independent cloud shell drift
                 if (cloudMesh) {
-                    cloudMesh.rotation.y += 0.00009;
+                    cloudMesh.rotation.y += 0.00007;
                 }
 
-                // Discreet soft pulse on selected hub glow
                 if (selectedSprite.visible) {
                     pulseTime += 0.035;
                     const s = 0.082 + Math.sin(pulseTime) * 0.012;
@@ -904,7 +778,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 }
 
                 renderer.render(scene, camera);
-                syncProjectedLabels();
+                syncActiveLabel();
             };
             animate();
 
@@ -937,8 +811,6 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 topoTex.dispose();
                 earthGeo.dispose();
                 earthMat.dispose();
-                innerLimbGeo.dispose();
-                innerLimbMat.dispose();
                 atmoGeo.dispose();
                 atmoMat.dispose();
                 pinGeo.dispose();
@@ -958,10 +830,31 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             sceneApiRef.current?.rebuildHubMarkers();
         }, [hubs]);
 
-        // Smoothly fly camera to focusedHub when selected from Directory or Global Search
+        // Sync active glow sprite whenever activeLabelHub changes
         useEffect(() => {
             sceneApiRef.current?.updateSelectedSprite();
-            if (!focusedHub || isHidden) return;
+        }, [activeLabelHub]);
+
+        // Fly camera & show label ONLY when user actively selects a hub (sidebar/search/globe), NOT on initial mount
+        useEffect(() => {
+            if (!didInitFocusedRef.current) {
+                didInitFocusedRef.current = true;
+                lastFocusedIdRef.current = focusedHub?.id || null;
+                return;
+            }
+
+            if (!focusedHub) {
+                lastFocusedIdRef.current = null;
+                setActiveLabelHub(null);
+                return;
+            }
+
+            if (focusedHub.id !== lastFocusedIdRef.current) {
+                lastFocusedIdRef.current = focusedHub.id;
+                setActiveLabelHub(focusedHub);
+            }
+
+            if (isHidden) return;
             const target = latLngToGroupRotation(focusedHub.lat, focusedHub.lng);
             const st = stateRef.current;
             st.targetRotX = target.x;
@@ -993,6 +886,10 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
         };
 
         const handleResetGlobalView = () => {
+            // Hide active city label on Reset Vista
+            setActiveLabelHub(null);
+            setHoveredTooltip(null);
+
             const container = mountRef.current;
             const aspect =
                 container && container.clientHeight > 0
@@ -1041,33 +938,20 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     }`}
                 />
 
-                {/* Minimal Clean White Projected City Labels */}
-                <div
-                    className={`pointer-events-none absolute inset-0 z-20 overflow-hidden transition-opacity duration-500 ${
-                        isGlobeReady ? 'opacity-100' : 'opacity-0'
-                    }`}
-                >
-                    {orbitalLabelHubs.map((hub) => {
-                        const isFocused = focusedHub?.id === hub.id;
-                        return (
-                            <button
-                                key={hub.id}
-                                ref={(node) => {
-                                    labelNodesRef.current[hub.id] = node;
-                                }}
-                                type="button"
-                                onClick={() => onSelectHub(hub)}
-                                style={{ opacity: 0, willChange: 'transform, opacity' }}
-                                className={`absolute top-0 left-0 px-1.5 py-0.5 rounded bg-[#06080D]/70 backdrop-blur-[2px] text-[11px] font-medium tracking-tight [text-shadow:0_1px_4px_rgba(0,0,0,0.95)] cursor-pointer transition-colors whitespace-nowrap ${
-                                    isFocused
-                                        ? 'text-[#FEF08A] font-semibold ring-1 ring-[#F59E0B]/35'
-                                        : 'text-slate-100 hover:text-[#FDE68A]'
-                                }`}
-                            >
-                                {hub.city}
-                            </button>
-                        );
-                    })}
+                {/* Single Active City Label (shown ONLY after click / sidebar selection) */}
+                <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+                    {activeLabelHub && (
+                        <button
+                            ref={activeLabelElRef}
+                            type="button"
+                            onClick={() => onSelectHub(activeLabelHub)}
+                            style={{ opacity: 0, willChange: 'transform, opacity' }}
+                            className="absolute top-0 left-0 bg-[#06080D]/85 border border-slate-700/60 px-2 py-0.5 rounded text-[11px] font-medium text-slate-100 shadow-lg backdrop-blur-sm cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+                        >
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0" />
+                            <span>{activeLabelHub.city}</span>
+                        </button>
+                    )}
                 </div>
 
                 {/* Clean City Hover Tooltip (Città • Paese) */}
