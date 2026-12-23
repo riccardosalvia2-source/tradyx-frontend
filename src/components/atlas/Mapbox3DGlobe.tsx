@@ -1,31 +1,21 @@
 // ============================================================================
-// TRADYX ATLAS — PHOTOREALISTIC NASA EARTH-AT-NIGHT 3D ORBITAL GLOBE
+// TRADYX ATLAS — PHOTOREALISTIC THREE.JS EARTH-AT-NIGHT 3D ORBITAL GLOBE
 // (src/components/atlas/Mapbox3DGlobe.tsx)
-// - Local 2048x2048 calibrated NASA Black Marble texture (/textures/earth-night-orbital.jpg)
-// - Crisp thin silver-white Natural Earth country borders (/textures/countries-borders.geojson)
-// - Realistic NASA orbital blue-white atmosphere rim glow on deep space #06080D
-// - Minimal crisp pinpoint hub markers (no large blurry yellow blobs) + active hub glow
-// - Clean white non-overlapping orbital city labels & full 3-column layout compatibility
+// - Native Three.js WebGL sphere (96x96) with 4K equirectangular NASA Black Marble
+//   (/textures/earth-night.jpg) + real NASA topology bumpMap (/textures/earth-topology.png)
+// - Crisp Natural Earth country borders at r = 1.003 in rgba(226, 232, 240, 0.30)
+// - Subtle drifting orbital cloud shell at r = 1.015 (opacity 0.14)
+// - Custom GLSL Fresnel blue-azure atmosphere (BackSide + AdditiveBlending, #38BDF8/#60A5FA)
+// - Camera calibrated so Earth occupies ~80% of the central column height
+// - Smooth drag + inertia, wheel & +/- zoom, Reset Vista, fly-to focusedHub,
+//   GPU InstancedMesh pinpoint hub markers, hover tooltip & clean white city labels
 // ============================================================================
 
 import React, { useEffect, useRef, useMemo, useState } from 'react';
-import {
-    Map as MapLibreMap,
-    GeoJSONSource,
-    MapLayerMouseEvent,
-    StyleSpecification,
-    setWorkerUrl
-} from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import * as THREE from 'three';
 import { Plus, Minus, RotateCcw, Globe } from 'lucide-react';
 import { GlobalHub } from '../../types/atlas';
 import { UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
-
-// Guarantee MapLibre Web Worker loads cleanly in both Vite dev & Vercel production builds
-if (typeof window !== 'undefined' && maplibreWorkerUrl) {
-    setWorkerUrl(maplibreWorkerUrl);
-}
 
 interface Mapbox3DGlobeProps {
     hubs: GlobalHub[];
@@ -34,9 +24,22 @@ interface Mapbox3DGlobeProps {
     focusedHub?: GlobalHub | null;
 }
 
-const LOCAL_EARTH_NIGHT_TEXTURE_URL = '/textures/earth-night-orbital.jpg?v=2';
-const LOCAL_BORDERS_GEOJSON_URL = '/textures/countries-borders.geojson';
-const MERCATOR_MAX_LAT = 85.051129;
+const EARTH_NIGHT_URL = '/textures/earth-night.jpg';
+const EARTH_TOPOLOGY_URL = '/textures/earth-topology.png';
+const COUNTRIES_BORDERS_URL = '/textures/countries-borders.geojson';
+
+const DEG2RAD = Math.PI / 180;
+const EARTH_RADIUS = 1.0;
+const BORDERS_RADIUS = 1.003;
+const HUBS_RADIUS = 1.006;
+const CLOUDS_RADIUS = 1.015;
+const ATMOSPHERE_RADIUS = 1.155;
+
+const DEFAULT_LAT = 24;
+const DEFAULT_LNG = 10;
+const DEFAULT_CAMERA_Z = 3.45;
+const MIN_CAMERA_Z = 1.55;
+const MAX_CAMERA_Z = 5.4;
 
 const PRIORITY_ORBITAL_CITIES = [
     'Milano',
@@ -54,252 +57,234 @@ const PRIORITY_ORBITAL_CITIES = [
     'Francoforte',
     'Parigi'
 ];
-
 const ORBITAL_LABEL_CITIES = new Set(PRIORITY_ORBITAL_CITIES);
 
-function computeIdealOrbitalZoom(container: HTMLDivElement | null): number {
-    if (!container) return 2.35;
-    const w = container.offsetWidth;
-    const h = container.offsetHeight;
-    const minDim = Math.min(w || 640, h || 640);
-    if (minDim >= 680) return 2.45;
-    if (minDim >= 560) return 2.32;
-    if (minDim >= 440) return 2.15;
-    return 1.92;
+/**
+ * Converts geographic (lat, lng) in degrees to exact Three.js SphereGeometry 3D coordinates.
+ */
+function latLngToVec3(lat: number, lng: number, radius: number): THREE.Vector3 {
+    const phi = (lng + 180) * DEG2RAD;
+    const theta = (90 - lat) * DEG2RAD;
+    const sinTheta = Math.sin(theta);
+    return new THREE.Vector3(
+        -radius * Math.cos(phi) * sinTheta,
+        radius * Math.cos(theta),
+        radius * Math.sin(phi) * sinTheta
+    );
 }
 
-function buildHubsGeoJSON(hubs: GlobalHub[]) {
+/**
+ * Computes target Euler rotation (rotX, rotY) on earthGroup to center (lat, lng) facing +Z camera.
+ */
+function latLngToGroupRotation(lat: number, lng: number): { x: number; y: number } {
     return {
-        type: 'FeatureCollection' as const,
-        features: hubs.map((h) => ({
-            type: 'Feature' as const,
-            geometry: {
-                type: 'Point' as const,
-                coordinates: [h.lng, h.lat] as [number, number]
-            },
-            properties: {
-                id: h.id,
-                city: h.city,
-                countryName: h.countryName,
-                iso2: h.iso2,
-                flag: h.flag,
-                symbol: h.primaryIndex.symbol,
-                isFlagship: h.isFlagship ? 1 : 0
-            }
-        }))
+        x: Math.max(-1.25, Math.min(1.25, lat * DEG2RAD)),
+        y: -(lng + 90) * DEG2RAD
     };
 }
 
-function buildEarthAtNightGlobeStyle(
-    initialHubsGeoJSON: ReturnType<typeof buildHubsGeoJSON>,
-    initialSelectedId: string
-): StyleSpecification {
-    return {
-        version: 8,
-        name: 'Tradyx Earth Orbital Night 3D Globe',
-        projection: { type: 'globe' },
-        sky: {
-            'sky-color': '#06080D',
-            'sky-horizon-blend': 0.02,
-            'horizon-color': '#0D223E',
-            'horizon-fog-blend': 0.02,
-            'fog-color': '#060D1A',
-            'fog-ground-blend': 0,
-            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.24, 4.5, 0.1, 7, 0]
-        },
-        sources: {
-            'earth-night-surface': {
-                type: 'image',
-                url: LOCAL_EARTH_NIGHT_TEXTURE_URL,
-                coordinates: [
-                    [-180, MERCATOR_MAX_LAT],
-                    [180, MERCATOR_MAX_LAT],
-                    [180, -MERCATOR_MAX_LAT],
-                    [-180, -MERCATOR_MAX_LAT]
-                ]
-            },
-            'countries-borders': {
-                type: 'geojson',
-                data: LOCAL_BORDERS_GEOJSON_URL
-            },
-            'hubs-source': {
-                type: 'geojson',
-                data: initialHubsGeoJSON
-            }
-        },
-        layers: [
-            // 1. Deep Midnight Blue-Black Ocean Backdrop (#050A14)
-            {
-                id: 'ocean-backdrop',
-                type: 'background',
-                paint: {
-                    'background-color': '#050A14'
-                }
-            },
-            // 2. Photorealistic Local NASA Black Marble Earth-at-Night Texture
-            {
-                id: 'earth-night-surface-layer',
-                type: 'raster',
-                source: 'earth-night-surface',
-                paint: {
-                    'raster-opacity': 1,
-                    'raster-contrast': 0.12,
-                    'raster-saturation': 0.08,
-                    'raster-brightness-min': 0,
-                    'raster-brightness-max': 1.0,
-                    'raster-resampling': 'linear',
-                    'raster-fade-duration': 0
-                }
-            },
-            // 3. Crisp Silver-White Vector National Borders Above Surface
-            {
-                id: 'country-borders-layer',
-                type: 'line',
-                source: 'countries-borders',
-                paint: {
-                    'line-color': 'rgba(226, 232, 240, 0.36)',
-                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.3, 0.85, 5, 1.2],
-                    'line-opacity': 1
-                }
-            },
-            // 4. Crisp Small Pinpoint Hub Markers (No Large Blurry Yellow Blobs)
-            {
-                id: 'hubs-core',
-                type: 'circle',
-                source: 'hubs-source',
-                paint: {
-                    'circle-color': [
-                        'case',
-                        ['==', ['get', 'isFlagship'], 1],
-                        '#FDE68A',
-                        '#F59E0B'
-                    ],
-                    'circle-opacity': [
-                        'case',
-                        ['==', ['get', 'isFlagship'], 1],
-                        0.78,
-                        0.42
-                    ],
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        1.4,
-                        ['case', ['==', ['get', 'isFlagship'], 1], 1.7, 1.05],
-                        4.5,
-                        ['case', ['==', ['get', 'isFlagship'], 1], 2.5, 1.6],
-                        8,
-                        ['case', ['==', ['get', 'isFlagship'], 1], 3.4, 2.2]
-                    ],
-                    'circle-stroke-width': 0.5,
-                    'circle-stroke-color': '#F59E0B',
-                    'circle-stroke-opacity': 0.55
-                }
-            },
-            // 5. Discreet Warm Amber Glow Strictly for the Active / Selected Hub (e.g. Milano)
-            {
-                id: 'hubs-selected-glow',
-                type: 'circle',
-                source: 'hubs-source',
-                filter: ['==', ['get', 'id'], initialSelectedId],
-                paint: {
-                    'circle-color': '#F59E0B',
-                    'circle-blur': 0.9,
-                    'circle-opacity': 0.55,
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        1.4,
-                        8.5,
-                        5,
-                        11.5,
-                        8,
-                        14
-                    ]
-                }
-            },
-            // 6. Active / Selected Hub Crisp Core + Ring
-            {
-                id: 'hubs-selected-core',
-                type: 'circle',
-                source: 'hubs-source',
-                filter: ['==', ['get', 'id'], initialSelectedId],
-                paint: {
-                    'circle-color': '#FFFBEB',
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        1.4,
-                        3.0,
-                        5,
-                        3.8,
-                        8,
-                        4.6
-                    ],
-                    'circle-stroke-width': 1.5,
-                    'circle-stroke-color': '#F59E0B',
-                    'circle-stroke-opacity': 0.95
-                }
-            },
-            // 7. Thin Hover Highlight Ring (visible ONLY on hovered hub)
-            {
-                id: 'hubs-hover-ring',
-                type: 'circle',
-                source: 'hubs-source',
-                filter: ['==', ['get', 'id'], '__none__'],
-                paint: {
-                    'circle-color': 'rgba(253, 230, 138, 0.18)',
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        1.4,
-                        7.5,
-                        5,
-                        10.5,
-                        8,
-                        13
-                    ],
-                    'circle-stroke-width': 1.25,
-                    'circle-stroke-color': '#FDE68A',
-                    'circle-stroke-opacity': 0.95
-                }
-            },
-            // 8. Generous Invisible Click/Hover Hit Target
-            {
-                id: 'hubs-hit',
-                type: 'circle',
-                source: 'hubs-source',
-                paint: {
-                    'circle-color': '#FFFFFF',
-                    'circle-opacity': 0.001,
-                    'circle-radius': [
-                        'interpolate',
-                        ['linear'],
-                        ['zoom'],
-                        1.4,
-                        10,
-                        5,
-                        14,
-                        8,
-                        18
-                    ]
-                }
-            }
-        ]
+/**
+ * Generates a lightweight wispy orbital cloud texture procedurally on an offscreen canvas.
+ */
+function createSubtleCloudTexture(): THREE.CanvasTexture | null {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Deterministic pseudo-random wispy mid-latitude & tropical cloud bands
+    let seed = 4219;
+    const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
     };
+
+    for (let i = 0; i < 160; i += 1) {
+        const x = rand() * canvas.width;
+        const bandBias = rand() < 0.65 ? 0.25 + rand() * 0.5 : rand();
+        const y = bandBias * canvas.height;
+        const rx = 18 + rand() * 58;
+        const ry = 4 + rand() * 14;
+        const alpha = 0.08 + rand() * 0.16;
+
+        const grad = ctx.createRadialGradient(x, y, 1, x, y, rx);
+        grad.addColorStop(0, `rgba(226, 238, 255, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(191, 219, 254, ${(alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(191, 219, 254, 0)');
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1, ry / rx);
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    return tex;
+}
+
+/**
+ * Creates a crisp radial glow sprite texture for the active/selected hub marker.
+ */
+function createHubGlowTexture(): THREE.CanvasTexture | null {
+    if (typeof document === 'undefined') return null;
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255, 251, 235, 1)');
+    grad.addColorStop(0.22, 'rgba(253, 230, 138, 0.92)');
+    grad.addColorStop(0.45, 'rgba(245, 158, 11, 0.45)');
+    grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+}
+
+/**
+ * Custom Fresnel Atmosphere GLSL Shader (BackSide + AdditiveBlending, soft orbital blue).
+ */
+function createAtmosphereMaterial(): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+        uniforms: {
+            uInnerColor: { value: new THREE.Color('#38BDF8') },
+            uOuterColor: { value: new THREE.Color('#60A5FA') }
+        },
+        vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+            void main() {
+                vNormal = normalize(normalMatrix * normal);
+                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                vViewPosition = -mvPosition.xyz;
+                gl_Position = projectionMatrix * mvPosition;
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 uInnerColor;
+            uniform vec3 uOuterColor;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+            void main() {
+                vec3 viewDir = normalize(vViewPosition);
+                // BackSide normals point inward, so dot(vNormal, viewDir) is negative at center
+                // and approaches 0 near the sphere limb, producing a smooth uniform 360° rim glow.
+                float fresnel = clamp(0.68 + dot(vNormal, viewDir), 0.0, 1.0);
+                float intensity = pow(fresnel, 3.4) * 0.92;
+                vec3 col = mix(uOuterColor, uInnerColor, clamp(fresnel * 1.2, 0.0, 1.0));
+                gl_FragColor = vec4(col, intensity);
+            }
+        `,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false
+    });
+}
+
+/**
+ * Subtle inner-limb blue atmospheric scatter (FrontSide + AdditiveBlending, zero white hotspot).
+ */
+function createInnerLimbMaterial(): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+        uniforms: {
+            uColor: { value: new THREE.Color('#38BDF8') }
+        },
+        vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+            void main() {
+                vNormal = normalize(normalMatrix * normal);
+                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                vViewPosition = -mvPosition.xyz;
+                gl_Position = projectionMatrix * mvPosition;
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 uColor;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+            void main() {
+                vec3 viewDir = normalize(vViewPosition);
+                float ndotv = clamp(dot(vNormal, viewDir), 0.0, 1.0);
+                float rim = pow(1.0 - ndotv, 4.2) * 0.42;
+                gl_FragColor = vec4(uColor, rim);
+            }
+        `,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false
+    });
+}
+
+function buildCountryBorderSegments(geojson: any): THREE.BufferGeometry {
+    const positions: number[] = [];
+
+    const pushLineCoords = (coords: number[][]) => {
+        for (let i = 0; i < coords.length - 1; i += 1) {
+            const c1 = coords[i];
+            const c2 = coords[i + 1];
+            if (!c1 || !c2 || c1.length < 2 || c2.length < 2) continue;
+            // Skip antimeridian wrap jumps
+            if (Math.abs(c1[0] - c2[0]) > 180) continue;
+            const p1 = latLngToVec3(c1[1], c1[0], BORDERS_RADIUS);
+            const p2 = latLngToVec3(c2[1], c2[0], BORDERS_RADIUS);
+            positions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        }
+    };
+
+    const features = Array.isArray(geojson?.features) ? geojson.features : [];
+    for (const feat of features) {
+        const geom = feat?.geometry;
+        if (!geom) continue;
+        if (geom.type === 'LineString' && Array.isArray(geom.coordinates)) {
+            pushLineCoords(geom.coordinates);
+        } else if (geom.type === 'MultiLineString' && Array.isArray(geom.coordinates)) {
+            for (const line of geom.coordinates) {
+                if (Array.isArray(line)) pushLineCoords(line);
+            }
+        } else if (geom.type === 'Polygon' && Array.isArray(geom.coordinates)) {
+            for (const ring of geom.coordinates) {
+                if (Array.isArray(ring)) pushLineCoords(ring);
+            }
+        } else if (geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+            for (const poly of geom.coordinates) {
+                if (!Array.isArray(poly)) continue;
+                for (const ring of poly) {
+                    if (Array.isArray(ring)) pushLineCoords(ring);
+                }
+            }
+        }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    return geometry;
 }
 
 export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
     ({ hubs, onSelectHub, isHidden, focusedHub }) => {
-        const containerRef = useRef<HTMLDivElement | null>(null);
-        const mapRef = useRef<MapLibreMap | null>(null);
-        const isStyleLoadedRef = useRef<boolean>(false);
+        const mountRef = useRef<HTMLDivElement | null>(null);
         const labelNodesRef = useRef<Record<string, HTMLButtonElement | null>>({});
-        const focusedHubIdRef = useRef<string>(focusedHub?.id || '__none__');
-        focusedHubIdRef.current = focusedHub?.id || '__none__';
 
         const [isGlobeReady, setIsGlobeReady] = useState<boolean>(false);
         const [hoveredTooltip, setHoveredTooltip] = useState<{
@@ -312,15 +297,36 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             y: number;
         } | null>(null);
 
-        const hubsByIdRef = useRef<Map<string, GlobalHub>>(new Map());
         const onSelectHubRef = useRef(onSelectHub);
         onSelectHubRef.current = onSelectHub;
 
-        const geojsonData = useMemo(() => buildHubsGeoJSON(hubs), [hubs]);
-        const latestGeojsonRef = useRef(geojsonData);
-        latestGeojsonRef.current = geojsonData;
+        const hubsRef = useRef<GlobalHub[]>(hubs);
+        hubsRef.current = hubs;
 
-        // Curated major orbital city labels sorted by priority + active focusedHub first
+        const focusedHubRef = useRef<GlobalHub | null>(focusedHub || null);
+        focusedHubRef.current = focusedHub || null;
+
+        // Interactive camera & globe rotation state held in refs for 60fps zero-re-render loop
+        const initRot = latLngToGroupRotation(DEFAULT_LAT, DEFAULT_LNG);
+        const stateRef = useRef({
+            rotX: initRot.x,
+            rotY: initRot.y,
+            targetRotX: initRot.x,
+            targetRotY: initRot.y,
+            velX: 0,
+            velY: 0,
+            camZ: DEFAULT_CAMERA_Z,
+            targetCamZ: DEFAULT_CAMERA_Z,
+            isDragging: false,
+            isFlying: false,
+            lastPointerX: 0,
+            lastPointerY: 0,
+            downPointerX: 0,
+            downPointerY: 0,
+            hoveredHubId: null as string | null
+        });
+
+        // Priority curated major hubs for crisp white city labels
         const orbitalLabelHubs = useMemo(() => {
             const seen = new Set<string>();
             const list: GlobalHub[] = [];
@@ -348,299 +354,644 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
         const orbitalLabelHubsRef = useRef(orbitalLabelHubs);
         orbitalLabelHubsRef.current = orbitalLabelHubs;
 
+        // Precompute hub 3D unit positions whenever hubs list updates
+        const hubPositionsRef = useRef<Array<{ hub: GlobalHub; pos: THREE.Vector3 }>>([]);
         useEffect(() => {
-            const lookup = new Map<string, GlobalHub>();
-            hubs.forEach((h) => lookup.set(h.id, h));
-            hubsByIdRef.current = lookup;
+            hubPositionsRef.current = hubs.map((h) => ({
+                hub: h,
+                pos: latLngToVec3(h.lat, h.lng, HUBS_RADIUS)
+            }));
         }, [hubs]);
 
-        // Fine discreet deep-space starfield on #06080D
+        // Deterministic fine deep-space starfield on #06080D
         const spaceStars = useMemo(() => {
-            return Array.from({ length: 84 }).map((_, i) => ({
+            return Array.from({ length: 90 }).map((_, i) => ({
                 id: i,
-                left: `${(i * 37.3 + 4.2) % 98.5}%`,
-                top: `${(i * 61.7 + 5.6) % 97}%`,
-                size: i % 9 === 0 ? 1.6 : 1,
+                left: `${(i * 37.3 + 4.1) % 98.5}%`,
+                top: `${(i * 61.7 + 5.3) % 97.2}%`,
+                size: i % 10 === 0 ? 1.5 : 1,
                 opacity: 0.14 + (i % 5) * 0.08
             }));
         }, []);
 
-        // Sync 60fps projected city labels via DOM transform with collision avoidance
-        const syncProjectedLabels = () => {
-            const map = mapRef.current;
-            const container = containerRef.current;
-            if (!map || !container) return;
+        const sceneApiRef = useRef<{
+            rebuildHubMarkers: () => void;
+            updateSelectedSprite: () => void;
+            resizeNow: () => void;
+        } | null>(null);
 
-            const width = container.offsetWidth;
-            const height = container.offsetHeight;
-            if (width <= 0 || height <= 0) return;
-
-            const center = map.getCenter();
-            const zoom = map.getZoom();
-            const deg2rad = Math.PI / 180;
-            const cLat = center.lat * deg2rad;
-            const cLng = center.lng * deg2rad;
-            const sinCLat = Math.sin(cLat);
-            const cosCLat = Math.cos(cLat);
-            const minDot = zoom < 3.2 ? 0.32 : -0.1;
-
-            const placedBoxes: Array<{ x: number; y: number }> = [];
-            const minDx = zoom < 2.8 ? 44 : 38;
-            const minDy = zoom < 2.8 ? 15 : 13;
-
-            for (const hub of orbitalLabelHubsRef.current) {
-                const el = labelNodesRef.current[hub.id];
-                if (!el) continue;
-
-                const isFocused = hub.id === focusedHubIdRef.current;
-                const hLat = hub.lat * deg2rad;
-                const hLng = hub.lng * deg2rad;
-                const dot =
-                    sinCLat * Math.sin(hLat) +
-                    cosCLat * Math.cos(hLat) * Math.cos(hLng - cLng);
-
-                if (dot < minDot) {
-                    el.style.opacity = '0';
-                    el.style.pointerEvents = 'none';
-                    continue;
-                }
-
-                const pt = map.project([hub.lng, hub.lat]);
-                if (pt.x < 20 || pt.x > width - 20 || pt.y < 20 || pt.y > height - 28) {
-                    el.style.opacity = '0';
-                    el.style.pointerEvents = 'none';
-                    continue;
-                }
-
-                // Subtle directional offset for neighboring European hubs so Londra, Milano, Madrid never touch
-                const offsetX =
-                    hub.city === 'Londra'
-                        ? -46
-                        : hub.city === 'Madrid'
-                        ? -42
-                        : 7;
-                const offsetY =
-                    hub.city === 'Londra'
-                        ? -11
-                        : hub.city === 'Madrid'
-                        ? 4
-                        : -7;
-                const anchorX = pt.x + offsetX;
-                const anchorY = pt.y + offsetY;
-
-                const collides =
-                    !isFocused &&
-                    placedBoxes.some(
-                        (b) => Math.abs(b.x - anchorX) < minDx && Math.abs(b.y - anchorY) < minDy
-                    );
-                if (collides) {
-                    el.style.opacity = '0';
-                    el.style.pointerEvents = 'none';
-                    continue;
-                }
-
-                placedBoxes.push({ x: anchorX, y: anchorY });
-                el.style.transform = `translate3d(${anchorX.toFixed(1)}px, ${anchorY.toFixed(1)}px, 0)`;
-                el.style.opacity = '1';
-                el.style.pointerEvents = 'auto';
-            }
-        };
-
-        // Initialize Photorealistic Earth-at-Night 3D Globe once
+        // Initialize Three.js Photorealistic Earth-at-Night Scene
         useEffect(() => {
-            const container = containerRef.current;
+            const container = mountRef.current;
             if (!container) return;
 
-            const styleSpec = buildEarthAtNightGlobeStyle(
-                latestGeojsonRef.current,
-                focusedHubIdRef.current
-            );
+            const width = Math.max(240, container.clientWidth);
+            const height = Math.max(240, container.clientHeight);
+            const aspect = width / height;
 
-            const idealZoom = computeIdealOrbitalZoom(container);
-            const map = new MapLibreMap({
-                container,
-                style: styleSpec,
-                center: [10, 22],
-                zoom: idealZoom,
-                minZoom: 1.4,
-                maxZoom: 8,
-                attributionControl: false,
-                fadeDuration: 0
+            const scene = new THREE.Scene();
+
+            const camera = new THREE.PerspectiveCamera(38, aspect, 0.1, 100);
+            const idealZ = Math.max(DEFAULT_CAMERA_Z, 3.25 / Math.min(1, aspect));
+            stateRef.current.camZ = idealZ;
+            stateRef.current.targetCamZ = idealZ;
+            camera.position.set(0, 0, idealZ);
+
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: true,
+                powerPreference: 'high-performance'
             });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(width, height);
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            renderer.domElement.style.display = 'block';
+            renderer.domElement.style.width = '100%';
+            renderer.domElement.style.height = '100%';
+            renderer.domElement.style.cursor = 'grab';
+            container.appendChild(renderer.domElement);
 
-            mapRef.current = map;
-            map.getCanvas().style.cursor = 'grab';
+            // Soft balanced orbital lighting (no harsh white frontal specular hotspot!)
+            const ambientLight = new THREE.AmbientLight('#b8cce8', 0.92);
+            scene.add(ambientLight);
 
-            const readyFailsafe = setTimeout(() => {
+            const keyLight = new THREE.DirectionalLight('#dce9ff', 0.52);
+            keyLight.position.set(3.2, 1.8, 3.8);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.28);
+            rimLight.position.set(-4.0, -1.6, -2.2);
+            scene.add(rimLight);
+
+            // Main rotatable Earth group
+            const earthGroup = new THREE.Group();
+            earthGroup.rotation.order = 'XYZ';
+            earthGroup.rotation.x = stateRef.current.rotX;
+            earthGroup.rotation.y = stateRef.current.rotY;
+            scene.add(earthGroup);
+
+            // 1. Earth Sphere (r = 1.0) with 4K earth-night + earth-topology bumpMap
+            const textureLoader = new THREE.TextureLoader();
+            const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+            const nightTex = textureLoader.load(EARTH_NIGHT_URL, () => {
                 setIsGlobeReady(true);
-                syncProjectedLabels();
-            }, 350);
-
-            map.on('style.load', () => {
-                isStyleLoadedRef.current = true;
-                try {
-                    map.setProjection({ type: 'globe' });
-                } catch {
-                    /* projection already set */
-                }
             });
+            nightTex.colorSpace = THREE.SRGBColorSpace;
+            nightTex.anisotropy = maxAniso;
 
-            map.once('load', () => {
-                clearTimeout(readyFailsafe);
-                isStyleLoadedRef.current = true;
-                setIsGlobeReady(true);
-                syncProjectedLabels();
+            const topoTex = textureLoader.load(EARTH_TOPOLOGY_URL);
+            topoTex.anisotropy = Math.min(4, maxAniso);
+
+            const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 96, 96);
+            const earthMat = new THREE.MeshPhongMaterial({
+                map: nightTex,
+                bumpMap: topoTex,
+                bumpScale: 0.028,
+                emissiveMap: nightTex,
+                emissive: new THREE.Color('#dbe8ff'),
+                emissiveIntensity: 0.56,
+                specular: new THREE.Color('#0f223a'),
+                shininess: 6
             });
+            const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+            earthGroup.add(earthMesh);
 
-            map.on('render', syncProjectedLabels);
-            map.on('move', syncProjectedLabels);
-
-            map.on('error', () => {
-                /* keep console clean */
-            });
-
-            const handleLayerClick = (e: MapLayerMouseEvent) => {
-                const feat = e.features?.[0] as
-                    | { properties?: Record<string, unknown> }
-                    | undefined;
-                const hubId = feat?.properties?.id;
-                if (!hubId) return;
-                const found = hubsByIdRef.current.get(String(hubId));
-                if (found) {
-                    setHoveredTooltip(null);
-                    onSelectHubRef.current(found);
-                }
-            };
-
-            const handleLayerHover = (e: MapLayerMouseEvent) => {
-                map.getCanvas().style.cursor = 'pointer';
-                const feat = e.features?.[0] as
-                    | { properties?: Record<string, unknown> }
-                    | undefined;
-                const props = feat?.properties;
-                if (!props?.id) return;
-                const id = String(props.id);
-                try {
-                    if (map.getLayer('hubs-hover-ring')) {
-                        map.setFilter('hubs-hover-ring', ['==', ['get', 'id'], id]);
-                    }
-                } catch {
-                    // ignore filter race
-                }
-                setHoveredTooltip({
-                    id,
-                    city: String(props.city || ''),
-                    countryName: String(props.countryName || ''),
-                    flag: String(props.flag || ''),
-                    symbol: String(props.symbol || ''),
-                    x: e.point.x,
-                    y: e.point.y
+            // 2. Subtle Orbital Cloud Shell (r = 1.015, opacity 0.14)
+            const cloudTex = createSubtleCloudTexture();
+            let cloudMesh: THREE.Mesh | null = null;
+            if (cloudTex) {
+                const cloudGeo = new THREE.SphereGeometry(CLOUDS_RADIUS, 64, 64);
+                const cloudMat = new THREE.MeshPhongMaterial({
+                    map: cloudTex,
+                    transparent: true,
+                    opacity: 0.14,
+                    depthWrite: false,
+                    shininess: 0
                 });
-            };
+                cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+                earthGroup.add(cloudMesh);
+            }
 
-            const handleLayerLeave = () => {
-                map.getCanvas().style.cursor = 'grab';
-                try {
-                    if (map.getLayer('hubs-hover-ring')) {
-                        map.setFilter('hubs-hover-ring', ['==', ['get', 'id'], '__none__']);
-                    }
-                } catch {
-                    // ignore filter race
-                }
-                setHoveredTooltip(null);
-            };
+            // 3. Soft Inner-Limb Blue Atmospheric Scatter (r = 1.018)
+            const innerLimbGeo = new THREE.SphereGeometry(1.018, 64, 64);
+            const innerLimbMat = createInnerLimbMaterial();
+            const innerLimbMesh = new THREE.Mesh(innerLimbGeo, innerLimbMat);
+            scene.add(innerLimbMesh);
 
-            map.on('click', 'hubs-hit', handleLayerClick);
-            map.on('click', 'hubs-core', handleLayerClick);
-            map.on('mousemove', 'hubs-hit', handleLayerHover);
-            map.on('mouseleave', 'hubs-hit', handleLayerLeave);
+            // 4. Soft Fresnel Outer Blue Atmosphere Halo (BackSide + AdditiveBlending)
+            const atmoGeo = new THREE.SphereGeometry(ATMOSPHERE_RADIUS, 64, 64);
+            const atmoMat = createAtmosphereMaterial();
+            const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+            scene.add(atmoMesh);
 
-            const ro = new ResizeObserver(() => {
-                if (mapRef.current && container.offsetWidth > 0 && container.offsetHeight > 0) {
-                    mapRef.current.resize();
-                    syncProjectedLabels();
-                }
+            // 5. Crisp National Borders at r = 1.003 in rgba(226, 232, 240, 0.30)
+            let borderLines: THREE.LineSegments | null = null;
+            const borderAbort = new AbortController();
+            fetch(COUNTRIES_BORDERS_URL, { signal: borderAbort.signal })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((geojson) => {
+                    if (!geojson || borderAbort.signal.aborted) return;
+                    const borderGeo = buildCountryBorderSegments(geojson);
+                    const borderMat = new THREE.LineBasicMaterial({
+                        color: 0xe2e8f0,
+                        transparent: true,
+                        opacity: 0.3
+                    });
+                    borderLines = new THREE.LineSegments(borderGeo, borderMat);
+                    earthGroup.add(borderLines);
+                })
+                .catch(() => {
+                    // ignore abort/fetch error cleanly
+                });
+
+            // 6. Crisp Small Pinpoint Hub Markers (InstancedMesh — zero blurry yellow blobs)
+            const pinGeo = new THREE.SphereGeometry(1, 10, 10);
+            const pinMat = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.88
             });
+            let hubInstancedMesh: THREE.InstancedMesh | null = null;
+            const dummyObj = new THREE.Object3D();
+            const flagshipColor = new THREE.Color('#FDE68A');
+            const standardColor = new THREE.Color('#D97706');
+
+            const rebuildHubMarkers = () => {
+                if (hubInstancedMesh) {
+                    earthGroup.remove(hubInstancedMesh);
+                    hubInstancedMesh.dispose();
+                    hubInstancedMesh = null;
+                }
+                const list = hubsRef.current;
+                if (list.length === 0) return;
+
+                const mesh = new THREE.InstancedMesh(pinGeo, pinMat, list.length);
+                list.forEach((h, i) => {
+                    const pos = latLngToVec3(h.lat, h.lng, HUBS_RADIUS);
+                    const scale = h.isFlagship ? 0.0068 : 0.0038;
+                    dummyObj.position.copy(pos);
+                    dummyObj.scale.setScalar(scale);
+                    dummyObj.updateMatrix();
+                    mesh.setMatrixAt(i, dummyObj.matrix);
+                    mesh.setColorAt(i, h.isFlagship ? flagshipColor : standardColor);
+                });
+                mesh.instanceMatrix.needsUpdate = true;
+                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+                hubInstancedMesh = mesh;
+                earthGroup.add(mesh);
+            };
+            rebuildHubMarkers();
+
+            // 7. Dedicated Warm Amber Glow Sprite strictly for Active / Selected Hub (e.g. Milano)
+            const glowTex = createHubGlowTexture();
+            const selectedSpriteMat = new THREE.SpriteMaterial({
+                map: glowTex || undefined,
+                color: 0xfde68a,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const selectedSprite = new THREE.Sprite(selectedSpriteMat);
+            selectedSprite.scale.set(0.085, 0.085, 1);
+            selectedSprite.visible = false;
+            earthGroup.add(selectedSprite);
+
+            const hoverSpriteMat = new THREE.SpriteMaterial({
+                map: glowTex || undefined,
+                color: 0xfef08a,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const hoverSprite = new THREE.Sprite(hoverSpriteMat);
+            hoverSprite.scale.set(0.068, 0.068, 1);
+            hoverSprite.visible = false;
+            earthGroup.add(hoverSprite);
+
+            const updateSelectedSprite = () => {
+                const f = focusedHubRef.current;
+                if (f) {
+                    const p = latLngToVec3(f.lat, f.lng, HUBS_RADIUS + 0.004);
+                    selectedSprite.position.copy(p);
+                    selectedSprite.visible = true;
+                } else {
+                    selectedSprite.visible = false;
+                }
+            };
+            updateSelectedSprite();
+
+            // Hit-testing helper (finds closest front-hemisphere hub to cursor ray)
+            const raycaster = new THREE.Raycaster();
+            const pointerNdc = new THREE.Vector2();
+            const tmpWorld = new THREE.Vector3();
+            const tmpNormal = new THREE.Vector3();
+            const tmpCamDir = new THREE.Vector3();
+
+            const findHubAtClientPoint = (clientX: number, clientY: number) => {
+                const rect = renderer.domElement.getBoundingClientRect();
+                const localX = clientX - rect.left;
+                const localY = clientY - rect.top;
+                pointerNdc.x = (localX / rect.width) * 2 - 1;
+                pointerNdc.y = -(localY / rect.height) * 2 + 1;
+
+                raycaster.setFromCamera(pointerNdc, camera);
+                const hits = raycaster.intersectObject(earthMesh, false);
+                if (hits.length === 0) return null;
+
+                // Convert world hit point to earthGroup local space for exact angular distance check
+                const localHit = earthGroup.worldToLocal(hits[0].point.clone()).normalize();
+                // Angular pick radius scales gently with zoom
+                const maxAngle = 0.055 * (stateRef.current.camZ / DEFAULT_CAMERA_Z);
+                const minDot = Math.cos(maxAngle);
+
+                let bestHub: GlobalHub | null = null;
+                let bestDot = minDot;
+
+                for (const item of hubPositionsRef.current) {
+                    const dot = localHit.dot(item.pos) / HUBS_RADIUS;
+                    if (dot > bestDot) {
+                        bestDot = dot;
+                        bestHub = item.hub;
+                    }
+                }
+                return bestHub ? { hub: bestHub, x: localX, y: localY } : null;
+            };
+
+            // Pointer Interaction (Drag Rotate + Inertia + Hover Tooltip + Click Select)
+            const domEl = renderer.domElement;
+
+            const onPointerDown = (e: PointerEvent) => {
+                if (e.button !== 0) return;
+                const st = stateRef.current;
+                st.isDragging = true;
+                st.isFlying = false;
+                st.velX = 0;
+                st.velY = 0;
+                st.lastPointerX = e.clientX;
+                st.lastPointerY = e.clientY;
+                st.downPointerX = e.clientX;
+                st.downPointerY = e.clientY;
+                domEl.style.cursor = 'grabbing';
+                try {
+                    domEl.setPointerCapture(e.pointerId);
+                } catch {}
+            };
+
+            const onPointerMove = (e: PointerEvent) => {
+                const st = stateRef.current;
+                if (st.isDragging) {
+                    const dx = e.clientX - st.lastPointerX;
+                    const dy = e.clientY - st.lastPointerY;
+                    st.lastPointerX = e.clientX;
+                    st.lastPointerY = e.clientY;
+
+                    const speed = 0.0044 * (st.camZ / DEFAULT_CAMERA_Z);
+                    st.rotY += dx * speed;
+                    st.rotX = Math.max(-1.28, Math.min(1.28, st.rotX + dy * speed));
+                    st.targetRotX = st.rotX;
+                    st.targetRotY = st.rotY;
+                    st.velY = dx * speed * 0.7;
+                    st.velX = dy * speed * 0.7;
+                    hoverSprite.visible = false;
+                    if (st.hoveredHubId !== null) {
+                        st.hoveredHubId = null;
+                        setHoveredTooltip(null);
+                    }
+                    return;
+                }
+
+                const hit = findHubAtClientPoint(e.clientX, e.clientY);
+                if (hit) {
+                    domEl.style.cursor = 'pointer';
+                    const p = latLngToVec3(hit.hub.lat, hit.hub.lng, HUBS_RADIUS + 0.004);
+                    hoverSprite.position.copy(p);
+                    hoverSprite.visible = true;
+                    st.hoveredHubId = hit.hub.id;
+                    setHoveredTooltip({
+                        id: hit.hub.id,
+                        city: hit.hub.city,
+                        countryName: hit.hub.countryName,
+                        flag: hit.hub.flag,
+                        symbol: hit.hub.primaryIndex.symbol,
+                        x: hit.x,
+                        y: hit.y
+                    });
+                } else {
+                    domEl.style.cursor = 'grab';
+                    hoverSprite.visible = false;
+                    if (st.hoveredHubId !== null) {
+                        st.hoveredHubId = null;
+                        setHoveredTooltip(null);
+                    }
+                }
+            };
+
+            const onPointerUp = (e: PointerEvent) => {
+                const st = stateRef.current;
+                if (!st.isDragging) return;
+                st.isDragging = false;
+                domEl.style.cursor = 'grab';
+                try {
+                    domEl.releasePointerCapture(e.pointerId);
+                } catch {}
+
+                const moved = Math.hypot(
+                    e.clientX - st.downPointerX,
+                    e.clientY - st.downPointerY
+                );
+                if (moved < 5) {
+                    const hit = findHubAtClientPoint(e.clientX, e.clientY);
+                    if (hit) {
+                        setHoveredTooltip(null);
+                        onSelectHubRef.current(hit.hub);
+                    }
+                }
+            };
+
+            const onPointerLeave = () => {
+                const st = stateRef.current;
+                if (!st.isDragging) {
+                    hoverSprite.visible = false;
+                    if (st.hoveredHubId !== null) {
+                        st.hoveredHubId = null;
+                        setHoveredTooltip(null);
+                    }
+                }
+            };
+
+            const onWheel = (e: WheelEvent) => {
+                e.preventDefault();
+                const st = stateRef.current;
+                const delta = e.deltaY * 0.0022;
+                st.targetCamZ = Math.max(MIN_CAMERA_Z, Math.min(MAX_CAMERA_Z, st.targetCamZ + delta));
+            };
+
+            domEl.addEventListener('pointerdown', onPointerDown);
+            domEl.addEventListener('pointermove', onPointerMove);
+            domEl.addEventListener('pointerup', onPointerUp);
+            domEl.addEventListener('pointercancel', onPointerUp);
+            domEl.addEventListener('pointerleave', onPointerLeave);
+            domEl.addEventListener('wheel', onWheel, { passive: false });
+
+            // Project crisp white city labels 60fps directly via DOM transforms
+            const syncProjectedLabels = () => {
+                const w = container.clientWidth;
+                const h = container.clientHeight;
+                if (w <= 0 || h <= 0) return;
+
+                earthGroup.updateMatrixWorld();
+                const placedBoxes: Array<{ x: number; y: number }> = [];
+                const focusedId = focusedHubRef.current?.id || null;
+                const zoomFactor = DEFAULT_CAMERA_Z / stateRef.current.camZ;
+                const minDx = zoomFactor > 1.25 ? 40 : 46;
+                const minDy = zoomFactor > 1.25 ? 14 : 16;
+
+                for (const hub of orbitalLabelHubsRef.current) {
+                    const el = labelNodesRef.current[hub.id];
+                    if (!el) continue;
+
+                    const isFocused = hub.id === focusedId;
+                    const localPos = latLngToVec3(hub.lat, hub.lng, HUBS_RADIUS);
+                    tmpWorld.copy(localPos).applyMatrix4(earthGroup.matrixWorld);
+                    tmpNormal.copy(tmpWorld).normalize();
+                    tmpCamDir.copy(camera.position).sub(tmpWorld).normalize();
+
+                    // Front-hemisphere visibility check
+                    if (tmpNormal.dot(tmpCamDir) < 0.24) {
+                        el.style.opacity = '0';
+                        el.style.pointerEvents = 'none';
+                        continue;
+                    }
+
+                    tmpWorld.project(camera);
+                    const sx = (tmpWorld.x * 0.5 + 0.5) * w;
+                    const sy = (-tmpWorld.y * 0.5 + 0.5) * h;
+
+                    if (sx < 18 || sx > w - 18 || sy < 18 || sy > h - 26) {
+                        el.style.opacity = '0';
+                        el.style.pointerEvents = 'none';
+                        continue;
+                    }
+
+                    // Directional offsets for nearby European hubs so Londra, Milano, Madrid stay crisp
+                    const offsetX =
+                        hub.city === 'Londra'
+                            ? -46
+                            : hub.city === 'Madrid'
+                            ? -44
+                            : 8;
+                    const offsetY =
+                        hub.city === 'Londra'
+                            ? -11
+                            : hub.city === 'Madrid'
+                            ? 5
+                            : -7;
+                    const ax = sx + offsetX;
+                    const ay = sy + offsetY;
+
+                    const collides =
+                        !isFocused &&
+                        placedBoxes.some(
+                            (b) => Math.abs(b.x - ax) < minDx && Math.abs(b.y - ay) < minDy
+                        );
+                    if (collides) {
+                        el.style.opacity = '0';
+                        el.style.pointerEvents = 'none';
+                        continue;
+                    }
+
+                    placedBoxes.push({ x: ax, y: ay });
+                    el.style.transform = `translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0)`;
+                    el.style.opacity = '1';
+                    el.style.pointerEvents = 'auto';
+                }
+            };
+
+            // Resize observer keeps aspect & globe scale crisp at any viewport
+            const resizeNow = () => {
+                const w = container.clientWidth;
+                const h = container.clientHeight;
+                if (w <= 0 || h <= 0) return;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+                syncProjectedLabels();
+            };
+
+            const ro = new ResizeObserver(resizeNow);
             ro.observe(container);
 
+            sceneApiRef.current = {
+                rebuildHubMarkers,
+                updateSelectedSprite,
+                resizeNow
+            };
+
+            // Failsafe fade-in even before texture onload completes
+            const readyFailsafe = window.setTimeout(() => setIsGlobeReady(true), 450);
+
+            // 60fps animation loop
+            let rafId = 0;
+            let pulseTime = 0;
+
+            const animate = () => {
+                rafId = window.requestAnimationFrame(animate);
+                const st = stateRef.current;
+
+                if (st.isFlying) {
+                    // Shortest angular path on Y
+                    const diffY =
+                        Math.atan2(
+                            Math.sin(st.targetRotY - st.rotY),
+                            Math.cos(st.targetRotY - st.rotY)
+                        );
+                    st.rotY += diffY * 0.085;
+                    st.rotX += (st.targetRotX - st.rotX) * 0.085;
+                    if (Math.abs(diffY) < 0.0015 && Math.abs(st.targetRotX - st.rotX) < 0.0015) {
+                        st.isFlying = false;
+                    }
+                } else if (!st.isDragging) {
+                    // Smooth inertial damping + very subtle ambient orbital drift
+                    st.rotY += st.velY;
+                    st.rotX = Math.max(-1.28, Math.min(1.28, st.rotX + st.velX));
+                    st.velX *= 0.92;
+                    st.velY *= 0.92;
+                    if (
+                        Math.abs(st.velY) < 0.0001 &&
+                        Math.abs(st.velX) < 0.0001 &&
+                        !focusedHubRef.current
+                    ) {
+                        st.rotY += 0.00035;
+                    }
+                }
+
+                // Smooth camera zoom interpolation
+                st.camZ += (st.targetCamZ - st.camZ) * 0.12;
+                camera.position.z = st.camZ;
+
+                earthGroup.rotation.x = st.rotX;
+                earthGroup.rotation.y = st.rotY;
+
+                // Subtle independent cloud shell drift
+                if (cloudMesh) {
+                    cloudMesh.rotation.y += 0.00009;
+                }
+
+                // Discreet soft pulse on selected hub glow
+                if (selectedSprite.visible) {
+                    pulseTime += 0.035;
+                    const s = 0.082 + Math.sin(pulseTime) * 0.012;
+                    selectedSprite.scale.set(s, s, 1);
+                }
+
+                renderer.render(scene, camera);
+                syncProjectedLabels();
+            };
+            animate();
+
             return () => {
-                clearTimeout(readyFailsafe);
+                window.cancelAnimationFrame(rafId);
+                window.clearTimeout(readyFailsafe);
+                borderAbort.abort();
                 ro.disconnect();
-                isStyleLoadedRef.current = false;
-                map.remove();
-                mapRef.current = null;
+                sceneApiRef.current = null;
+
+                domEl.removeEventListener('pointerdown', onPointerDown);
+                domEl.removeEventListener('pointermove', onPointerMove);
+                domEl.removeEventListener('pointerup', onPointerUp);
+                domEl.removeEventListener('pointercancel', onPointerUp);
+                domEl.removeEventListener('pointerleave', onPointerLeave);
+                domEl.removeEventListener('wheel', onWheel);
+
+                if (hubInstancedMesh) hubInstancedMesh.dispose();
+                if (borderLines) {
+                    borderLines.geometry.dispose();
+                    (borderLines.material as THREE.Material).dispose();
+                }
+                if (cloudMesh) {
+                    cloudMesh.geometry.dispose();
+                    (cloudMesh.material as THREE.Material).dispose();
+                }
+                cloudTex?.dispose();
+                glowTex?.dispose();
+                nightTex.dispose();
+                topoTex.dispose();
+                earthGeo.dispose();
+                earthMat.dispose();
+                innerLimbGeo.dispose();
+                innerLimbMat.dispose();
+                atmoGeo.dispose();
+                atmoMat.dispose();
+                pinGeo.dispose();
+                pinMat.dispose();
+                selectedSpriteMat.dispose();
+                hoverSpriteMat.dispose();
+                renderer.dispose();
+
+                if (domEl.parentNode === container) {
+                    container.removeChild(domEl);
+                }
             };
         }, []);
 
-        // Update GPU GeoJSON data in place when directory filter changes
+        // Rebuild hub instances when directory filter changes
         useEffect(() => {
-            const map = mapRef.current;
-            if (!map || !isStyleLoadedRef.current) return;
-            const src = map.getSource('hubs-source') as GeoJSONSource | undefined;
-            if (src && typeof src.setData === 'function') {
-                src.setData(geojsonData);
-            }
-            syncProjectedLabels();
-        }, [geojsonData]);
+            sceneApiRef.current?.rebuildHubMarkers();
+        }, [hubs]);
 
-        // Highlight selected hub marker & smoothly fly camera to focusedHub
+        // Smoothly fly camera to focusedHub when selected from Directory or Global Search
         useEffect(() => {
-            const map = mapRef.current;
-            if (!map || !isStyleLoadedRef.current) return;
-            const targetId = focusedHub?.id || '__none__';
-            try {
-                if (map.getLayer('hubs-selected-glow')) {
-                    map.setFilter('hubs-selected-glow', ['==', ['get', 'id'], targetId]);
-                }
-                if (map.getLayer('hubs-selected-core')) {
-                    map.setFilter('hubs-selected-core', ['==', ['get', 'id'], targetId]);
-                }
-            } catch {
-                // ignore filter race
-            }
-
-            if (focusedHub && !isHidden) {
-                try {
-                    map.flyTo({
-                        center: [focusedHub.lng, focusedHub.lat],
-                        zoom: Math.max(map.getZoom(), 2.6),
-                        duration: 850,
-                        essential: true
-                    });
-                } catch {
-                    // Ignore flyTo race
-                }
-            }
-            syncProjectedLabels();
+            sceneApiRef.current?.updateSelectedSprite();
+            if (!focusedHub || isHidden) return;
+            const target = latLngToGroupRotation(focusedHub.lat, focusedHub.lng);
+            const st = stateRef.current;
+            st.targetRotX = target.x;
+            st.targetRotY = target.y;
+            st.targetCamZ = Math.min(st.targetCamZ, 2.85);
+            st.velX = 0;
+            st.velY = 0;
+            st.isFlying = true;
         }, [focusedHub, isHidden]);
 
-        // Realign canvas smoothly when returning from overlay drawer
+        // Resize smoothly when returning from hidden state
         useEffect(() => {
             if (!isHidden) {
-                const t = setTimeout(() => {
-                    mapRef.current?.resize();
-                    syncProjectedLabels();
-                }, 50);
-                return () => clearTimeout(t);
+                const t = window.setTimeout(() => {
+                    sceneApiRef.current?.resizeNow();
+                }, 40);
+                return () => window.clearTimeout(t);
             }
         }, [isHidden]);
 
         const handleZoomIn = () => {
-            mapRef.current?.zoomIn({ duration: 260 });
+            const st = stateRef.current;
+            st.targetCamZ = Math.max(MIN_CAMERA_Z, st.targetCamZ - 0.45);
         };
 
         const handleZoomOut = () => {
-            mapRef.current?.zoomOut({ duration: 260 });
+            const st = stateRef.current;
+            st.targetCamZ = Math.min(MAX_CAMERA_Z, st.targetCamZ + 0.45);
         };
 
         const handleResetGlobalView = () => {
-            mapRef.current?.flyTo({
-                center: [10, 22],
-                zoom: computeIdealOrbitalZoom(containerRef.current),
-                pitch: 0,
-                bearing: 0,
-                duration: 800
-            });
+            const container = mountRef.current;
+            const aspect =
+                container && container.clientHeight > 0
+                    ? container.clientWidth / container.clientHeight
+                    : 1;
+            const target = latLngToGroupRotation(DEFAULT_LAT, DEFAULT_LNG);
+            const st = stateRef.current;
+            st.targetRotX = target.x;
+            st.targetRotY = target.y;
+            st.targetCamZ = Math.max(DEFAULT_CAMERA_Z, 3.25 / Math.min(1, aspect));
+            st.velX = 0;
+            st.velY = 0;
+            st.isFlying = true;
         };
 
         return (
@@ -648,10 +999,10 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 className={`${isHidden ? 'hidden' : 'block'} relative w-full h-full overflow-hidden`}
                 style={{
                     background:
-                        'radial-gradient(ellipse at 50% 48%, #0B1220 0%, #070A12 58%, #06080D 100%)'
+                        'radial-gradient(ellipse at 50% 50%, #09101D 0%, #06080D 62%, #05070B 100%)'
                 }}
             >
-                {/* Fine Discreet Deep Space Starfield Backdrop */}
+                {/* Fine Discreet Deep-Space Starfield */}
                 <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
                     {spaceStars.map((st) => (
                         <span
@@ -668,29 +1019,15 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Uniform 360° Soft Blue-Azure Orbital Atmosphere Halo (Zero White Top Crescent) */}
+                {/* Native Three.js WebGL 3D Orbital Earth Canvas */}
                 <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center"
-                >
-                    <div
-                        className="w-[min(88vw,86vh)] h-[min(88vw,86vh)] max-w-[760px] max-h-[760px] rounded-full"
-                        style={{
-                            background:
-                                'radial-gradient(circle, rgba(56,189,248,0.16) 0%, rgba(56,189,248,0.18) 44%, rgba(96,165,250,0.13) 56%, rgba(59,130,246,0.05) 66%, transparent 76%)'
-                        }}
-                    />
-                </div>
-
-                {/* Smoothly Faded-In MapLibre 3D WebGL Canvas (Local NASA Black Marble Earth at Night) */}
-                <div
-                    ref={containerRef}
+                    ref={mountRef}
                     className={`relative z-10 w-full h-full transition-opacity duration-500 ${
                         isGlobeReady ? 'opacity-100' : 'opacity-0'
                     }`}
                 />
 
-                {/* Minimal Clean White Projected City Labels (Non-Overlapping) */}
+                {/* Minimal Clean White Projected City Labels */}
                 <div
                     className={`pointer-events-none absolute inset-0 z-20 overflow-hidden transition-opacity duration-500 ${
                         isGlobeReady ? 'opacity-100' : 'opacity-0'
@@ -707,7 +1044,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 type="button"
                                 onClick={() => onSelectHub(hub)}
                                 style={{ opacity: 0, willChange: 'transform, opacity' }}
-                                className={`absolute top-0 left-0 px-1 py-0.5 rounded text-[11px] font-medium tracking-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] cursor-pointer transition-colors whitespace-nowrap ${
+                                className={`absolute top-0 left-0 px-1 py-0.5 rounded text-[11px] font-medium tracking-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.92)] cursor-pointer transition-colors whitespace-nowrap ${
                                     isFocused
                                         ? 'text-[#FEF08A] font-semibold'
                                         : 'text-slate-100 hover:text-[#FDE68A]'
@@ -722,7 +1059,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 {/* Clean City Hover Tooltip (Città • Paese) */}
                 {hoveredTooltip && (
                     <div
-                        className="pointer-events-none absolute z-40 px-3 py-1.5 rounded-xl bg-[#0B0F17]/95 backdrop-blur-xl border border-[#F59E0B]/45 shadow-[0_8px_24px_rgba(0,0,0,0.6)] flex items-center gap-2 font-mono whitespace-nowrap"
+                        className="pointer-events-none absolute z-40 px-3 py-1.5 rounded-xl bg-[#0B0F17]/95 backdrop-blur-xl border border-[#F59E0B]/45 shadow-[0_8px_24px_rgba(0,0,0,0.65)] flex items-center gap-2 font-mono whitespace-nowrap"
                         style={{
                             left: Math.max(12, hoveredTooltip.x + 14),
                             top: Math.max(12, hoveredTooltip.y - 38)
