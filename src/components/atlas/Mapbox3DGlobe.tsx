@@ -24,14 +24,14 @@ interface Mapbox3DGlobeProps {
     focusedHub?: GlobalHub | null;
 }
 
-const EARTH_NIGHT_URL = '/textures/earth-night.jpg';
+const EARTH_NIGHT_URL = '/textures/earth-night.jpg?v=2';
 const EARTH_TOPOLOGY_URL = '/textures/earth-topology.png';
 const COUNTRIES_BORDERS_URL = '/textures/countries-borders.geojson';
 
 const DEG2RAD = Math.PI / 180;
 const EARTH_RADIUS = 1.0;
-const BORDERS_RADIUS = 1.003;
-const HUBS_RADIUS = 1.006;
+const BORDERS_RADIUS = 1.005;
+const HUBS_RADIUS = 1.007;
 const CLOUDS_RADIUS = 1.015;
 const ATMOSPHERE_RADIUS = 1.155;
 
@@ -413,15 +413,15 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             renderer.domElement.style.cursor = 'grab';
             container.appendChild(renderer.domElement);
 
-            // Soft balanced orbital lighting (no harsh white frontal specular hotspot!)
-            const ambientLight = new THREE.AmbientLight('#b8cce8', 0.92);
+            // Balanced bright orbital lighting so continents, coastlines & bump relief are unmistakably clear
+            const ambientLight = new THREE.AmbientLight('#c7dcf5', 1.65);
             scene.add(ambientLight);
 
-            const keyLight = new THREE.DirectionalLight('#dce9ff', 0.52);
+            const keyLight = new THREE.DirectionalLight('#e2eeff', 1.05);
             keyLight.position.set(3.2, 1.8, 3.8);
             scene.add(keyLight);
 
-            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.28);
+            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.35);
             rimLight.position.set(-4.0, -1.6, -2.2);
             scene.add(rimLight);
 
@@ -449,17 +449,17 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             const earthMat = new THREE.MeshPhongMaterial({
                 map: nightTex,
                 bumpMap: topoTex,
-                bumpScale: 0.028,
+                bumpScale: 0.032,
                 emissiveMap: nightTex,
-                emissive: new THREE.Color('#dbe8ff'),
-                emissiveIntensity: 0.56,
-                specular: new THREE.Color('#0f223a'),
-                shininess: 6
+                emissive: new THREE.Color('#dbeafe'),
+                emissiveIntensity: 1.18,
+                specular: new THREE.Color('#132946'),
+                shininess: 8
             });
             const earthMesh = new THREE.Mesh(earthGeo, earthMat);
             earthGroup.add(earthMesh);
 
-            // 2. Subtle Orbital Cloud Shell (r = 1.015, opacity 0.14)
+            // 2. Very Light Orbital Cloud Shell (r = 1.015, opacity 0.09 so continents & borders stay crisp)
             const cloudTex = createSubtleCloudTexture();
             let cloudMesh: THREE.Mesh | null = null;
             if (cloudTex) {
@@ -467,11 +467,12 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const cloudMat = new THREE.MeshPhongMaterial({
                     map: cloudTex,
                     transparent: true,
-                    opacity: 0.14,
+                    opacity: 0.09,
                     depthWrite: false,
                     shininess: 0
                 });
                 cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+                cloudMesh.renderOrder = 1;
                 earthGroup.add(cloudMesh);
             }
 
@@ -487,7 +488,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
             scene.add(atmoMesh);
 
-            // 5. Crisp National Borders at r = 1.003 in rgba(226, 232, 240, 0.30)
+            // 5. Crisp National Borders at r = 1.005 (always visible above surface & clouds)
             let borderLines: THREE.LineSegments | null = null;
             const borderAbort = new AbortController();
             fetch(COUNTRIES_BORDERS_URL, { signal: borderAbort.signal })
@@ -498,9 +499,11 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     const borderMat = new THREE.LineBasicMaterial({
                         color: 0xe2e8f0,
                         transparent: true,
-                        opacity: 0.3
+                        opacity: 0.62,
+                        depthWrite: false
                     });
                     borderLines = new THREE.LineSegments(borderGeo, borderMat);
+                    borderLines.renderOrder = 2;
                     earthGroup.add(borderLines);
                 })
                 .catch(() => {
