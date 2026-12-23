@@ -413,15 +413,15 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             renderer.domElement.style.cursor = 'grab';
             container.appendChild(renderer.domElement);
 
-            // Balanced bright orbital lighting so continents, coastlines & bump relief are unmistakably clear
-            const ambientLight = new THREE.AmbientLight('#c7dcf5', 1.65);
+            // Neutral balanced orbital lighting so oceans stay deep blue-black and golden city lights pop warmly
+            const ambientLight = new THREE.AmbientLight('#d8dee9', 0.95);
             scene.add(ambientLight);
 
-            const keyLight = new THREE.DirectionalLight('#e2eeff', 1.05);
+            const keyLight = new THREE.DirectionalLight('#f1f5f9', 0.75);
             keyLight.position.set(3.2, 1.8, 3.8);
             scene.add(keyLight);
 
-            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.35);
+            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.24);
             rimLight.position.set(-4.0, -1.6, -2.2);
             scene.add(rimLight);
 
@@ -447,14 +447,15 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
             const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 96, 96);
             const earthMat = new THREE.MeshPhongMaterial({
+                color: new THREE.Color('#c8cdd4'),
                 map: nightTex,
                 bumpMap: topoTex,
                 bumpScale: 0.032,
                 emissiveMap: nightTex,
-                emissive: new THREE.Color('#dbeafe'),
-                emissiveIntensity: 1.18,
-                specular: new THREE.Color('#132946'),
-                shininess: 8
+                emissive: new THREE.Color('#fff3dc'),
+                emissiveIntensity: 1.35,
+                specular: new THREE.Color('#0c1b30'),
+                shininess: 6
             });
             const earthMesh = new THREE.Mesh(earthGeo, earthMat);
             earthGroup.add(earthMesh);
@@ -497,9 +498,9 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     if (!geojson || borderAbort.signal.aborted) return;
                     const borderGeo = buildCountryBorderSegments(geojson);
                     const borderMat = new THREE.LineBasicMaterial({
-                        color: 0xe2e8f0,
+                        color: 0xcbd5e1,
                         transparent: true,
-                        opacity: 0.62,
+                        opacity: 0.4,
                         depthWrite: false
                     });
                     borderLines = new THREE.LineSegments(borderGeo, borderMat);
@@ -751,8 +752,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const placedBoxes: Array<{ x: number; y: number }> = [];
                 const focusedId = focusedHubRef.current?.id || null;
                 const zoomFactor = DEFAULT_CAMERA_Z / stateRef.current.camZ;
-                const minDx = zoomFactor > 1.25 ? 40 : 46;
-                const minDy = zoomFactor > 1.25 ? 14 : 16;
+                const minDx = zoomFactor > 1.25 ? 46 : 54;
+                const minDy = zoomFactor > 1.25 ? 17 : 20;
 
                 for (const hub of orbitalLabelHubsRef.current) {
                     const el = labelNodesRef.current[hub.id];
@@ -781,19 +782,29 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                         continue;
                     }
 
-                    // Directional offsets for nearby European hubs so Londra, Milano, Madrid stay crisp
+                    // Directional offsets so nearby European/Asian hubs never touch
                     const offsetX =
                         hub.city === 'Londra'
-                            ? -46
+                            ? -54
                             : hub.city === 'Madrid'
-                            ? -44
-                            : 8;
+                            ? -50
+                            : hub.city === 'Francoforte'
+                            ? 10
+                            : hub.city === 'Mumbai'
+                            ? 10
+                            : 9;
                     const offsetY =
                         hub.city === 'Londra'
-                            ? -11
+                            ? -17
+                            : hub.city === 'Francoforte'
+                            ? -20
+                            : hub.city === 'Milano'
+                            ? -4
                             : hub.city === 'Madrid'
-                            ? 5
-                            : -7;
+                            ? 9
+                            : hub.city === 'Mumbai'
+                            ? -8
+                            : -8;
                     const ax = sx + offsetX;
                     const ay = sy + offsetY;
 
@@ -1047,9 +1058,9 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                                 type="button"
                                 onClick={() => onSelectHub(hub)}
                                 style={{ opacity: 0, willChange: 'transform, opacity' }}
-                                className={`absolute top-0 left-0 px-1 py-0.5 rounded text-[11px] font-medium tracking-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.92)] cursor-pointer transition-colors whitespace-nowrap ${
+                                className={`absolute top-0 left-0 px-1.5 py-0.5 rounded bg-[#06080D]/70 backdrop-blur-[2px] text-[11px] font-medium tracking-tight [text-shadow:0_1px_4px_rgba(0,0,0,0.95)] cursor-pointer transition-colors whitespace-nowrap ${
                                     isFocused
-                                        ? 'text-[#FEF08A] font-semibold'
+                                        ? 'text-[#FEF08A] font-semibold ring-1 ring-[#F59E0B]/35'
                                         : 'text-slate-100 hover:text-[#FDE68A]'
                                 }`}
                             >
