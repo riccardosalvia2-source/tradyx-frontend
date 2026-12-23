@@ -34,7 +34,7 @@ const EARTH_RADIUS = 1.0;
 const BORDERS_RADIUS = 1.005;
 const HUBS_RADIUS = 1.007;
 const CLOUDS_RADIUS = 1.015;
-const ATMOSPHERE_RADIUS = 1.14;
+const ATMOSPHERE_RADIUS = 1.18;
 
 const DEFAULT_LAT = 24;
 const DEFAULT_LNG = 10;
@@ -168,11 +168,12 @@ function createAtmosphereMaterial(): THREE.ShaderMaterial {
             varying vec3 vViewPosition;
             void main() {
                 vec3 viewDir = normalize(vViewPosition);
-                // On a BackSide sphere, -dot(vNormal, viewDir) is 0.0 at the outer edge
-                // and increases smoothly toward the Earth horizon (~0.48), fading cleanly to 0 at the rim.
+                // On a BackSide sphere, -dot(vNormal, viewDir) is 0.0 at the outer silhouette
+                // and increases smoothly toward the Earth horizon (~0.53).
+                // Starting smoothstep at 0.03 guarantees true 0.0 alpha well before the sphere edge (ZERO ring).
                 float ndv = clamp(-dot(vNormal, viewDir), 0.0, 1.0);
-                float falloff = smoothstep(0.0, 0.50, ndv);
-                float intensity = pow(falloff, 3.2) * 0.56;
+                float falloff = smoothstep(0.03, 0.56, ndv);
+                float intensity = pow(falloff, 3.6) * 0.46;
                 vec3 col = mix(uOuterColor, uInnerColor, falloff);
                 gl_FragColor = vec4(col, intensity);
             }
@@ -1014,7 +1015,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     <Globe className="w-3 h-3 text-[#FACC15]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]" />
                     <span>
-                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D
+                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D · v2
                     </span>
                 </div>
             </div>
