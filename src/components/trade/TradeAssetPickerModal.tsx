@@ -7,6 +7,7 @@
 // ============================================================================
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
     Search,
     X,
@@ -377,9 +378,9 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
         }
     };
 
-    return (
+    const modalNode = (
         <div
-            className="fixed inset-0 z-[130] bg-[#050812]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
+            className="fixed inset-0 z-[9995] bg-[#050812]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
@@ -590,6 +591,11 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
             </div>
         </div>
     );
+
+    if (typeof document !== 'undefined') {
+        return createPortal(modalNode, document.body);
+    }
+    return modalNode;
 };
 
 export default TradeAssetPickerModal;

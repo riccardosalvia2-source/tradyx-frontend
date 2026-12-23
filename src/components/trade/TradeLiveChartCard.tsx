@@ -10,6 +10,7 @@
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
     createChart,
     CandlestickSeries,
@@ -38,7 +39,9 @@ import {
     ZoomIn,
     ZoomOut,
     FastForward,
-    Database
+    Database,
+    Maximize2,
+    Minimize2
 } from 'lucide-react';
 import { TradeDirection } from '../../types/trade';
 import { parseOptionalTradeNumber } from '../../utils/tradeMath';
@@ -160,11 +163,22 @@ interface ChartMeta {
     hasMoreHistory: boolean;
 }
 
+interface ChartSnapshot {
+    key: string;
+    bars: TradeCandle[];
+    range: LogicalRange | null;
+    hasMoreHistory: boolean;
+    source: TradeFeedSource;
+    marketStatus: 'open' | 'closed';
+}
+
 interface KeyedBrokerCanvasProps {
     asset: TradeSelectedAsset;
     timeframe: TradeTimeframe;
     chartMode: ChartMode;
     reloadNonce: number;
+    isFullscreen: boolean;
+    snapshotRef: React.MutableRefObject<ChartSnapshot | null>;
     stopLoss?: number;
     takeProfit?: number;
     controlsRef: React.MutableRefObject<{
@@ -187,6 +201,8 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
     timeframe,
     chartMode,
     reloadNonce,
+    isFullscreen,
+    snapshotRef,
     stopLoss,
     takeProfit,
     controlsRef,
@@ -405,9 +421,11 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         if (!container) return;
 
         const minMove = Number((1 / Math.pow(10, Math.min(5, asset.decimals))).toFixed(5));
+        const initWidth = Math.max(280, container.clientWidth);
+        const initHeight = Math.max(260, container.clientHeight || 360);
         const chart = createChart(container, {
-            width: Math.max(280, container.clientWidth),
-            height: 360,
+            width: initWidth,
+            height: initHeight,
             layout: {
                 background: { type: ColorType.Solid, color: '#0B101B' },
                 textColor: '#94A3B8',
@@ -560,52 +578,95 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         chart.timeScale().subscribeVisibleLogicalRangeChange(onRangeChange);
 
         const ro = new ResizeObserver((entries) => {
-            const w = entries[0]?.contentRect?.width;
-            if (w && w > 120) chart.applyOptions({ width: Math.floor(w) });
+            const rect = entries[0]?.contentRect;
+            if (!rect) return;
+            const w = Math.floor(rect.width);
+            const h = Math.floor(rect.height);
+            if (w > 120 && h > 120) {
+                chart.resize(w, h);
+            } else if (w > 120) {
+                chart.applyOptions({ width: w });
+            }
         });
         ro.observe(container);
 
         const abortCtrl = new AbortController();
-        emitMeta({ isLoadingInitial: true });
+        const cacheKey = `${asset.symbol}-${timeframe}-${reloadNonce}`;
+        const existingSnap = snapshotRef.current;
 
-        fetchTradeCandles({
-            symbol: asset.symbol,
-            interval: timeframe,
-            limit: isTradeIntraday(timeframe) ? 500 : 1500,
-            signal: abortCtrl.signal
-        }).then((res) => {
-            if (abortCtrl.signal.aborted || !chartRef.current) return;
-            barsRef.current = res.candles;
-            hasMoreRef.current = res.hasMoreHistory;
-            metaRef.current = { source: res.source, marketStatus: res.marketStatus };
-
-            if (res.candles.length > 0) {
-                applySeriesData(res.candles, modeRef.current);
-                syncSlTpLines();
-
-                const len = res.candles.length;
-                if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
-                    chart.timeScale().fitContent();
-                } else {
-                    const visible = timeframe === '1D' ? 140 : 110;
-                    chart.timeScale().setVisibleLogicalRange({
-                        from: Math.max(0, len - visible),
-                        to: len + 4
-                    });
-                }
-
-                emitStats(res.candles, {
-                    lastClosePrice: res.lastClosePrice,
-                    high24h: res.high24h,
-                    low24h: res.low24h,
-                    changePct: res.changePct,
-                    changeAbs: res.changeAbs
-                });
+        if (existingSnap && existingSnap.key === cacheKey && existingSnap.bars.length > 0) {
+            // Instant zero-flicker restore when toggling fullscreen (preserves zoom, pan & history)
+            barsRef.current = existingSnap.bars;
+            hasMoreRef.current = existingSnap.hasMoreHistory;
+            metaRef.current = {
+                source: existingSnap.source,
+                marketStatus: existingSnap.marketStatus
+            };
+            applySeriesData(existingSnap.bars, modeRef.current);
+            syncSlTpLines();
+            if (existingSnap.range) {
+                chart.timeScale().setVisibleLogicalRange(existingSnap.range);
+            } else {
+                chart.timeScale().fitContent();
             }
             emitMeta({ isLoadingInitial: false });
-        });
+        } else {
+            emitMeta({ isLoadingInitial: true });
+
+            fetchTradeCandles({
+                symbol: asset.symbol,
+                interval: timeframe,
+                limit: isTradeIntraday(timeframe) ? 500 : 1500,
+                signal: abortCtrl.signal
+            }).then((res) => {
+                if (abortCtrl.signal.aborted || !chartRef.current) return;
+                barsRef.current = res.candles;
+                hasMoreRef.current = res.hasMoreHistory;
+                metaRef.current = { source: res.source, marketStatus: res.marketStatus };
+
+                if (res.candles.length > 0) {
+                    applySeriesData(res.candles, modeRef.current);
+                    syncSlTpLines();
+
+                    const len = res.candles.length;
+                    if (timeframe === 'ALL' || timeframe === '1M' || timeframe === '1W' || len <= 120) {
+                        chart.timeScale().fitContent();
+                    } else {
+                        const visible = timeframe === '1D' ? 140 : 110;
+                        chart.timeScale().setVisibleLogicalRange({
+                            from: Math.max(0, len - visible),
+                            to: len + 4
+                        });
+                    }
+
+                    emitStats(res.candles, {
+                        lastClosePrice: res.lastClosePrice,
+                        high24h: res.high24h,
+                        low24h: res.low24h,
+                        changePct: res.changePct,
+                        changeAbs: res.changeAbs
+                    });
+                }
+                emitMeta({ isLoadingInitial: false });
+            });
+        }
 
         return () => {
+            // Save snapshot before unmount so fullscreen toggle preserves exact bars & zoom
+            if (barsRef.current.length > 0) {
+                let currentRange: LogicalRange | null = null;
+                try {
+                    currentRange = chart.timeScale().getVisibleLogicalRange();
+                } catch {}
+                snapshotRef.current = {
+                    key: cacheKey,
+                    bars: barsRef.current,
+                    range: currentRange,
+                    hasMoreHistory: hasMoreRef.current,
+                    source: metaRef.current.source,
+                    marketStatus: metaRef.current.marketStatus
+                };
+            }
             abortCtrl.abort();
             controlsRef.current = null;
             ro.disconnect();
@@ -622,6 +683,27 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [asset.symbol, timeframe, reloadNonce]);
+
+    // Trigger clean chart resize whenever fullscreen mode toggles
+    useEffect(() => {
+        const syncSize = () => {
+            const c = containerRef.current;
+            const ch = chartRef.current;
+            if (!c || !ch) return;
+            const w = Math.floor(c.clientWidth);
+            const h = Math.floor(c.clientHeight);
+            if (w > 120 && h > 120) {
+                ch.resize(w, h);
+            }
+            window.dispatchEvent(new Event('resize'));
+        };
+        const rafId = window.requestAnimationFrame(syncSize);
+        const timerId = window.setTimeout(syncSize, 80);
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            window.clearTimeout(timerId);
+        };
+    }, [isFullscreen]);
 
     // 2. Switch cleanly between Candlesticks & Area/Line preserving loaded history & zoom
     useEffect(() => {
@@ -744,7 +826,11 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
     }, [asset.category, asset.symbol, onStatsChange, timeframe]);
 
     return (
-        <div className="relative w-full h-[360px] rounded-xl bg-[#0B101B] border border-white/[0.08] overflow-hidden">
+        <div
+            className={`relative w-full rounded-xl bg-[#0B101B] border border-white/[0.08] overflow-hidden ${
+                isFullscreen ? 'flex-1 min-h-[260px]' : 'h-[360px]'
+            }`}
+        >
             {/* Always-mounted lightweight-charts v5 canvas — ZERO blocking overlays */}
             <div ref={containerRef} className="w-full h-full" />
 
@@ -834,6 +920,26 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     const [timeframe, setTimeframe] = useState<TradeTimeframe>('1h');
     const [chartMode, setChartMode] = useState<ChartMode>('CANDLE');
     const [reloadNonce, setReloadNonce] = useState<number>(0);
+    const [isChartFullscreen, setIsChartFullscreen] = useState<boolean>(false);
+    const chartSnapshotRef = useRef<ChartSnapshot | null>(null);
+
+    // Lock body scroll & listen for Escape while Trade chart is fullscreen
+    useEffect(() => {
+        if (!isChartFullscreen) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) {
+                setIsChartFullscreen(false);
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [isChartFullscreen]);
 
     const [stats, setStats] = useState({
         price: selectedAsset.price,
@@ -920,10 +1026,16 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
         [onLivePriceTick]
     );
 
-    return (
-        <section className="w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]">
-            {/* TOP ROW: Title + Honest Status Badge + Quick Ticker Chips */}
-            <div className="flex items-center justify-between gap-2 flex-wrap">
+    const chartSection = (
+        <section
+            className={
+                isChartFullscreen
+                    ? 'w-full flex-1 min-h-0 rounded-2xl bg-[#0B101B]/95 border border-slate-400/15 p-3.5 sm:p-5 flex flex-col gap-3 shadow-2xl overflow-hidden text-white select-none'
+                    : 'w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]'
+            }
+        >
+            {/* TOP ROW: Title + Honest Status Badge + Quick Ticker Chips + Fullscreen Toggle */}
+            <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
                 <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
                         LIVE TRADING CHART TERMINAL
@@ -988,6 +1100,27 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             </button>
                         );
                     })}
+
+                    <button
+                        type="button"
+                        onClick={() => setIsChartFullscreen((v) => !v)}
+                        title={isChartFullscreen ? 'Riduci grafico (Esc)' : 'Espandi grafico'}
+                        aria-label={isChartFullscreen ? 'Riduci grafico' : 'Espandi grafico'}
+                        className={`ml-1 h-7 px-2 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 ${
+                            isChartFullscreen
+                                ? 'bg-[#10B981]/15 hover:bg-[#10B981]/25 border-[#10B981]/45 text-[#10B981]'
+                                : 'bg-[#0B101B]/80 hover:bg-white/[0.08] border-slate-400/20 hover:border-[#10B981]/50 text-slate-300 hover:text-white'
+                        }`}
+                    >
+                        {isChartFullscreen ? (
+                            <>
+                                <Minimize2 className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Riduci</span>
+                            </>
+                        ) : (
+                            <Maximize2 className="w-3.5 h-3.5" />
+                        )}
+                    </button>
                 </div>
             </div>
 
@@ -1173,6 +1306,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 timeframe={timeframe}
                 chartMode={chartMode}
                 reloadNonce={reloadNonce}
+                isFullscreen={isChartFullscreen}
+                snapshotRef={chartSnapshotRef}
                 stopLoss={parsedSl}
                 takeProfit={parsedTp}
                 controlsRef={controlsRef}
@@ -1180,7 +1315,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 onStatsChange={handleStatsFromChart}
             />
 
-            {/* SINGLE SET OF DIRECTIONAL BUTTONS BELOW CHART */}
+            {/* SINGLE SET OF DIRECTIONAL BUTTONS BELOW CHART (Hidden in fullscreen to maximize chart height) */}
+            {!isChartFullscreen && (
             <div className="grid grid-cols-2 gap-3">
                 <button
                     type="button"
@@ -1208,8 +1344,10 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     <span>SHORT (SELL)</span>
                 </button>
             </div>
+            )}
 
             {/* BOTTOM QUICK TOOLS STRIP: OPEN POSITIONS + VOICE-TO-TRADE + CARICA SCREENSHOT */}
+            {!isChartFullscreen && (
             <div className="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] font-mono">
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -1269,8 +1407,20 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     )}
                 </div>
             </div>
+            )}
         </section>
     );
+
+    if (isChartFullscreen && typeof document !== 'undefined') {
+        return createPortal(
+            <div className="fixed inset-0 z-[9990] bg-[#06080D] p-3 sm:p-4 flex flex-col animate-in fade-in duration-150">
+                {chartSection}
+            </div>,
+            document.body
+        );
+    }
+
+    return chartSection;
 };
 
 export default TradeLiveChartCard;
