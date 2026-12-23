@@ -34,31 +34,39 @@ interface Mapbox3DGlobeProps {
     focusedHub?: GlobalHub | null;
 }
 
-const LOCAL_EARTH_NIGHT_TEXTURE_URL = '/textures/earth-night-orbital.jpg';
+const LOCAL_EARTH_NIGHT_TEXTURE_URL = '/textures/earth-night-orbital.jpg?v=2';
 const LOCAL_BORDERS_GEOJSON_URL = '/textures/countries-borders.geojson';
 const MERCATOR_MAX_LAT = 85.051129;
 
-const ORBITAL_LABEL_CITIES = new Set([
-    'New York',
-    'London',
-    'Londra',
-    'Paris',
-    'Parigi',
-    'Frankfurt',
-    'Francoforte',
+const PRIORITY_ORBITAL_CITIES = [
     'Milano',
-    'Milan',
+    'Londra',
     'Madrid',
-    'Dubai',
-    'Singapore',
-    'Tokyo',
-    'Hong Kong',
-    'Sydney',
+    'New York',
+    'Mumbai',
     'San Paolo',
-    'São Paulo',
+    'Tokyo',
+    'Singapore',
+    'Dubai',
+    'Sydney',
     'Toronto',
-    'Mumbai'
-]);
+    'Hong Kong',
+    'Francoforte',
+    'Parigi'
+];
+
+const ORBITAL_LABEL_CITIES = new Set(PRIORITY_ORBITAL_CITIES);
+
+function computeIdealOrbitalZoom(container: HTMLDivElement | null): number {
+    if (!container) return 2.35;
+    const w = container.offsetWidth;
+    const h = container.offsetHeight;
+    const minDim = Math.min(w || 640, h || 640);
+    if (minDim >= 680) return 2.45;
+    if (minDim >= 560) return 2.32;
+    if (minDim >= 440) return 2.15;
+    return 1.92;
+}
 
 function buildHubsGeoJSON(hubs: GlobalHub[]) {
     return {
@@ -92,12 +100,12 @@ function buildEarthAtNightGlobeStyle(
         projection: { type: 'globe' },
         sky: {
             'sky-color': '#06080D',
-            'sky-horizon-blend': 0.28,
-            'horizon-color': '#7DD3FC',
-            'horizon-fog-blend': 0.16,
-            'fog-color': '#1E3A5F',
+            'sky-horizon-blend': 0.02,
+            'horizon-color': '#0D223E',
+            'horizon-fog-blend': 0.02,
+            'fog-color': '#060D1A',
             'fog-ground-blend': 0,
-            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.82, 4.5, 0.36, 7, 0]
+            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.24, 4.5, 0.1, 7, 0]
         },
         sources: {
             'earth-night-surface': {
@@ -120,12 +128,12 @@ function buildEarthAtNightGlobeStyle(
             }
         },
         layers: [
-            // 1. Deep Midnight Blue-Black Ocean Backdrop
+            // 1. Deep Midnight Blue-Black Ocean Backdrop (#050A14)
             {
                 id: 'ocean-backdrop',
                 type: 'background',
                 paint: {
-                    'background-color': '#060B15'
+                    'background-color': '#050A14'
                 }
             },
             // 2. Photorealistic Local NASA Black Marble Earth-at-Night Texture
@@ -135,22 +143,23 @@ function buildEarthAtNightGlobeStyle(
                 source: 'earth-night-surface',
                 paint: {
                     'raster-opacity': 1,
-                    'raster-contrast': 0.08,
-                    'raster-saturation': 0.06,
+                    'raster-contrast': 0.12,
+                    'raster-saturation': 0.08,
                     'raster-brightness-min': 0,
                     'raster-brightness-max': 1.0,
                     'raster-resampling': 'linear',
                     'raster-fade-duration': 0
                 }
             },
-            // 3. Thin Crisp Silver-White Vector National Borders (0.55px - 0.8px)
+            // 3. Crisp Silver-White Vector National Borders Above Surface
             {
                 id: 'country-borders-layer',
                 type: 'line',
                 source: 'countries-borders',
                 paint: {
-                    'line-color': 'rgba(226, 232, 240, 0.28)',
-                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.3, 0.55, 5, 0.85]
+                    'line-color': 'rgba(226, 232, 240, 0.36)',
+                    'line-width': ['interpolate', ['linear'], ['zoom'], 1.3, 0.85, 5, 1.2],
+                    'line-opacity': 1
                 }
             },
             // 4. Crisp Small Pinpoint Hub Markers (No Large Blurry Yellow Blobs)
@@ -311,7 +320,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
         const latestGeojsonRef = useRef(geojsonData);
         latestGeojsonRef.current = geojsonData;
 
-        // Curated major orbital city labels + always include active focusedHub
+        // Curated major orbital city labels sorted by priority + active focusedHub first
         const orbitalLabelHubs = useMemo(() => {
             const seen = new Set<string>();
             const list: GlobalHub[] = [];
@@ -319,11 +328,19 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 seen.add(focusedHub.city);
                 list.push(focusedHub);
             }
+            const byCity = new Map<string, GlobalHub>();
             for (const h of hubs) {
-                if (!ORBITAL_LABEL_CITIES.has(h.city)) continue;
-                if (seen.has(h.city)) continue;
-                seen.add(h.city);
-                list.push(h);
+                if (ORBITAL_LABEL_CITIES.has(h.city) && !byCity.has(h.city)) {
+                    byCity.set(h.city, h);
+                }
+            }
+            for (const city of PRIORITY_ORBITAL_CITIES) {
+                if (seen.has(city)) continue;
+                const found = byCity.get(city);
+                if (found) {
+                    seen.add(city);
+                    list.push(found);
+                }
             }
             return list;
         }, [hubs, focusedHub]);
@@ -368,8 +385,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             const minDot = zoom < 3.2 ? 0.32 : -0.1;
 
             const placedBoxes: Array<{ x: number; y: number }> = [];
-            const minDx = zoom < 2.6 ? 82 : zoom < 3.8 ? 64 : 46;
-            const minDy = zoom < 2.6 ? 24 : 18;
+            const minDx = zoom < 2.8 ? 44 : 38;
+            const minDy = zoom < 2.8 ? 15 : 13;
 
             for (const hub of orbitalLabelHubsRef.current) {
                 const el = labelNodesRef.current[hub.id];
@@ -395,10 +412,26 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     continue;
                 }
 
+                // Subtle directional offset for neighboring European hubs so Londra, Milano, Madrid never touch
+                const offsetX =
+                    hub.city === 'Londra'
+                        ? -46
+                        : hub.city === 'Madrid'
+                        ? -42
+                        : 7;
+                const offsetY =
+                    hub.city === 'Londra'
+                        ? -11
+                        : hub.city === 'Madrid'
+                        ? 4
+                        : -7;
+                const anchorX = pt.x + offsetX;
+                const anchorY = pt.y + offsetY;
+
                 const collides =
                     !isFocused &&
                     placedBoxes.some(
-                        (b) => Math.abs(b.x - pt.x) < minDx && Math.abs(b.y - pt.y) < minDy
+                        (b) => Math.abs(b.x - anchorX) < minDx && Math.abs(b.y - anchorY) < minDy
                     );
                 if (collides) {
                     el.style.opacity = '0';
@@ -406,8 +439,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     continue;
                 }
 
-                placedBoxes.push({ x: pt.x, y: pt.y });
-                el.style.transform = `translate3d(${(pt.x + 8).toFixed(1)}px, ${(pt.y - 7).toFixed(1)}px, 0)`;
+                placedBoxes.push({ x: anchorX, y: anchorY });
+                el.style.transform = `translate3d(${anchorX.toFixed(1)}px, ${anchorY.toFixed(1)}px, 0)`;
                 el.style.opacity = '1';
                 el.style.pointerEvents = 'auto';
             }
@@ -423,12 +456,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 focusedHubIdRef.current
             );
 
+            const idealZoom = computeIdealOrbitalZoom(container);
             const map = new MapLibreMap({
                 container,
                 style: styleSpec,
-                center: [12, 26],
-                zoom: 1.85,
-                minZoom: 1.3,
+                center: [10, 22],
+                zoom: idealZoom,
+                minZoom: 1.4,
                 maxZoom: 8,
                 attributionControl: false,
                 fadeDuration: 0
@@ -601,8 +635,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
         const handleResetGlobalView = () => {
             mapRef.current?.flyTo({
-                center: [12, 26],
-                zoom: 1.85,
+                center: [10, 22],
+                zoom: computeIdealOrbitalZoom(containerRef.current),
                 pitch: 0,
                 bearing: 0,
                 duration: 800
@@ -634,15 +668,19 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     ))}
                 </div>
 
-                {/* Soft Orbital Blue-White Atmospheric Rim Glow Behind the Sphere */}
+                {/* Uniform 360° Soft Blue-Azure Orbital Atmosphere Halo (Zero White Top Crescent) */}
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-[1]"
-                    style={{
-                        background:
-                            'radial-gradient(circle at 50% 48%, rgba(125, 211, 252, 0.14) 0%, rgba(56, 189, 248, 0.08) 34%, transparent 60%)'
-                    }}
-                />
+                    className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center"
+                >
+                    <div
+                        className="w-[min(88vw,86vh)] h-[min(88vw,86vh)] max-w-[760px] max-h-[760px] rounded-full"
+                        style={{
+                            background:
+                                'radial-gradient(circle, rgba(56,189,248,0.16) 0%, rgba(56,189,248,0.18) 44%, rgba(96,165,250,0.13) 56%, rgba(59,130,246,0.05) 66%, transparent 76%)'
+                        }}
+                    />
+                </div>
 
                 {/* Smoothly Faded-In MapLibre 3D WebGL Canvas (Local NASA Black Marble Earth at Night) */}
                 <div
