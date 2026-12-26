@@ -1,0 +1,367 @@
+/* ============================================================================
+   TRADYX TAILWIND CSS & DESIGN SYSTEM (src/index.css)
+   High-End Fintech / Web3 SaaS Aesthetic (Dark Futuristic Luxury)
+   ============================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  background-color: #08090C !important;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.035) 0px, transparent 45%),
+    radial-gradient(at 100% 10%, rgba(37, 99, 235, 0.04) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.025) 0px, transparent 55%) !important;
+  background-attachment: fixed !important;
+  color: #f8fafc;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Force dark styling on all form controls */
+input, select, textarea {
+  background-color: #0b0f19 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+/* Ensure WebGL canvas elements are transparent and display smoothly */
+canvas {
+  display: block !important;
+  background: transparent !important;
+  outline: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(5, 7, 11, 0.9);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(51, 65, 85, 0.6);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.8);
+}
+
+/* iOS Safe Area Padding & Touch Utilities for Mobile */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 16px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+/* Hide scrollbar utility for horizontal scrollable chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* Organic Liquid Blob Morphing Animation */
+@keyframes blob-morph {
+  0% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  25% { border-radius: 40% 60% 70% 30% / 50% 60% 40% 60%; }
+  50% { border-radius: 70% 30% 50% 50% / 30% 70% 60% 40%; }
+  75% { border-radius: 30% 70% 40% 60% / 70% 40% 50% 60%; }
+  100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+}
+
+.animate-blob-morph {
+  animation: blob-morph 9s ease-in-out infinite;
+}
+
+/* Jade Quasar Organic Bubble Pulse & Natural Breathing */
+@keyframes jade-blob-breathe {
+  0% {
+    transform: scale(1);
+    border-radius: 58% 42% 52% 48% / 54% 46% 54% 46%;
+    box-shadow: 0 0 25px rgba(46, 204, 113, 0.25), inset 0 0 20px rgba(39, 174, 96, 0.3);
+  }
+  33% {
+    transform: scale(1.03);
+    border-radius: 48% 52% 44% 56% / 46% 54% 46% 54%;
+    box-shadow: 0 0 35px rgba(46, 204, 113, 0.35), inset 0 0 25px rgba(39, 174, 96, 0.4);
+  }
+  66% {
+    transform: scale(0.98);
+    border-radius: 54% 46% 58% 42% / 52% 48% 52% 48%;
+    box-shadow: 0 0 20px rgba(46, 204, 113, 0.2), inset 0 0 15px rgba(39, 174, 96, 0.25);
+  }
+  100% {
+    transform: scale(1);
+    border-radius: 58% 42% 52% 48% / 54% 46% 54% 46%;
+    box-shadow: 0 0 25px rgba(46, 204, 113, 0.25), inset 0 0 20px rgba(39, 174, 96, 0.3);
+  }
+}
+
+.animate-jade-bubble {
+  animation: blob-float 6s ease-in-out infinite, glow-pulse 4s infinite alternate;
+  background: radial-gradient(circle at 30% 30%, #2ECC71 0%, #1E8449 70%, #145A32 100%);
+  box-shadow: 0 0 40px rgba(46, 204, 113, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.2);
+  will-change: transform, border-radius, box-shadow;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+@keyframes blob-float {
+  0% {
+    transform: translateY(0px) scale(1);
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+  }
+  33% {
+    transform: translateY(-12px) scale(1.02);
+    border-radius: 40% 60% 70% 30% / 50% 60% 40% 60%;
+  }
+  66% {
+    transform: translateY(8px) scale(0.98);
+    border-radius: 70% 30% 50% 50% / 30% 70% 60% 40%;
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+  }
+}
+
+@keyframes glow-pulse {
+  0% {
+    box-shadow: 0 0 30px rgba(46, 204, 113, 0.35), inset 0 0 15px rgba(255, 255, 255, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 65px rgba(46, 204, 113, 0.65), inset 0 0 25px rgba(255, 255, 255, 0.35);
+  }
+}
+
+.quasar-3d-bubble {
+  animation: blob-float 6s ease-in-out infinite, glow-pulse 4s infinite alternate;
+  background: radial-gradient(circle at 30% 30%, #2ECC71 0%, #1E8449 70%, #145A32 100%);
+  box-shadow: 0 0 40px rgba(46, 204, 113, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.2);
+  will-change: transform, border-radius, box-shadow;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+.animate-in {
+  animation-duration: 250ms;
+  animation-fill-mode: both;
+}
+
+.fade-in {
+  animation-name: fadeIn;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.8); }
+  50% { opacity: 0.95; transform: scale(1.25); }
+}
+
+.animate-star-twinkle {
+  animation: star-twinkle 3s ease-in-out infinite;
+}
+
+/* Quasar Astrophysical Animations & Shockwave Effects */
+@keyframes quasar-shockwave {
+  0% {
+    transform: scale(0.4);
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.9), inset 0 0 0 0 rgba(255, 215, 0, 0.9);
+  }
+  50% {
+    opacity: 0.85;
+    box-shadow: 0 0 80px 40px rgba(0, 240, 255, 0.7), inset 0 0 40px 20px rgba(255, 215, 0, 0.7);
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+    box-shadow: 0 0 180px 90px rgba(0, 240, 255, 0), inset 0 0 90px 45px rgba(255, 215, 0, 0);
+  }
+}
+
+.animate-quasar-shockwave {
+  animation: quasar-shockwave 0.85s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes quasar-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-quasar-spin-slow {
+  animation: quasar-spin-slow 22s linear infinite;
+}
+
+@keyframes quasar-spin-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+.animate-quasar-spin-reverse {
+  animation: quasar-spin-reverse 30s linear infinite;
+}
+
+@keyframes quasar-pulse-core {
+  0%, 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 15px rgba(255, 255, 255, 0.8)); }
+  50% { transform: scale(1.12); filter: brightness(1.35) drop-shadow(0 0 35px rgba(0, 240, 255, 1)); }
+}
+.animate-quasar-pulse-core {
+  animation: quasar-pulse-core 3s ease-in-out infinite;
+}
+
+/* Subtle Shimmer for High-End CTA Buttons */
+@keyframes button-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.animate-shimmer {
+  animation: button-shimmer 3.5s ease-in-out infinite;
+}
+
+/* Cosmic Glassmorphism & Astrophysical UI Classes */
+.cosmic-glass {
+  background-color: rgba(5, 7, 11, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 40px rgba(0, 240, 255, 0.08);
+}
+
+.cosmic-glass-hover {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cosmic-glass-hover:hover {
+  border-color: rgba(0, 240, 255, 0.4);
+  box-shadow: 0 0 40px rgba(0, 240, 255, 0.2), 0 0 15px rgba(168, 85, 247, 0.15);
+}
+
+/* Universal Glassmorphism Dark Fintech System */
+.glass-card, .glass-panel {
+  background: rgba(18, 22, 32, 0.55) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+}
+
+.glass-subcard {
+  background: rgba(8, 9, 12, 0.6) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.glass-header {
+  background: rgba(13, 17, 26, 0.6) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.glass-nav {
+  background: rgba(13, 17, 26, 0.6) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 -8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+}
+
+.glass-card-hover {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card-hover:hover {
+  background: rgba(22, 28, 42, 0.65) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 12px 36px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Dark Luxury Theme Background */
+.bg-dark-luxury {
+  background-color: #05070B !important;
+}
+
+/* 3D Phone Perspective utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+/* Glowing text gradients */
+.text-gradient-hero {
+  background: linear-gradient(135deg, #FFFFFF 0%, #00F0FF 40%, #2DD4BF 70%, #6366F1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-cyan-blue {
+  background: linear-gradient(135deg, #38BDF8 0%, #00F0FF 50%, #6366F1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* Neon Green & Emerald Wave Animations */
+@keyframes neon-emerald-breathe {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(0, 229, 153, 0.25), inset 0 0 10px rgba(0, 229, 153, 0.15);
+    border-color: rgba(0, 229, 153, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(0, 229, 153, 0.55), inset 0 0 20px rgba(0, 229, 153, 0.3);
+    border-color: rgba(0, 229, 153, 0.9);
+  }
+}
+
+.animate-neon-breathe {
+  animation: neon-emerald-breathe 4s ease-in-out infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ATLAS Live 1s Scrolling Ticker Tape */
+@keyframes atlas-ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-atlas-ticker {
+  display: flex;
+  width: max-content;
+  animation: atlas-ticker-scroll 34s linear infinite;
+}
+
+.animate-atlas-ticker:hover {
+  animation-play-state: paused;
+}
+
