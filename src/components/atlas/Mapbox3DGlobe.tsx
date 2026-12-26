@@ -1,13 +1,12 @@
 // ============================================================================
 // TRADYX ATLAS — PHOTOREALISTIC THREE.JS EARTH-AT-NIGHT 3D ORBITAL GLOBE
 // (src/components/atlas/Mapbox3DGlobe.tsx)
-// - Native Three.js WebGL sphere (96x96) with 4K equirectangular NASA Black Marble
-//   (/textures/earth-night.jpg) + real NASA topology bumpMap (/textures/earth-topology.png)
-// - Deep blue-black oceans (#040812), neutral dark slate continents (#1A222E),
-//   warm golden-white urban lights (emissiveIntensity: 1.35)
-// - Crisp Natural Earth borders at r = 1.005 (#CBD5E1, opacity 0.34, renderOrder 2)
-// - Ultra-light cloud shell at r = 1.015 (opacity 0.06)
-// - Soft feathered Fresnel horizon atmosphere (ZERO hard circular outer ring)
+// - Satellite surface graded for night (/textures/earth-surface-night.jpg) with real
+//   relief (/textures/earth-topology.png); city lights are a separate emissive map
+//   (/textures/earth-city-lights.jpg) so land and lights can be tuned independently
+// - Natural Earth 1:50m land borders at r = 1.002
+// - Limb glow: a thin haze that starts on the Earth's edge and fades out, never a
+//   detached ring
 // - City label hidden by default; shown ONLY on hub click / sidebar selection,
 //   hidden again on Reset Vista or empty click
 // ============================================================================
@@ -25,19 +24,19 @@ interface Mapbox3DGlobeProps {
     focusedHub?: GlobalHub | null;
 }
 
-const EARTH_NIGHT_URL = '/textures/earth-night.jpg?v=2';
+const EARTH_SURFACE_URL = '/textures/earth-surface-night.jpg';
+const EARTH_LIGHTS_URL = '/textures/earth-city-lights.jpg';
 const EARTH_TOPOLOGY_URL = '/textures/earth-topology.png';
-const COUNTRIES_BORDERS_URL = '/textures/countries-borders.geojson';
+const COUNTRIES_BORDERS_URL = '/textures/countries-borders-50m.geojson';
 
 const DEG2RAD = Math.PI / 180;
 const EARTH_RADIUS = 1.0;
-const BORDERS_RADIUS = 1.005;
-const HUBS_RADIUS = 1.007;
-const CLOUDS_RADIUS = 1.015;
-const ATMOSPHERE_RADIUS = 1.18;
+const BORDERS_RADIUS = 1.002;
+const HUBS_RADIUS = 1.004;
+const LIMB_GLOW_RADIUS = 1.12;
 
-const DEFAULT_LAT = 24;
-const DEFAULT_LNG = 10;
+const DEFAULT_LAT = 27;
+const DEFAULT_LNG = 3;
 const DEFAULT_CAMERA_Z = 3.45;
 const MIN_CAMERA_Z = 1.55;
 const MAX_CAMERA_Z = 5.4;
@@ -67,55 +66,6 @@ function latLngToGroupRotation(lat: number, lng: number): { x: number; y: number
 }
 
 /**
- * Generates an ultra-light wispy orbital cloud texture procedurally on an offscreen canvas.
- */
-function createSubtleCloudTexture(): THREE.CanvasTexture | null {
-    if (typeof document === 'undefined') return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    let seed = 4219;
-    const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-    };
-
-    for (let i = 0; i < 120; i += 1) {
-        const x = rand() * canvas.width;
-        const bandBias = rand() < 0.65 ? 0.25 + rand() * 0.5 : rand();
-        const y = bandBias * canvas.height;
-        const rx = 18 + rand() * 52;
-        const ry = 4 + rand() * 12;
-        const alpha = 0.06 + rand() * 0.12;
-
-        const grad = ctx.createRadialGradient(x, y, 1, x, y, rx);
-        grad.addColorStop(0, `rgba(226, 238, 255, ${alpha.toFixed(3)})`);
-        grad.addColorStop(0.55, `rgba(191, 219, 254, ${(alpha * 0.4).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(191, 219, 254, 0)');
-
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(1, ry / rx);
-        ctx.beginPath();
-        ctx.arc(0, 0, rx, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.restore();
-    }
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.needsUpdate = true;
-    return tex;
-}
-
-/**
  * Creates a crisp radial glow sprite texture for the active/hovered hub marker.
  */
 function createHubGlowTexture(): THREE.CanvasTexture | null {
@@ -142,43 +92,39 @@ function createHubGlowTexture(): THREE.CanvasTexture | null {
 }
 
 /**
- * Soft feathered Fresnel Atmosphere GLSL Shader (BackSide + AdditiveBlending).
- * Intensity smoothly reaches 0.0 at the outer sphere boundary so NO circular ring/outline appears.
+ * Limb glow. For each fragment, `b` is the distance between the view ray and the Earth's
+ * centre, so b = 1 is exactly the visible edge at any zoom. The glow peaks there, falls off
+ * quickly on both sides and reaches zero before the shell ends, which avoids a second outline.
  */
-function createAtmosphereMaterial(): THREE.ShaderMaterial {
+function createLimbGlowMaterial(): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({
         uniforms: {
-            uInnerColor: { value: new THREE.Color('#38BDF8') },
-            uOuterColor: { value: new THREE.Color('#60A5FA') }
+            uColor: { value: new THREE.Color('#a9c6dc') },
+            uShellRadius: { value: LIMB_GLOW_RADIUS }
         },
         vertexShader: `
-            varying vec3 vNormal;
-            varying vec3 vViewPosition;
+            varying vec3 vWorldPosition;
             void main() {
-                vNormal = normalize(normalMatrix * normal);
-                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                vViewPosition = -mvPosition.xyz;
-                gl_Position = projectionMatrix * mvPosition;
+                vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+                vWorldPosition = worldPosition.xyz;
+                gl_Position = projectionMatrix * viewMatrix * worldPosition;
             }
         `,
         fragmentShader: `
-            uniform vec3 uInnerColor;
-            uniform vec3 uOuterColor;
-            varying vec3 vNormal;
-            varying vec3 vViewPosition;
+            uniform vec3 uColor;
+            uniform float uShellRadius;
+            varying vec3 vWorldPosition;
             void main() {
-                vec3 viewDir = normalize(vViewPosition);
-                // On a BackSide sphere, -dot(vNormal, viewDir) is 0.0 at the outer silhouette
-                // and increases smoothly toward the Earth horizon (~0.53).
-                // Starting smoothstep at 0.03 guarantees true 0.0 alpha well before the sphere edge (ZERO ring).
-                float ndv = clamp(-dot(vNormal, viewDir), 0.0, 1.0);
-                float falloff = smoothstep(0.03, 0.56, ndv);
-                float intensity = pow(falloff, 3.6) * 0.46;
-                vec3 col = mix(uOuterColor, uInnerColor, falloff);
-                gl_FragColor = vec4(col, intensity);
+                vec3 rayDir = normalize(vWorldPosition - cameraPosition);
+                float b = length(cross(cameraPosition, rayDir));
+                float inside = 0.42 * exp((b - 1.0) / 0.007) + 0.22 * exp((b - 1.0) / 0.050);
+                float outside = 0.42 * exp((1.0 - b) / 0.005) + 0.22 * exp((1.0 - b) / 0.024);
+                float glow = b < 1.0 ? inside : outside;
+                glow *= 1.0 - smoothstep(1.0, uShellRadius - 0.01, b);
+                float topLight = 0.72 + 0.28 * normalize(vWorldPosition).y;
+                gl_FragColor = vec4(uColor, glow * topLight);
             }
         `,
-        side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         transparent: true,
         depthWrite: false
@@ -339,17 +285,13 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             renderer.domElement.style.cursor = 'grab';
             container.appendChild(renderer.domElement);
 
-            // Neutral realistic lighting: deep #040812 oceans, #1A222E neutral dark slate continents, warm golden cities
-            const ambientLight = new THREE.AmbientLight('#c8ccd2', 0.62);
+            // Soft, nearly frontal light: relief stays readable and no side of the globe goes black
+            const ambientLight = new THREE.AmbientLight('#dfe6f0', 1.5);
             scene.add(ambientLight);
 
-            const keyLight = new THREE.DirectionalLight('#eef1f5', 0.68);
-            keyLight.position.set(3.2, 1.8, 3.8);
+            const keyLight = new THREE.DirectionalLight('#ffffff', 1.5);
+            keyLight.position.set(-1.6, 2.2, 3.8);
             scene.add(keyLight);
-
-            const rimLight = new THREE.DirectionalLight('#38bdf8', 0.16);
-            rimLight.position.set(-4.0, -1.6, -2.2);
-            scene.add(rimLight);
 
             // Main rotatable Earth group
             const earthGroup = new THREE.Group();
@@ -358,58 +300,45 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             earthGroup.rotation.y = stateRef.current.rotY;
             scene.add(earthGroup);
 
-            // 1. Earth Sphere (r = 1.0) with 4K earth-night + earth-topology bumpMap
+            // 1. Earth surface + relief + city lights
             const textureLoader = new THREE.TextureLoader();
             const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-            const nightTex = textureLoader.load(EARTH_NIGHT_URL, () => {
+            const surfaceTex = textureLoader.load(EARTH_SURFACE_URL, () => {
                 setIsGlobeReady(true);
             });
-            nightTex.colorSpace = THREE.SRGBColorSpace;
-            nightTex.anisotropy = maxAniso;
+            surfaceTex.colorSpace = THREE.SRGBColorSpace;
+            surfaceTex.anisotropy = maxAniso;
+
+            const lightsTex = textureLoader.load(EARTH_LIGHTS_URL);
+            lightsTex.colorSpace = THREE.SRGBColorSpace;
+            lightsTex.anisotropy = maxAniso;
 
             const topoTex = textureLoader.load(EARTH_TOPOLOGY_URL);
             topoTex.anisotropy = Math.min(4, maxAniso);
 
-            const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 96, 96);
+            const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 128, 128);
             const earthMat = new THREE.MeshPhongMaterial({
-                color: new THREE.Color('#8a929e'),
-                map: nightTex,
+                map: surfaceTex,
                 bumpMap: topoTex,
-                bumpScale: 0.03,
-                emissiveMap: nightTex,
-                emissive: new THREE.Color('#ffeed0'),
-                emissiveIntensity: 1.35,
-                specular: new THREE.Color('#071120'),
-                shininess: 5
+                bumpScale: 1.6,
+                emissiveMap: lightsTex,
+                emissive: new THREE.Color('#ffd79a'),
+                emissiveIntensity: 2.4,
+                specular: new THREE.Color('#0a1420'),
+                shininess: 12
             });
             const earthMesh = new THREE.Mesh(earthGeo, earthMat);
             earthGroup.add(earthMesh);
 
-            // 2. Ultra-Light Orbital Cloud Shell (r = 1.015, opacity 0.06 — barely perceptible)
-            const cloudTex = createSubtleCloudTexture();
-            let cloudMesh: THREE.Mesh | null = null;
-            if (cloudTex) {
-                const cloudGeo = new THREE.SphereGeometry(CLOUDS_RADIUS, 64, 64);
-                const cloudMat = new THREE.MeshPhongMaterial({
-                    map: cloudTex,
-                    transparent: true,
-                    opacity: 0.06,
-                    depthWrite: false,
-                    shininess: 0
-                });
-                cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
-                cloudMesh.renderOrder = 1;
-                earthGroup.add(cloudMesh);
-            }
+            // 2. Limb glow
+            const limbGeo = new THREE.SphereGeometry(LIMB_GLOW_RADIUS, 96, 96);
+            const limbMat = createLimbGlowMaterial();
+            const limbMesh = new THREE.Mesh(limbGeo, limbMat);
+            limbMesh.renderOrder = 1;
+            scene.add(limbMesh);
 
-            // 3. Soft Feathered Blue Fresnel Atmosphere Halo (ZERO hard circular ring or rotating orbit)
-            const atmoGeo = new THREE.SphereGeometry(ATMOSPHERE_RADIUS, 64, 64);
-            const atmoMat = createAtmosphereMaterial();
-            const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
-            scene.add(atmoMesh);
-
-            // 4. Discrete Clean National Borders at r = 1.005 (#CBD5E1, opacity 0.34, renderOrder 2)
+            // 3. National land borders
             let borderLines: THREE.LineSegments | null = null;
             const borderAbort = new AbortController();
             fetch(COUNTRIES_BORDERS_URL, { signal: borderAbort.signal })
@@ -420,7 +349,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     const borderMat = new THREE.LineBasicMaterial({
                         color: 0xcbd5e1,
                         transparent: true,
-                        opacity: 0.34,
+                        opacity: 0.55,
                         depthWrite: false
                     });
                     borderLines = new THREE.LineSegments(borderGeo, borderMat);
@@ -431,7 +360,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     // ignore abort/fetch error cleanly
                 });
 
-            // 5. Crisp Small Pinpoint Hub Markers (InstancedMesh)
+            // 4. Crisp Small Pinpoint Hub Markers (InstancedMesh)
             const pinGeo = new THREE.SphereGeometry(1, 10, 10);
             const pinMat = new THREE.MeshBasicMaterial({
                 color: 0xffffff,
@@ -441,7 +370,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             let hubInstancedMesh: THREE.InstancedMesh | null = null;
             const dummyObj = new THREE.Object3D();
             const flagshipColor = new THREE.Color('#FDE68A');
-            const standardColor = new THREE.Color('#D97706');
+            const standardColor = new THREE.Color('#E0A84A');
 
             const rebuildHubMarkers = () => {
                 if (hubInstancedMesh) {
@@ -455,7 +384,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 const mesh = new THREE.InstancedMesh(pinGeo, pinMat, list.length);
                 list.forEach((h, i) => {
                     const pos = latLngToVec3(h.lat, h.lng, HUBS_RADIUS);
-                    const scale = h.isFlagship ? 0.0068 : 0.004;
+                    const scale = h.isFlagship ? 0.0062 : 0.0030;
                     dummyObj.position.copy(pos);
                     dummyObj.scale.setScalar(scale);
                     dummyObj.updateMatrix();
@@ -470,7 +399,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             };
             rebuildHubMarkers();
 
-            // 6. Dedicated Warm Amber Glow Sprite for Active Selected Hub & Hover
+            // 5. Dedicated Warm Amber Glow Sprite for Active Selected Hub & Hover
             const glowTex = createHubGlowTexture();
             const selectedSpriteMat = new THREE.SpriteMaterial({
                 map: glowTex || undefined,
@@ -768,10 +697,6 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 earthGroup.rotation.x = st.rotX;
                 earthGroup.rotation.y = st.rotY;
 
-                if (cloudMesh) {
-                    cloudMesh.rotation.y += 0.00007;
-                }
-
                 if (selectedSprite.visible) {
                     pulseTime += 0.035;
                     const s = 0.082 + Math.sin(pulseTime) * 0.012;
@@ -802,18 +727,14 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     borderLines.geometry.dispose();
                     (borderLines.material as THREE.Material).dispose();
                 }
-                if (cloudMesh) {
-                    cloudMesh.geometry.dispose();
-                    (cloudMesh.material as THREE.Material).dispose();
-                }
-                cloudTex?.dispose();
                 glowTex?.dispose();
-                nightTex.dispose();
+                surfaceTex.dispose();
+                lightsTex.dispose();
+                limbGeo.dispose();
+                limbMat.dispose();
                 topoTex.dispose();
                 earthGeo.dispose();
                 earthMat.dispose();
-                atmoGeo.dispose();
-                atmoMat.dispose();
                 pinGeo.dispose();
                 pinMat.dispose();
                 selectedSpriteMat.dispose();
@@ -1015,7 +936,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     <Globe className="w-3 h-3 text-[#FACC15]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]" />
                     <span>
-                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D · v2
+                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D · v4
                     </span>
                 </div>
             </div>
