@@ -38,8 +38,42 @@ const LIMB_GLOW_RADIUS = 1.12;
 const DEFAULT_LAT = 27;
 const DEFAULT_LNG = 3;
 const DEFAULT_CAMERA_Z = 3.45;
-const MIN_CAMERA_Z = 1.55;
+const MIN_CAMERA_Z = 1.4;
 const MAX_CAMERA_Z = 5.4;
+const CAMERA_FOV = 38;
+const DEFAULT_ALTITUDE = DEFAULT_CAMERA_Z - EARTH_RADIUS;
+
+// Zoom: every input multiplies the distance from the surface, so a gesture feels the same
+// from far away and from close up
+const WHEEL_ZOOM_RATE = 0.0026;
+const PINCH_WHEEL_ZOOM_RATE = 0.012;
+const MAX_WHEEL_ZOOM_STEP = 0.4;
+const BUTTON_ZOOM_FACTOR = 0.6;
+
+// Motion time constants (ms), independent of the display refresh rate
+const FLIGHT_TAU = 190;
+const ZOOM_TAU = 110;
+const INERTIA_TAU = 90;
+const INERTIA_MAX_MS = 420;
+
+// Hub markers: radius in screen pixels, dark outline included
+const HUB_RADIUS_PX = 4.2;
+const FLAGSHIP_RADIUS_PX = 6.6;
+const SELECTED_GLOW_PX = 46;
+const HOVER_GLOW_PX = 36;
+const PICK_RADIUS_MOUSE_PX = 16;
+const PICK_RADIUS_TOUCH_PX = 28;
+
+function getDefaultCameraZ(aspect: number): number {
+    return Math.max(DEFAULT_CAMERA_Z, 3.25 / Math.min(1, aspect));
+}
+
+/** Multiplies the distance between camera and surface by `factor`, within the zoom limits. */
+function zoomByFactor(cameraZ: number, factor: number, aspect: number): number {
+    const maxZ = Math.max(MAX_CAMERA_Z, getDefaultCameraZ(aspect));
+    const next = EARTH_RADIUS + (cameraZ - EARTH_RADIUS) * factor;
+    return Math.max(MIN_CAMERA_Z, Math.min(maxZ, next));
+}
 
 /**
  * Converts geographic (lat, lng) in degrees to exact Three.js SphereGeometry 3D coordinates.
@@ -63,6 +97,32 @@ function latLngToGroupRotation(lat: number, lng: number): { x: number; y: number
         x: Math.max(-1.25, Math.min(1.25, lat * DEG2RAD)),
         y: -(lng + 90) * DEG2RAD
     };
+}
+
+/**
+ * White disc with a dark outline. The instance colour tints the disc and leaves the outline dark.
+ */
+function createHubMarkerTexture(): THREE.CanvasTexture | null {
+    if (typeof document === 'undefined') return null;
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#04070d';
+    ctx.beginPath();
+    ctx.arc(32, 32, 31, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(32, 32, 21, 0, Math.PI * 2);
+    ctx.fill();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
 }
 
 /**
@@ -205,6 +265,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
         const didInitFocusedRef = useRef<boolean>(false);
         const lastFocusedIdRef = useRef<string | null>(focusedHub?.id || null);
+        // Hub the camera has already flown to, so showing the globe again never repeats the flight
+        const lastFlownIdRef = useRef<string | null>(focusedHub?.id || null);
 
         // Interactive camera & globe rotation state held in refs for 60fps loop
         const initRot = latLngToGroupRotation(DEFAULT_LAT, DEFAULT_LNG);
@@ -213,8 +275,11 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             rotY: initRot.y,
             targetRotX: initRot.x,
             targetRotY: initRot.y,
+            // Inertia, in radians per millisecond
             velX: 0,
             velY: 0,
+            lastMoveAt: 0,
+            releasedAt: 0,
             camZ: DEFAULT_CAMERA_Z,
             targetCamZ: DEFAULT_CAMERA_Z,
             isDragging: false,
@@ -225,6 +290,18 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             downPointerY: 0,
             hoveredHubId: null as string | null
         });
+
+        const flyToHub = (hub: GlobalHub) => {
+            const target = latLngToGroupRotation(hub.lat, hub.lng);
+            const st = stateRef.current;
+            lastFlownIdRef.current = hub.id;
+            st.targetRotX = target.x;
+            st.targetRotY = target.y;
+            st.targetCamZ = Math.min(st.targetCamZ, 2.85);
+            st.velX = 0;
+            st.velY = 0;
+            st.isFlying = true;
+        };
 
         // Precompute hub 3D positions whenever hubs list updates
         const hubPositionsRef = useRef<Array<{ hub: GlobalHub; pos: THREE.Vector3 }>>([]);
@@ -263,8 +340,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
             const scene = new THREE.Scene();
 
-            const camera = new THREE.PerspectiveCamera(38, aspect, 0.1, 100);
-            const idealZ = Math.max(DEFAULT_CAMERA_Z, 3.25 / Math.min(1, aspect));
+            const camera = new THREE.PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 100);
+            const idealZ = getDefaultCameraZ(aspect);
             stateRef.current.camZ = idealZ;
             stateRef.current.targetCamZ = idealZ;
             camera.position.set(0, 0, idealZ);
@@ -283,6 +360,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             renderer.domElement.style.width = '100%';
             renderer.domElement.style.height = '100%';
             renderer.domElement.style.cursor = 'grab';
+            // Touch gestures belong to the globe, not to page scroll or page zoom
+            renderer.domElement.style.touchAction = 'none';
             container.appendChild(renderer.domElement);
 
             // Soft, nearly frontal light: relief stays readable and no side of the globe goes black
@@ -360,17 +439,47 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     // ignore abort/fetch error cleanly
                 });
 
-            // 4. Crisp Small Pinpoint Hub Markers (InstancedMesh)
-            const pinGeo = new THREE.SphereGeometry(1, 10, 10);
+            // Size in world units of one screen pixel on the surface facing the camera
+            const worldPerPixel = () => {
+                const h = Math.max(1, container.clientHeight);
+                const altitude = stateRef.current.camZ - EARTH_RADIUS;
+                return (2 * altitude * Math.tan((CAMERA_FOV * DEG2RAD) / 2)) / h;
+            };
+
+            // 4. Hub markers: flat outlined discs lying on the surface (InstancedMesh)
+            const markerTex = createHubMarkerTexture();
+            const pinGeo = new THREE.CircleGeometry(1, 24);
             const pinMat = new THREE.MeshBasicMaterial({
-                color: 0xffffff,
+                map: markerTex,
                 transparent: true,
-                opacity: 0.88
+                depthWrite: false,
+                toneMapped: false
             });
             let hubInstancedMesh: THREE.InstancedMesh | null = null;
+            let markerHubs: GlobalHub[] = [];
+            let markerUnit = 0;
             const dummyObj = new THREE.Object3D();
-            const flagshipColor = new THREE.Color('#FDE68A');
-            const standardColor = new THREE.Color('#E0A84A');
+            const flagshipColor = new THREE.Color('#FFFFFF');
+            const standardColor = new THREE.Color('#67E8F9');
+
+            // Keeps markers almost constant on screen: they grow only slightly when zooming in
+            const updateMarkerScale = (force = false) => {
+                if (!hubInstancedMesh) return;
+                const altitude = stateRef.current.camZ - EARTH_RADIUS;
+                const unit = worldPerPixel() * Math.pow(DEFAULT_ALTITUDE / altitude, 0.15);
+                if (!force && Math.abs(unit - markerUnit) < markerUnit * 0.002) return;
+                markerUnit = unit;
+                markerHubs.forEach((h, i) => {
+                    dummyObj.position.copy(latLngToVec3(h.lat, h.lng, HUBS_RADIUS));
+                    dummyObj.lookAt(latLngToVec3(h.lat, h.lng, HUBS_RADIUS * 2));
+                    dummyObj.scale.setScalar(
+                        unit * (h.isFlagship ? FLAGSHIP_RADIUS_PX : HUB_RADIUS_PX)
+                    );
+                    dummyObj.updateMatrix();
+                    hubInstancedMesh?.setMatrixAt(i, dummyObj.matrix);
+                });
+                hubInstancedMesh.instanceMatrix.needsUpdate = true;
+            };
 
             const rebuildHubMarkers = () => {
                 if (hubInstancedMesh) {
@@ -378,23 +487,21 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     hubInstancedMesh.dispose();
                     hubInstancedMesh = null;
                 }
-                const list = hubsRef.current;
-                if (list.length === 0) return;
+                // Flagships last, so they are drawn on top of their neighbours
+                markerHubs = [...hubsRef.current].sort(
+                    (a, b) => Number(Boolean(a.isFlagship)) - Number(Boolean(b.isFlagship))
+                );
+                if (markerHubs.length === 0) return;
 
-                const mesh = new THREE.InstancedMesh(pinGeo, pinMat, list.length);
-                list.forEach((h, i) => {
-                    const pos = latLngToVec3(h.lat, h.lng, HUBS_RADIUS);
-                    const scale = h.isFlagship ? 0.0062 : 0.0030;
-                    dummyObj.position.copy(pos);
-                    dummyObj.scale.setScalar(scale);
-                    dummyObj.updateMatrix();
-                    mesh.setMatrixAt(i, dummyObj.matrix);
+                const mesh = new THREE.InstancedMesh(pinGeo, pinMat, markerHubs.length);
+                markerHubs.forEach((h, i) => {
                     mesh.setColorAt(i, h.isFlagship ? flagshipColor : standardColor);
                 });
-                mesh.instanceMatrix.needsUpdate = true;
                 if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-                mesh.renderOrder = 3;
+                mesh.frustumCulled = false;
+                mesh.renderOrder = 4;
                 hubInstancedMesh = mesh;
+                updateMarkerScale(true);
                 earthGroup.add(mesh);
             };
             rebuildHubMarkers();
@@ -410,9 +517,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 depthWrite: false
             });
             const selectedSprite = new THREE.Sprite(selectedSpriteMat);
-            selectedSprite.scale.set(0.085, 0.085, 1);
             selectedSprite.visible = false;
-            selectedSprite.renderOrder = 4;
+            selectedSprite.renderOrder = 3;
             earthGroup.add(selectedSprite);
 
             const hoverSpriteMat = new THREE.SpriteMaterial({
@@ -424,9 +530,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 depthWrite: false
             });
             const hoverSprite = new THREE.Sprite(hoverSpriteMat);
-            hoverSprite.scale.set(0.068, 0.068, 1);
             hoverSprite.visible = false;
-            hoverSprite.renderOrder = 4;
+            hoverSprite.renderOrder = 3;
             earthGroup.add(hoverSprite);
 
             const updateSelectedSprite = () => {
@@ -441,36 +546,36 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             };
             updateSelectedSprite();
 
-            // Generous raycast hit-testing around small pinpoint markers for effortless clicking
-            const raycaster = new THREE.Raycaster();
-            const pointerNdc = new THREE.Vector2();
             const tmpWorld = new THREE.Vector3();
             const tmpNormal = new THREE.Vector3();
             const tmpCamDir = new THREE.Vector3();
 
-            const findHubAtClientPoint = (clientX: number, clientY: number) => {
+            // Picks the hub closest to the pointer in screen pixels, so precision is the same at any zoom
+            const findHubAtClientPoint = (clientX: number, clientY: number, pointerType: string) => {
                 const rect = renderer.domElement.getBoundingClientRect();
                 const localX = clientX - rect.left;
                 const localY = clientY - rect.top;
-                pointerNdc.x = (localX / rect.width) * 2 - 1;
-                pointerNdc.y = -(localY / rect.height) * 2 + 1;
-
-                raycaster.setFromCamera(pointerNdc, camera);
-                const hits = raycaster.intersectObject(earthMesh, false);
-                if (hits.length === 0) return null;
-
-                const localHit = earthGroup.worldToLocal(hits[0].point.clone()).normalize();
-                // Expanded angular pick radius (~5 deg scaled with zoom) so small markers are easy to click
-                const maxAngle = 0.088 * (stateRef.current.camZ / DEFAULT_CAMERA_Z);
-                const minDot = Math.cos(maxAngle);
+                earthGroup.updateMatrixWorld();
+                camera.updateMatrixWorld();
 
                 let bestHub: GlobalHub | null = null;
-                let bestDot = minDot;
+                let bestDistance =
+                    pointerType === 'touch' ? PICK_RADIUS_TOUCH_PX : PICK_RADIUS_MOUSE_PX;
 
                 for (const item of hubPositionsRef.current) {
-                    const dot = localHit.dot(item.pos) / HUBS_RADIUS;
-                    if (dot > bestDot) {
-                        bestDot = dot;
+                    tmpWorld.copy(item.pos).applyMatrix4(earthGroup.matrixWorld);
+                    tmpNormal.copy(tmpWorld).normalize();
+                    tmpCamDir.copy(camera.position).sub(tmpWorld).normalize();
+                    // Skip hubs on the far side
+                    if (tmpNormal.dot(tmpCamDir) < 0.02) continue;
+
+                    tmpWorld.project(camera);
+                    const distance = Math.hypot(
+                        (tmpWorld.x * 0.5 + 0.5) * rect.width - localX,
+                        (-tmpWorld.y * 0.5 + 0.5) * rect.height - localY
+                    );
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
                         bestHub = item.hub;
                     }
                 }
@@ -480,47 +585,109 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             // Pointer Interaction (Drag Rotate + Inertia + Hover Tooltip + Click Select/Deselect)
             const domEl = renderer.domElement;
 
-            const onPointerDown = (e: PointerEvent) => {
-                if (e.button !== 0) return;
+            // Pointers currently pressed: one drags, two pinch
+            const activePointers = new Map<number, { x: number; y: number }>();
+            let pinchDistance = 0;
+            // True once a press has become a drag or a pinch, so its release is not a click
+            let gestureMoved = false;
+
+            const getAspect = () => container.clientWidth / Math.max(1, container.clientHeight);
+
+            const getPinchDistance = () => {
+                const [a, b] = [...activePointers.values()];
+                return Math.hypot(a.x - b.x, a.y - b.y);
+            };
+
+            const clearHover = () => {
+                hoverSprite.visible = false;
+                if (stateRef.current.hoveredHubId !== null) {
+                    stateRef.current.hoveredHubId = null;
+                    setHoveredTooltip(null);
+                }
+            };
+
+            const startDrag = (x: number, y: number) => {
                 const st = stateRef.current;
                 st.isDragging = true;
                 st.isFlying = false;
                 st.velX = 0;
                 st.velY = 0;
-                st.lastPointerX = e.clientX;
-                st.lastPointerY = e.clientY;
-                st.downPointerX = e.clientX;
-                st.downPointerY = e.clientY;
-                domEl.style.cursor = 'grabbing';
+                st.lastMoveAt = performance.now();
+                st.lastPointerX = x;
+                st.lastPointerY = y;
+            };
+
+            const onPointerDown = (e: PointerEvent) => {
+                if (e.button !== 0 || activePointers.size >= 2) return;
+                const st = stateRef.current;
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
                 try {
                     domEl.setPointerCapture(e.pointerId);
                 } catch {}
+
+                if (activePointers.size === 2) {
+                    st.isDragging = false;
+                    st.velX = 0;
+                    st.velY = 0;
+                    gestureMoved = true;
+                    pinchDistance = getPinchDistance();
+                    clearHover();
+                    return;
+                }
+
+                gestureMoved = false;
+                st.downPointerX = e.clientX;
+                st.downPointerY = e.clientY;
+                startDrag(e.clientX, e.clientY);
+                domEl.style.cursor = 'grabbing';
             };
 
             const onPointerMove = (e: PointerEvent) => {
                 const st = stateRef.current;
+                if (activePointers.has(e.pointerId)) {
+                    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                }
+
+                if (activePointers.size === 2) {
+                    const distance = getPinchDistance();
+                    if (distance > 0 && pinchDistance > 0) {
+                        st.targetCamZ = zoomByFactor(
+                            st.targetCamZ,
+                            pinchDistance / distance,
+                            getAspect()
+                        );
+                    }
+                    pinchDistance = distance;
+                    return;
+                }
+
                 if (st.isDragging) {
                     const dx = e.clientX - st.lastPointerX;
                     const dy = e.clientY - st.lastPointerY;
                     st.lastPointerX = e.clientX;
                     st.lastPointerY = e.clientY;
+                    if (
+                        Math.hypot(e.clientX - st.downPointerX, e.clientY - st.downPointerY) >= 5
+                    ) {
+                        gestureMoved = true;
+                    }
 
-                    const speed = 0.0044 * (st.camZ / DEFAULT_CAMERA_Z);
+                    // Slower when closer, so the surface stays under control at any zoom
+                    const speed = 0.0044 * ((st.camZ - EARTH_RADIUS) / DEFAULT_ALTITUDE);
+                    const prevRotX = st.rotX;
                     st.rotY += dx * speed;
                     st.rotX = Math.max(-1.28, Math.min(1.28, st.rotX + dy * speed));
-                    st.targetRotX = st.rotX;
-                    st.targetRotY = st.rotY;
-                    st.velY = dx * speed * 0.7;
-                    st.velX = dy * speed * 0.7;
-                    hoverSprite.visible = false;
-                    if (st.hoveredHubId !== null) {
-                        st.hoveredHubId = null;
-                        setHoveredTooltip(null);
-                    }
+
+                    const now = performance.now();
+                    const elapsed = Math.max(8, now - st.lastMoveAt);
+                    st.lastMoveAt = now;
+                    st.velY = st.velY * 0.4 + ((dx * speed) / elapsed) * 0.6;
+                    st.velX = st.velX * 0.4 + ((st.rotX - prevRotX) / elapsed) * 0.6;
+                    clearHover();
                     return;
                 }
 
-                const hit = findHubAtClientPoint(e.clientX, e.clientY);
+                const hit = findHubAtClientPoint(e.clientX, e.clientY, e.pointerType);
                 if (hit) {
                     domEl.style.cursor = 'pointer';
                     const p = latLngToVec3(hit.hub.lat, hit.hub.lng, HUBS_RADIUS + 0.004);
@@ -538,56 +705,83 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     });
                 } else {
                     domEl.style.cursor = 'grab';
-                    hoverSprite.visible = false;
-                    if (st.hoveredHubId !== null) {
-                        st.hoveredHubId = null;
-                        setHoveredTooltip(null);
-                    }
+                    clearHover();
                 }
             };
 
             const onPointerUp = (e: PointerEvent) => {
+                if (!activePointers.delete(e.pointerId)) return;
                 const st = stateRef.current;
-                if (!st.isDragging) return;
-                st.isDragging = false;
-                domEl.style.cursor = 'grab';
                 try {
                     domEl.releasePointerCapture(e.pointerId);
                 } catch {}
 
-                const moved = Math.hypot(
-                    e.clientX - st.downPointerX,
-                    e.clientY - st.downPointerY
-                );
-                if (moved < 5) {
-                    const hit = findHubAtClientPoint(e.clientX, e.clientY);
-                    if (hit) {
-                        setHoveredTooltip(null);
-                        setActiveLabelHub(hit.hub);
-                        onSelectHubRef.current(hit.hub);
-                    } else {
-                        // Clicking empty area hides the selected city label cleanly
-                        setActiveLabelHub(null);
-                    }
+                // One finger left after a pinch: keep dragging from where it is
+                const remaining = [...activePointers.values()][0];
+                if (remaining) {
+                    startDrag(remaining.x, remaining.y);
+                    return;
+                }
+
+                st.isDragging = false;
+                st.releasedAt = performance.now();
+                domEl.style.cursor = 'grab';
+
+                // No inertia after a click, or if the pointer was held still before release
+                if (!gestureMoved || st.releasedAt - st.lastMoveAt > 60) {
+                    st.velX = 0;
+                    st.velY = 0;
+                }
+                if (gestureMoved || e.type === 'pointercancel') return;
+
+                const hit = findHubAtClientPoint(e.clientX, e.clientY, e.pointerType);
+                if (hit) {
+                    clearHover();
+                    setActiveLabelHub(hit.hub);
+                    flyToHub(hit.hub);
+                    onSelectHubRef.current(hit.hub);
+                } else {
+                    // Clicking empty area hides the selected city label cleanly
+                    setActiveLabelHub(null);
                 }
             };
 
             const onPointerLeave = () => {
-                const st = stateRef.current;
-                if (!st.isDragging) {
-                    hoverSprite.visible = false;
-                    if (st.hoveredHubId !== null) {
-                        st.hoveredHubId = null;
-                        setHoveredTooltip(null);
-                    }
-                }
+                if (!stateRef.current.isDragging) clearHover();
             };
 
             const onWheel = (e: WheelEvent) => {
                 e.preventDefault();
                 const st = stateRef.current;
-                const delta = e.deltaY * 0.0022;
-                st.targetCamZ = Math.max(MIN_CAMERA_Z, Math.min(MAX_CAMERA_Z, st.targetCamZ + delta));
+                const unit =
+                    e.deltaMode === WheelEvent.DOM_DELTA_LINE
+                        ? 16
+                        : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+                        ? container.clientHeight
+                        : 1;
+                // Trackpad pinch arrives as a wheel event with ctrlKey and much smaller deltas
+                const rate = e.ctrlKey ? PINCH_WHEEL_ZOOM_RATE : WHEEL_ZOOM_RATE;
+                const step = Math.max(
+                    -MAX_WHEEL_ZOOM_STEP,
+                    Math.min(MAX_WHEEL_ZOOM_STEP, e.deltaY * unit * rate)
+                );
+                st.targetCamZ = zoomByFactor(st.targetCamZ, Math.exp(step), getAspect());
+            };
+
+            // Safari on Mac reports trackpad pinch with its own gesture events instead of wheel.
+            // On iPad they fire too, but there the two active pointers already drive the zoom.
+            let gestureScale = 1;
+            const onGestureStart = (e: Event) => {
+                e.preventDefault();
+                gestureScale = 1;
+            };
+            const onGestureChange = (e: Event) => {
+                e.preventDefault();
+                const scale = (e as Event & { scale?: number }).scale;
+                if (!scale || activePointers.size > 0) return;
+                const st = stateRef.current;
+                st.targetCamZ = zoomByFactor(st.targetCamZ, gestureScale / scale, getAspect());
+                gestureScale = scale;
             };
 
             domEl.addEventListener('pointerdown', onPointerDown);
@@ -596,6 +790,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             domEl.addEventListener('pointercancel', onPointerUp);
             domEl.addEventListener('pointerleave', onPointerLeave);
             domEl.addEventListener('wheel', onWheel, { passive: false });
+            domEl.addEventListener('gesturestart', onGestureStart, { passive: false });
+            domEl.addEventListener('gesturechange', onGestureChange, { passive: false });
 
             // Project ONLY the single active clicked/selected city label (zero clutter by default)
             const syncActiveLabel = () => {
@@ -646,6 +842,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 camera.aspect = w / h;
                 camera.updateProjectionMatrix();
                 renderer.setSize(w, h);
+                updateMarkerScale();
                 syncActiveLabel();
             };
 
@@ -662,45 +859,56 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
             let rafId = 0;
             let pulseTime = 0;
+            let lastFrameAt = performance.now();
 
             const animate = () => {
                 rafId = window.requestAnimationFrame(animate);
                 const st = stateRef.current;
+                const now = performance.now();
+                const dt = Math.min(100, now - lastFrameAt);
+                lastFrameAt = now;
 
+                // The globe turns only for a flight or the short inertia after a drag
                 if (st.isFlying) {
+                    const ease = 1 - Math.exp(-dt / FLIGHT_TAU);
                     const diffY = Math.atan2(
                         Math.sin(st.targetRotY - st.rotY),
                         Math.cos(st.targetRotY - st.rotY)
                     );
-                    st.rotY += diffY * 0.085;
-                    st.rotX += (st.targetRotX - st.rotX) * 0.085;
+                    st.rotY += diffY * ease;
+                    st.rotX += (st.targetRotX - st.rotX) * ease;
                     if (Math.abs(diffY) < 0.0015 && Math.abs(st.targetRotX - st.rotX) < 0.0015) {
                         st.isFlying = false;
                     }
-                } else if (!st.isDragging) {
-                    st.rotY += st.velY;
-                    st.rotX = Math.max(-1.28, Math.min(1.28, st.rotX + st.velX));
-                    st.velX *= 0.92;
-                    st.velY *= 0.92;
-                    if (
-                        Math.abs(st.velY) < 0.0001 &&
-                        Math.abs(st.velX) < 0.0001 &&
-                        !activeLabelHubRef.current
-                    ) {
-                        st.rotY += 0.0003;
+                } else if (!st.isDragging && (st.velX !== 0 || st.velY !== 0)) {
+                    if (now - st.releasedAt > INERTIA_MAX_MS) {
+                        st.velX = 0;
+                        st.velY = 0;
+                    } else {
+                        const decay = Math.exp(-dt / INERTIA_TAU);
+                        const travel = INERTIA_TAU * (1 - decay);
+                        st.rotY += st.velY * travel;
+                        st.rotX = Math.max(-1.28, Math.min(1.28, st.rotX + st.velX * travel));
+                        st.velX *= decay;
+                        st.velY *= decay;
                     }
                 }
 
-                st.camZ += (st.targetCamZ - st.camZ) * 0.12;
+                st.camZ += (st.targetCamZ - st.camZ) * (1 - Math.exp(-dt / ZOOM_TAU));
                 camera.position.z = st.camZ;
 
                 earthGroup.rotation.x = st.rotX;
                 earthGroup.rotation.y = st.rotY;
 
+                updateMarkerScale();
+                const pixel = worldPerPixel();
                 if (selectedSprite.visible) {
-                    pulseTime += 0.035;
-                    const s = 0.082 + Math.sin(pulseTime) * 0.012;
-                    selectedSprite.scale.set(s, s, 1);
+                    pulseTime += dt * 0.0021;
+                    const size = pixel * SELECTED_GLOW_PX * (1 + Math.sin(pulseTime) * 0.14);
+                    selectedSprite.scale.set(size, size, 1);
+                }
+                if (hoverSprite.visible) {
+                    hoverSprite.scale.set(pixel * HOVER_GLOW_PX, pixel * HOVER_GLOW_PX, 1);
                 }
 
                 renderer.render(scene, camera);
@@ -721,6 +929,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 domEl.removeEventListener('pointercancel', onPointerUp);
                 domEl.removeEventListener('pointerleave', onPointerLeave);
                 domEl.removeEventListener('wheel', onWheel);
+                domEl.removeEventListener('gesturestart', onGestureStart);
+                domEl.removeEventListener('gesturechange', onGestureChange);
 
                 if (hubInstancedMesh) hubInstancedMesh.dispose();
                 if (borderLines) {
@@ -728,6 +938,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     (borderLines.material as THREE.Material).dispose();
                 }
                 glowTex?.dispose();
+                markerTex?.dispose();
                 surfaceTex.dispose();
                 lightsTex.dispose();
                 limbGeo.dispose();
@@ -767,6 +978,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
 
             if (!focusedHub) {
                 lastFocusedIdRef.current = null;
+                lastFlownIdRef.current = null;
                 setActiveLabelHub(null);
                 return;
             }
@@ -776,15 +988,8 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                 setActiveLabelHub(focusedHub);
             }
 
-            if (isHidden) return;
-            const target = latLngToGroupRotation(focusedHub.lat, focusedHub.lng);
-            const st = stateRef.current;
-            st.targetRotX = target.x;
-            st.targetRotY = target.y;
-            st.targetCamZ = Math.min(st.targetCamZ, 2.85);
-            st.velX = 0;
-            st.velY = 0;
-            st.isFlying = true;
+            if (isHidden || focusedHub.id === lastFlownIdRef.current) return;
+            flyToHub(focusedHub);
         }, [focusedHub, isHidden]);
 
         // Resize smoothly when returning from hidden state
@@ -797,14 +1002,25 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             }
         }, [isHidden]);
 
+        const getContainerAspect = () => {
+            const container = mountRef.current;
+            return container && container.clientHeight > 0
+                ? container.clientWidth / container.clientHeight
+                : 1;
+        };
+
         const handleZoomIn = () => {
             const st = stateRef.current;
-            st.targetCamZ = Math.max(MIN_CAMERA_Z, st.targetCamZ - 0.45);
+            st.targetCamZ = zoomByFactor(st.targetCamZ, BUTTON_ZOOM_FACTOR, getContainerAspect());
         };
 
         const handleZoomOut = () => {
             const st = stateRef.current;
-            st.targetCamZ = Math.min(MAX_CAMERA_Z, st.targetCamZ + 0.45);
+            st.targetCamZ = zoomByFactor(
+                st.targetCamZ,
+                1 / BUTTON_ZOOM_FACTOR,
+                getContainerAspect()
+            );
         };
 
         const handleResetGlobalView = () => {
@@ -812,16 +1028,11 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
             setActiveLabelHub(null);
             setHoveredTooltip(null);
 
-            const container = mountRef.current;
-            const aspect =
-                container && container.clientHeight > 0
-                    ? container.clientWidth / container.clientHeight
-                    : 1;
             const target = latLngToGroupRotation(DEFAULT_LAT, DEFAULT_LNG);
             const st = stateRef.current;
             st.targetRotX = target.x;
             st.targetRotY = target.y;
-            st.targetCamZ = Math.max(DEFAULT_CAMERA_Z, 3.25 / Math.min(1, aspect));
+            st.targetCamZ = getDefaultCameraZ(getContainerAspect());
             st.velX = 0;
             st.velY = 0;
             st.isFlying = true;
@@ -936,7 +1147,7 @@ export const Mapbox3DGlobe: React.FC<Mapbox3DGlobeProps> = React.memo(
                     <Globe className="w-3 h-3 text-[#FACC15]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_#F59E0B]" />
                     <span>
-                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D · v4
+                        {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · EARTH ORBITAL 3D · v5
                     </span>
                 </div>
             </div>
