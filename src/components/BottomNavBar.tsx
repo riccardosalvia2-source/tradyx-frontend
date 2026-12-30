@@ -59,7 +59,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                             aria-current={isActive ? 'page' : undefined}
                         >
                             <Icon className="w-5 h-5 stroke-[1.8]" />
-                            <span className="text-[11px] font-medium leading-none">
+                            <span className="text-xs font-medium leading-none">
                                 {item.label}
                             </span>
                         </button>

@@ -148,7 +148,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                     <button
                         type="button"
                         onClick={onBackToSite}
-                        className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-xl text-xs font-extrabold text-slate-200 hover:text-cyan-400 transition active:scale-95 shadow-md shrink-0 cursor-pointer"
+                        className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-xl text-xs font-semibold text-slate-200 hover:text-cyan-400 transition active:scale-95 shadow-md shrink-0 cursor-pointer"
                     >
                         <ArrowLeft className="w-4 h-4 text-cyan-400 shrink-0" />
                         <span>← <span className="hidden sm:inline">Torna al </span>Sito</span>
@@ -156,12 +156,12 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
 
                     {/* Center: Glowing Sandbox or Active Account Badge */}
                     {authUser ? (
-                        <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 bg-slate-900 border border-emerald-500/50 rounded-full text-xs font-mono font-black text-emerald-300 shadow-xl shadow-emerald-500/10 tracking-wide truncate max-w-[160px] sm:max-w-none">
+                        <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 bg-slate-900 border border-emerald-500/50 rounded-full text-xs font-semibold text-emerald-300 shadow-xl shadow-emerald-500/10 truncate max-w-[160px] sm:max-w-none">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                             <span className="truncate">🟢 {authUser.full_name || authUser.email}</span>
                         </div>
                     ) : (
-                        <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 bg-gradient-to-r from-cyan-950/90 via-slate-900 to-purple-950/90 border border-cyan-500/50 rounded-full text-xs font-mono font-black text-cyan-300 shadow-xl shadow-cyan-500/10 tracking-wide">
+                        <div className="flex items-center gap-2 px-3 sm:px-4 py-1.5 bg-gradient-to-r from-cyan-950/90 via-slate-900 to-purple-950/90 border border-cyan-500/50 rounded-full text-xs font-semibold text-cyan-300 shadow-xl shadow-cyan-500/10">
                             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
                             <span className="bg-gradient-to-r from-cyan-300 via-white to-purple-300 bg-clip-text text-transparent">
                                 🎮 Demo Sandbox
@@ -174,7 +174,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                         <button
                             type="button"
                             onClick={onLogout}
-                            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] bg-slate-900 hover:bg-rose-950/80 border border-slate-800 text-slate-300 hover:text-rose-300 font-extrabold text-xs rounded-xl transition cursor-pointer active:scale-95 shadow-md shrink-0"
+                            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] bg-slate-900 hover:bg-rose-950/80 border border-slate-800 text-slate-300 hover:text-rose-300 font-semibold text-xs rounded-xl transition cursor-pointer active:scale-95 shadow-md shrink-0"
                         >
                             <LogOut className="w-4 h-4 text-rose-400 shrink-0" />
                             <span className="hidden sm:inline">Disconnetti</span>
@@ -183,7 +183,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                         <button
                             type="button"
                             onClick={onOpenAuthModal}
-                            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs rounded-xl transition shadow-xl shadow-cyan-500/20 active:scale-95 cursor-pointer shrink-0"
+                            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[42px] bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-semibold text-xs rounded-xl transition shadow-xl shadow-cyan-500/20 active:scale-95 cursor-pointer shrink-0"
                         >
                             <Sparkles className="w-4 h-4 text-slate-950 shrink-0" />
                             <span>Accedi<span className="hidden sm:inline"> / Registrati</span></span>
@@ -201,11 +201,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                     <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 blur-[90px] rounded-full pointer-events-none"></div>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
                         <div className="space-y-1.5 max-w-2xl">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-950 border border-cyan-800 rounded-full text-cyan-300 text-[11px] font-mono font-bold uppercase">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-950 border border-cyan-800 rounded-full text-cyan-300 text-xs font-bold">
                                 <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                                 Interactive Demo Sandbox Experience
                             </div>
-                            <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight">
+                            <h2 className="text-xl sm:text-3xl font-semibold text-white tracking-tight">
                                 Prova TRADYX Live in Tempo Reale
                             </h2>
                             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -216,7 +216,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsAICoachOpen(true)}
-                            className="w-full sm:w-auto px-5 py-3 min-h-[44px] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-2xl shadow-xl shadow-purple-600/30 transition active:scale-95 flex items-center justify-center gap-2.5 shrink-0 cursor-pointer"
+                            className="w-full sm:w-auto px-5 py-3 min-h-[44px] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-xs rounded-2xl shadow-xl shadow-purple-600/30 transition active:scale-95 flex items-center justify-center gap-2.5 shrink-0 cursor-pointer"
                         >
                             <BrainCircuit className="w-4 h-4 text-cyan-300 animate-pulse shrink-0" />
                             <span>Apri AI Coach Chat</span>
@@ -228,11 +228,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                 <section className="space-y-4 w-full">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
                         <div>
-                            <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                            <h3 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
                                 <BrainCircuit className="w-5 h-5 text-cyan-400 shrink-0" />
                                 Quasar 3D Emotional Bubble & State Selector
                             </h3>
-                            <p className="text-xs text-slate-400 font-mono">
+                            <p className="text-xs text-slate-400">
                                 Clicca su uno stato emotivo di test per trasformare la matrice WebGL e sbloccare l'analisi psicologica
                             </p>
                         </div>
@@ -241,7 +241,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setOverrideEmotion(null)}
-                                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-mono text-cyan-300 border border-slate-700 rounded-xl transition cursor-pointer"
+                                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 rounded-xl transition cursor-pointer"
                             >
                                 🔄 Ripristina Calcolo Dinamico Trades
                             </button>
@@ -260,11 +260,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                                     : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-rose-500/50 hover:bg-slate-900'
                             }`}
                         >
-                            <div className="flex items-center gap-2 font-black text-sm text-rose-400">
+                            <div className="flex items-center gap-2 font-semibold text-sm text-rose-400">
                                 <Flame className="w-4 h-4 shrink-0" />
                                 FOMO Trading
                             </div>
-                            <div className="text-[11px] text-slate-400">Inseguimento dei prezzi</div>
+                            <div className="text-xs text-slate-400">Inseguimento dei prezzi</div>
                         </button>
 
                         <button
@@ -276,11 +276,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                                     : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-amber-500/50 hover:bg-slate-900'
                             }`}
                         >
-                            <div className="flex items-center gap-2 font-black text-sm text-amber-400">
+                            <div className="flex items-center gap-2 font-semibold text-sm text-amber-400">
                                 <Coins className="w-4 h-4 shrink-0" />
                                 Greed (Avidità)
                             </div>
-                            <div className="text-[11px] text-slate-400">Target ignorati per euforia</div>
+                            <div className="text-xs text-slate-400">Target ignorati per euforia</div>
                         </button>
 
                         <button
@@ -292,11 +292,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                                     : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-emerald-500/50 hover:bg-slate-900'
                             }`}
                         >
-                            <div className="flex items-center gap-2 font-black text-sm text-emerald-400">
+                            <div className="flex items-center gap-2 font-semibold text-sm text-emerald-400">
                                 <ShieldCheck className="w-4 h-4 shrink-0" />
                                 Trading Disciplinato
                             </div>
-                            <div className="text-[11px] text-slate-400">Rispetto del Plan & Risk Management</div>
+                            <div className="text-xs text-slate-400">Rispetto del Plan & Risk Management</div>
                         </button>
 
                         <button
@@ -308,11 +308,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                                     : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-purple-500/50 hover:bg-slate-900'
                             }`}
                         >
-                            <div className="flex items-center gap-2 font-black text-sm text-purple-400">
+                            <div className="flex items-center gap-2 font-semibold text-sm text-purple-400">
                                 <AlertTriangle className="w-4 h-4 shrink-0" />
                                 Revenge Trading
                             </div>
-                            <div className="text-[11px] text-slate-400">Recupero impulsivo delle perdite</div>
+                            <div className="text-xs text-slate-400">Recupero impulsivo delle perdite</div>
                         </button>
 
                     </div>
@@ -326,14 +326,14 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                         <div className="lg:col-span-6 space-y-4">
                             {overrideEmotion ? (
                                 <div className="space-y-3">
-                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-black uppercase font-mono border ${emotionPresets[overrideEmotion].tagClass}`}>
+                                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold border ${emotionPresets[overrideEmotion].tagClass}`}>
                                         STATO EMOTIVO SIMULATO: {overrideEmotion}
                                     </span>
-                                    <h4 className="text-lg sm:text-xl font-extrabold text-white">{emotionPresets[overrideEmotion].title}</h4>
+                                    <h4 className="text-lg sm:text-xl font-semibold text-white">{emotionPresets[overrideEmotion].title}</h4>
                                     <p className="text-xs text-slate-300">{emotionPresets[overrideEmotion].description}</p>
                                     
                                     <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 text-xs">
-                                        <div className="flex items-center gap-2 font-bold text-cyan-400 font-mono">
+                                        <div className="flex items-center gap-2 font-bold text-cyan-400">
                                             <Bot className="w-4 h-4 text-cyan-400 shrink-0" />
                                             Consiglio Psicologico AI Coach:
                                         </div>
@@ -342,15 +342,15 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    <span className="inline-block px-3 py-1 bg-cyan-950 text-cyan-300 border border-cyan-800 rounded-full text-xs font-black uppercase font-mono">
+                                    <span className="inline-block px-3 py-1 bg-cyan-950 text-cyan-300 border border-cyan-800 rounded-full text-xs font-semibold">
                                         CALCOLO DINAMICO DAI TRADES REALI
                                     </span>
-                                    <h4 className="text-lg sm:text-xl font-extrabold text-white">Stato Emotivo Calcolato dai Tuoi Trade</h4>
+                                    <h4 className="text-lg sm:text-xl font-semibold text-white">Stato Emotivo Calcolato dai Tuoi Trade</h4>
                                     <p className="text-xs text-slate-300">
                                         La sfera 3D Quasar analizza continuamente le tue operazioni registrate nel diario sottostante e calcola l'orbe comportamentale.
                                     </p>
                                     <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2 text-xs">
-                                        <div className="flex items-center gap-2 font-bold text-cyan-400 font-mono">
+                                        <div className="flex items-center gap-2 font-bold text-cyan-400">
                                             <Bot className="w-4 h-4 shrink-0" />
                                             AI Coach System Status:
                                         </div>
@@ -364,7 +364,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setIsAICoachOpen(true)}
-                                className="w-full py-3 min-h-[44px] bg-gradient-to-r from-purple-950 to-indigo-950 hover:from-purple-900 hover:to-indigo-900 border border-purple-700 text-purple-200 text-xs font-extrabold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                                className="w-full py-3 min-h-[44px] bg-gradient-to-r from-purple-950 to-indigo-950 hover:from-purple-900 hover:to-indigo-900 border border-purple-700 text-purple-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                             >
                                 <BrainCircuit className="w-4 h-4 text-cyan-400 shrink-0" />
                                 <span>Discuti questo stato con l'AI Coach</span>
@@ -377,11 +377,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                 {/* 2. INTERACTIVE TRADING JOURNAL & NEW TRADE FORM */}
                 <section className="space-y-6 w-full">
                     <div className="border-b border-slate-800 pb-3">
-                        <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                        <h3 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
                             <PlusCircle className="w-5 h-5 text-cyan-400 shrink-0" />
                             Trading Journal Interattivo Sandbox
                         </h3>
-                        <p className="text-xs text-slate-400 font-mono">
+                        <p className="text-xs text-slate-400">
                             Inserisci un nuovo trade di prova per verificare come l'algoritmo ricalcola istantaneamente i grafici e la matrice Quasar 3D
                         </p>
                     </div>
@@ -402,11 +402,11 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                 {/* 3. ADVANCED REACTIVE ANALYTICS CHARTS */}
                 <section className="space-y-6 w-full">
                     <div className="border-b border-slate-800 pb-3">
-                        <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                        <h3 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
                             <BarChart3 className="w-5 h-5 text-cyan-400 shrink-0" />
                             Grafici Avanzati Attivi (Reagiscono ai dati inseriti)
                         </h3>
-                        <p className="text-xs text-slate-400 font-mono">
+                        <p className="text-xs text-slate-400">
                             Cost of Emotion, Monte Carlo Equity Curve, Expectancy Matrix e Heatmap Calendar
                         </p>
                     </div>
@@ -424,7 +424,7 @@ export const DemoSandboxView: React.FC<DemoSandboxViewProps> = ({
                         {/* Equity & Drawdown Curve Monte Carlo Engine */}
                         <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl w-full">
                             <Suspense fallback={
-                                <div className="h-64 flex items-center justify-center text-xs font-mono text-cyan-400">
+                                <div className="h-64 flex items-center justify-center text-xs text-cyan-400">
                                     Caricamento Quant Backtest Engine...
                                 </div>
                             }>

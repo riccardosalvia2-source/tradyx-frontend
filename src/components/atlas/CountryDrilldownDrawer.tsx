@@ -246,19 +246,19 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 {/* Row 1: Country Flag + Name • City + Rating + Close */}
                 <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-raised/50 border border-line flex items-center justify-center text-xl shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-raised/50 border border-transparent flex items-center justify-center text-xl shrink-0">
                             {hub.flag}
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                <h2 className="text-sm sm:text-base font-black text-text tracking-tight truncate">
+                                <h2 className="text-sm sm:text-base font-semibold text-text tracking-tight truncate">
                                     {hub.countryName.toUpperCase()} • {hub.city.toUpperCase()}
                                 </h2>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line shrink-0">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-raised text-text border border-transparent shrink-0">
                                     {ratingLabel}
                                 </span>
                             </div>
-                            <p className="text-[10px] font-mono text-muted truncate mt-0.5">
+                            <p className="text-xs text-muted truncate mt-0.5">
                                 {hub.exchangeCode} · {macroData.macro.centralBank} ({macroData.macro.policyRate.toFixed(2)}%) ·{' '}
                                 <span className={exchangeStatus.isOpen ? 'text-positive' : 'text-muted'}>
                                     {exchangeStatus.label}
@@ -276,7 +276,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                     onAskTradyxAI(prompt, `ATLAS (${hub.countryName})`);
                                 }}
                                 title="Chiedi a Tradyx AI su questo paese"
-                                className="h-8 px-2.5 rounded-xl bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border border-line text-[10px] font-mono font-black inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                                className="h-8 px-2.5 rounded-xl bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border border-transparent text-xs font-semibold inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
                             >
                                 <Sparkles className="w-3 h-3" />
                                 <span className="hidden sm:inline">AI</span>
@@ -286,14 +286,14 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             type="button"
                             onClick={onClose}
                             title={isEmbedded ? 'Chiudi pannello paese' : 'Torna alla Mappa'}
-                            className="h-8 px-2.5 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-bold text-text inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                            className="h-8 px-2.5 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-bold text-text inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
                         >
                             {isEmbedded ? (
                                 <X className="w-3.5 h-3.5" />
                             ) : (
                                 <>
                                     <ArrowLeft className="w-3.5 h-3.5 text-text" />
-                                    <span className="text-[11px]">Mappa</span>
+                                    <span className="text-xs">Mappa</span>
                                 </>
                             )}
                         </button>
@@ -301,7 +301,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 </div>
 
                 {/* Row 2: 4 Clean Institutional Tabs */}
-                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface border border-line font-mono">
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface border border-transparent">
                     {[
                         { id: 'OVERVIEW' as DrawerMainTab, label: 'PANORAMICA & FDI' },
                         { id: 'MARKETS' as DrawerMainTab, label: 'MERCATI LIVE (1s)' },
@@ -312,7 +312,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             key={tab.id}
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`py-1.5 px-1 rounded-lg text-[8.5px] sm:text-[9px] font-black tracking-tight text-center leading-tight transition cursor-pointer ${
+                            className={`py-1.5 px-1 rounded-lg text-xs sm:text-xs font-semibold tracking-tight text-center leading-tight transition cursor-pointer ${
                                 activeTab === tab.id
                                     ? 'bg-primary text-on-primary'
                                     : 'text-muted hover:text-text hover:bg-raised'
@@ -333,13 +333,13 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                     {activeTab === 'OVERVIEW' && (
                         <div className="w-full min-w-0 flex flex-col gap-4">
                             {/* Macro Key Indicators Grid (Spacious 2x2) */}
-                            <div className="grid grid-cols-2 gap-2.5 font-mono">
-                                <div className="p-3 rounded-xl bg-surface border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div className="p-3 rounded-xl bg-surface border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         PIL YoY
                                     </span>
                                     <strong
-                                        className={`text-sm font-black tabular-nums ${
+                                        className={`text-sm font-semibold tabular-nums ${
                                             macroData.macro.gdpGrowth >= 0
                                                 ? 'text-positive'
                                                 : 'text-negative'
@@ -349,42 +349,42 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         {macroData.macro.gdpGrowth.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-3 rounded-xl bg-surface border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-3 rounded-xl bg-surface border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         Inflazione CPI
                                     </span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {macroData.macro.inflationCpi.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-3 rounded-xl bg-surface border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-3 rounded-xl bg-surface border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         Tasso Centrale
                                     </span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {macroData.macro.policyRate.toFixed(2)}%
                                     </strong>
                                 </div>
-                                <div className="p-3 rounded-xl bg-surface border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-3 rounded-xl bg-surface border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         Bond 10Y
                                     </span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {hub.bondYields.y10.toFixed(2)}%
                                     </strong>
                                 </div>
                             </div>
 
                             {/* FDI Donut Ring + Sectoral Horizontal Bars */}
-                            <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-3">
+                            <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-3">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-1.5">
                                         <LayoutGrid className="w-3.5 h-3.5 text-text" />
-                                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-text">
+                                        <span className="text-xs font-semibold text-text">
                                             FLUSSI FDI &amp; ALLOCAZIONE SETTORIALE
                                         </span>
                                     </div>
-                                    <span className="text-[10px] font-mono font-bold text-text tabular-nums">
+                                    <span className="text-xs font-bold text-text tabular-nums">
                                         FDI/PIL {macroData.macro.fdiToGdpPct.toFixed(1)}%
                                     </span>
                                 </div>
@@ -415,21 +415,21 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                 />
                                             ))}
                                         </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-center">
-                                            <span className="text-xs font-black text-text tabular-nums">
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                            <span className="text-xs font-semibold text-text tabular-nums">
                                                 ${(macroData.fdiHistory5Y[macroData.fdiHistory5Y.length - 1]?.inflowBn ?? 24).toFixed(0)}B
                                             </span>
-                                            <span className="text-[8px] text-muted uppercase">
+                                            <span className="text-xs text-muted">
                                                 FDI NET
                                             </span>
                                         </div>
                                     </div>
 
                                     {/* Sectoral Horizontal Bars */}
-                                    <div className="flex-1 min-w-0 space-y-2 font-mono">
+                                    <div className="flex-1 min-w-0 space-y-2">
                                         {fdiDonutSegments.map((seg) => (
                                             <div key={seg.sector} className="space-y-0.5">
-                                                <div className="flex items-center justify-between text-[10px]">
+                                                <div className="flex items-center justify-between text-xs">
                                                     <span className="text-muted truncate pr-2">
                                                         {seg.sector}
                                                     </span>
@@ -453,18 +453,18 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             </div>
 
                             {/* Compact Markets Table with Green/Red Mini-Sparklines */}
-                            <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-2.5">
+                            <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-1.5">
                                         <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-text">
+                                        <span className="text-xs font-semibold text-text">
                                             MERCATI PRINCIPALI ({hub.exchangeCode})
                                         </span>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab('MARKETS')}
-                                        className="text-[10px] font-mono font-bold text-text hover:underline cursor-pointer"
+                                        className="text-xs font-bold text-text hover:underline cursor-pointer"
                                     >
                                         Apri Terminal 1s →
                                     </button>
@@ -493,10 +493,10 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                 className="py-2 flex items-center justify-between gap-2 hover:bg-raised px-1 rounded-lg transition cursor-pointer"
                                             >
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="text-xs font-mono font-black text-text truncate">
+                                                    <div className="text-xs font-semibold text-text truncate">
                                                         {asset.symbol}
                                                     </div>
-                                                    <div className="text-[10px] text-muted truncate">
+                                                    <div className="text-xs text-muted truncate">
                                                         {asset.name}
                                                     </div>
                                                 </div>
@@ -514,15 +514,15 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     </svg>
                                                 </div>
 
-                                                <div className="text-right font-mono shrink-0 w-20">
-                                                    <div className="text-xs font-black text-text tabular-nums">
+                                                <div className="text-right shrink-0 w-20">
+                                                    <div className="text-xs font-semibold text-text tabular-nums">
                                                         {asset.price.toLocaleString('it-IT', {
                                                             minimumFractionDigits: dec,
                                                             maximumFractionDigits: dec
                                                         })}
                                                     </div>
                                                     <div
-                                                        className={`text-[10px] font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
+                                                        className={`text-xs font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
                                                             isPos ? 'text-positive' : 'text-negative'
                                                         }`}
                                                     >
@@ -579,7 +579,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                 onOpenAssetChart(asset);
                                                             }
                                                         }}
-                                                        className="h-6 px-2 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-mono text-[9px] font-black uppercase cursor-pointer"
+                                                        className="h-6 px-2 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold cursor-pointer"
                                                     >
                                                         Trade
                                                     </button>
@@ -591,25 +591,25 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             </div>
 
                             {/* NEWS & AI IMPACT (ALICE & CORRADO) PREVIEW BOX */}
-                            <div className="p-3.5 rounded-2xl bg-bg border border-line space-y-2.5">
+                            <div className="p-3.5 rounded-2xl bg-bg border border-transparent space-y-2.5">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-1.5 min-w-0">
                                         <Sparkles className="w-3.5 h-3.5 text-text shrink-0" />
-                                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-text truncate">
+                                        <span className="text-xs font-semibold text-text truncate">
                                             NEWS &amp; AI IMPACT (ALICE &amp; CORRADO)
                                         </span>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab('NEWS')}
-                                        className="text-[10px] font-mono font-bold text-text hover:underline shrink-0 cursor-pointer"
+                                        className="text-xs font-bold text-text hover:underline shrink-0 cursor-pointer"
                                     >
                                         Tutte ({newsItems.length}) →
                                     </button>
                                 </div>
 
                                 {isLoadingNews ? (
-                                    <div className="py-4 text-center text-[11px] font-mono text-muted">
+                                    <div className="py-4 text-center text-xs text-muted">
                                         Analisi AI news {hub.countryName} in corso...
                                     </div>
                                 ) : (
@@ -619,7 +619,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                             return (
                                                 <div
                                                     key={item.id}
-                                                    className="p-3 rounded-xl bg-surface border border-line space-y-1.5"
+                                                    className="p-3 rounded-xl bg-surface border border-transparent space-y-1.5"
                                                 >
                                                     <div className="flex items-start justify-between gap-2">
                                                         <a
@@ -627,12 +627,12 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="text-[11px] font-bold text-text hover:text-text leading-snug break-words whitespace-normal transition flex-1 min-w-0"
+                                                            className="text-xs font-bold text-text hover:text-text leading-snug break-words whitespace-normal transition flex-1 min-w-0"
                                                         >
                                                             {item.title}
                                                         </a>
                                                         <span
-                                                            className={`px-1.5 py-0.5 rounded text-[8px] font-mono font-black shrink-0 ${
+                                                            className={`px-1.5 py-0.5 rounded text-xs font-semibold shrink-0 ${
                                                                 item.aiImpact.sentiment === 'BULLISH'
                                                                     ? 'bg-positive/[0.06] text-positive'
                                                                     : item.aiImpact.sentiment === 'BEARISH'
@@ -643,7 +643,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                             {item.aiImpact.sentiment}
                                                         </span>
                                                     </div>
-                                                    <p className="text-[10.5px] text-muted leading-relaxed break-words whitespace-normal">
+                                                    <p className="text-xs text-muted leading-relaxed break-words whitespace-normal">
                                                         {item.aiImpact.operationalImpact}
                                                     </p>
                                                     <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
@@ -686,7 +686,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                             onTickerClick(tk);
                                                                         }
                                                                     }}
-                                                                    className="px-1.5 py-0.5 rounded bg-raised hover:bg-raised border border-line text-[9px] font-mono font-bold text-text hover:text-text cursor-pointer transition"
+                                                                    className="px-1.5 py-0.5 rounded bg-raised hover:bg-raised border border-transparent text-xs font-bold text-text hover:text-text cursor-pointer transition"
                                                                 >
                                                                     {tk} ↗
                                                                 </button>
@@ -697,7 +697,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="inline-flex items-center gap-1 text-[9.5px] font-mono font-bold text-muted hover:text-text transition shrink-0"
+                                                            className="inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-text transition shrink-0"
                                                         >
                                                             <span>Leggi articolo</span>
                                                             <ExternalLink className="w-3 h-3" />
@@ -727,11 +727,11 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                     {/* TAB 2: NEWS & AI IMPACT (CANONICAL PUBLISHER URLs, ZERO GOOGLE BLOCK) */}
                     {activeTab === 'NEWS' && (
                         <div className="space-y-3.5">
-                            <div className="p-3 rounded-2xl bg-raised/50 border border-line space-y-2.5">
+                            <div className="p-3 rounded-2xl bg-raised/50 border border-transparent space-y-2.5">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                         <Sparkles className="w-4 h-4 text-text" />
-                                        <span className="text-xs font-mono font-bold text-text">
+                                        <span className="text-xs font-bold text-text">
                                             {filteredNews.length} / {newsItems.length} Notizie · AI
                                             Market Impact
                                         </span>
@@ -744,7 +744,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     key={sent}
                                                     type="button"
                                                     onClick={() => setNewsSentimentFilter(sent)}
-                                                    className={`px-2.5 py-1 rounded-lg text-[9px] font-mono font-black border transition cursor-pointer ${
+                                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                                                         newsSentimentFilter === sent
                                                             ? 'bg-primary text-on-primary border-primary'
                                                             : 'bg-raised/50 text-muted border-line hover:text-text'
@@ -764,13 +764,13 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         value={newsSearch}
                                         onChange={(e) => setNewsSearch(e.target.value)}
                                         placeholder="Cerca notizie, banche centrali, ticker o settori..."
-                                        className="w-full h-9 pl-8 pr-3 rounded-xl bg-bg border border-line text-xs font-mono text-text placeholder:text-muted focus:border-primary outline-none"
+                                        className="w-full h-9 pl-8 pr-3 rounded-xl bg-bg border border-transparent text-xs text-text placeholder:text-muted focus:border-primary outline-none"
                                     />
                                 </div>
                             </div>
 
                             {isLoadingNews ? (
-                                <div className="py-12 flex flex-col items-center justify-center gap-3 text-xs font-mono text-muted">
+                                <div className="py-12 flex flex-col items-center justify-center gap-3 text-xs text-muted">
                                     <RefreshCw className="w-5 h-5 text-text animate-spin" />
                                     <span>
                                         Caricamento notizie e analisi AI per {hub.countryName}...
@@ -795,12 +795,12 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                         return (
                                             <article
                                                 key={news.id}
-                                                className="w-full min-w-0 p-3.5 rounded-xl bg-surface border border-line flex flex-col gap-2.5"
+                                                className="w-full min-w-0 p-3.5 rounded-xl bg-surface border border-transparent flex flex-col gap-2.5"
                                             >
                                                 {/* Row 1: Source + Time + Sentiment Badge */}
-                                                <div className="w-full min-w-0 flex items-center justify-between gap-2 text-[10px] font-mono text-muted">
+                                                <div className="w-full min-w-0 flex items-center justify-between gap-2 text-xs text-muted">
                                                     <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                                        <span className="px-1.5 py-0.5 rounded bg-raised text-text font-bold uppercase shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded bg-raised text-text font-bold shrink-0">
                                                             {news.source}
                                                         </span>
                                                         <span className="text-muted shrink-0">
@@ -808,7 +808,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                         </span>
                                                     </div>
                                                     <span
-                                                        className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-black border shrink-0 ${sentClasses}`}
+                                                        className={`px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${sentClasses}`}
                                                     >
                                                         {displaySent}
                                                     </span>
@@ -821,7 +821,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         onClick={(e) => e.stopPropagation()}
-                                                        className="group w-full min-w-0 flex items-start justify-between gap-2 text-xs sm:text-[13px] font-extrabold text-text hover:text-text leading-snug transition"
+                                                        className="group w-full min-w-0 flex items-start justify-between gap-2 text-xs sm:text-[13px] font-semibold text-text hover:text-text leading-snug transition"
                                                     >
                                                         <span className="break-words whitespace-normal min-w-0">
                                                             {news.title}
@@ -834,7 +834,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-raised/50 hover:bg-raised border border-line hover:border-muted/50 text-[9.5px] font-mono font-bold text-text hover:text-text transition"
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-raised/50 hover:bg-raised border border-transparent hover:border-muted/50 text-xs font-bold text-text hover:text-text transition"
                                                         >
                                                             <span>Leggi articolo</span>
                                                             <ExternalLink className="w-2.5 h-2.5" />
@@ -843,14 +843,14 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                 </div>
 
                                                 {/* Row 3: Alice & Corrado AI Summary Box + Clickable Asset Pills */}
-                                                <div className="w-full min-w-0 p-3 rounded-xl bg-bg border border-line space-y-2">
+                                                <div className="w-full min-w-0 p-3 rounded-xl bg-bg border border-transparent space-y-2">
                                                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                                                        <span className="inline-flex items-center gap-1.5 text-[9.5px] font-mono font-black text-text uppercase">
+                                                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
                                                             <Zap className="w-3 h-3 text-text" />
                                                             <span>AI IMPACT · ALICE &amp; CORRADO</span>
                                                         </span>
                                                         {news.aiImpact.horizon && (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-raised/50 text-muted border border-line">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-raised/50 text-muted border border-transparent">
                                                                 <Clock className="w-2.5 h-2.5 text-text" />
                                                                 {news.aiImpact.horizon}
                                                             </span>
@@ -858,7 +858,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     </div>
 
                                                     {news.aiImpact.transmissionMechanism && (
-                                                        <div className="w-full min-w-0 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-raised border border-line text-[10px] font-mono text-text leading-snug">
+                                                        <div className="w-full min-w-0 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-raised border border-transparent text-xs text-text leading-snug">
                                                             <GitBranch className="w-3 h-3 text-text shrink-0 mt-0.5" />
                                                             <span className="break-words whitespace-normal min-w-0">
                                                                 {news.aiImpact.transmissionMechanism}
@@ -866,7 +866,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                         </div>
                                                     )}
 
-                                                    <p className="w-full min-w-0 text-[11px] text-muted leading-relaxed break-words whitespace-normal">
+                                                    <p className="w-full min-w-0 text-xs text-muted leading-relaxed break-words whitespace-normal">
                                                         {news.aiImpact.operationalImpact}
                                                     </p>
 
@@ -893,7 +893,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                                           }
                                                                                 )
                                                                             }
-                                                                            className={`px-2 py-0.5 rounded-md border text-[10px] font-mono font-black transition cursor-pointer ${
+                                                                            className={`px-2 py-0.5 rounded-md border text-xs font-semibold transition cursor-pointer ${
                                                                                 isPopoverTarget
                                                                                     ? 'bg-primary text-on-primary border-primary'
                                                                                     : 'bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border-muted/50'
@@ -916,7 +916,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                             [news.id]: !prev[news.id]
                                                                         }))
                                                                     }
-                                                                    className="inline-flex items-center gap-1 text-[9px] font-mono text-muted hover:text-text transition cursor-pointer"
+                                                                    className="inline-flex items-center gap-1 text-xs text-muted hover:text-text transition cursor-pointer"
                                                                 >
                                                                     <Cpu className="w-3 h-3 text-text" />
                                                                     <span>
@@ -941,9 +941,9 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                             resolved.symbol.toUpperCase()
                                                         );
                                                         return (
-                                                            <div className="mt-1.5 p-2 rounded-xl bg-bg border border-line flex items-center justify-between gap-2 flex-wrap animate-in fade-in">
-                                                                <div className="text-[10px] font-mono">
-                                                                    <span className="text-text font-black">
+                                                            <div className="mt-1.5 p-2 rounded-xl bg-bg border border-transparent flex items-center justify-between gap-2 flex-wrap animate-in fade-in">
+                                                                <div className="text-xs">
+                                                                    <span className="text-text font-semibold">
                                                                         {resolved.symbol}
                                                                     </span>
                                                                     {resolved.price != null && (
@@ -988,7 +988,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                                     onTradeFromAtlas(resolved);
                                                                                 }
                                                                             }}
-                                                                            className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-mono text-[10px] font-black inline-flex items-center gap-1 cursor-pointer active:scale-95"
+                                                                            className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-95"
                                                                         >
                                                                             <span>Trade</span>
                                                                             <ArrowUpRight className="w-3 h-3" />
@@ -1003,7 +1003,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                                     resolved
                                                                                 )
                                                                             }
-                                                                            className={`px-2 py-1 rounded-lg border font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                                                                            className={`px-2 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
                                                                                 isStarred
                                                                                     ? 'bg-raised border-muted/50 text-text'
                                                                                     : 'bg-raised/50 border-line text-muted hover:text-text'
@@ -1023,7 +1023,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                                             setSelectedNewsTickerPopover(null);
                                                                             onTickerClick(activeTicker);
                                                                         }}
-                                                                        className="px-2 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted font-mono text-[10px] font-bold cursor-pointer"
+                                                                        className="px-2 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted text-xs font-bold cursor-pointer"
                                                                     >
                                                                         Grafico
                                                                     </button>
@@ -1033,7 +1033,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                                                     })()}
 
                                                     {isReasoningOpen && news.aiImpact.internalReasoning && (
-                                                        <div className="mt-1.5 p-2 rounded-lg bg-bg/50 border border-line space-y-1 text-[10px] font-mono text-muted animate-in fade-in">
+                                                        <div className="mt-1.5 p-2 rounded-lg bg-bg/50 border border-transparent space-y-1 text-xs text-muted animate-in fade-in">
                                                             {news.aiImpact.internalReasoning.map((step, sIdx) => (
                                                                 <div key={sIdx} className="leading-snug">
                                                                     <span className="text-text font-bold mr-1">

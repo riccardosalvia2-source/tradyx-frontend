@@ -476,14 +476,14 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                 {/* Minimal Top Header: TRADYX Left + Accedi Right */}
                 <header className="relative z-20 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pt-[max(env(safe-area-inset-top,18px),20px)] pb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-surface border border-line flex items-center justify-center">
-                            <span className="font-sans font-black text-base text-text">T</span>
+                        <div className="w-9 h-9 rounded-xl bg-surface border border-transparent flex items-center justify-center">
+                            <span className="font-sans font-semibold text-base text-text">T</span>
                         </div>
                         <div className="leading-tight">
-                            <span className="text-sm sm:text-base font-black tracking-[0.18em] text-text block">
+                            <span className="text-sm sm:text-base font-semibold text-text block">
                                 TRADYX
                             </span>
-                            <span className="text-[9px] font-mono font-bold tracking-[0.18em] text-muted uppercase block">
+                            <span className="text-xs font-bold text-muted block">
                                 OBSIDIAN QUANT TERMINAL
                             </span>
                         </div>
@@ -495,7 +495,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             triggerHaptic('click');
                             onGoToLogin();
                         }}
-                        className="h-10 px-4 sm:px-5 rounded-xl bg-bg hover:bg-raised border border-line hover:border-muted/50 text-xs font-mono font-bold text-text hover:text-text transition cursor-pointer active:scale-95"
+                        className="h-10 px-4 sm:px-5 rounded-xl bg-bg hover:bg-raised border border-transparent hover:border-muted/50 text-xs font-bold text-text hover:text-text transition cursor-pointer active:scale-95"
                     >
                         Accedi
                     </button>
@@ -509,7 +509,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                         className="max-w-3xl mx-auto space-y-5"
                     >
-                        <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black leading-[1.08] tracking-tight text-text">
+                        <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.08] tracking-tight text-text">
                             Macro globale, esecuzione lucida e{' '}
                             <span className="text-text">
                                 disciplina istituzionale
@@ -526,7 +526,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             <button
                                 type="button"
                                 onClick={handleStartQuiz}
-                                className="group relative w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-on-primary font-black text-sm tracking-tight transition-all inline-flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
+                                className="group relative w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-on-primary font-semibold text-sm tracking-tight transition-all inline-flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
                             >
                                 <span>Inizia Ora</span>
                                 <ArrowRight className="w-4 h-4" />
@@ -538,7 +538,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                     triggerHaptic('click');
                                     onGoToLogin();
                                 }}
-                                className="w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-bg hover:bg-raised border border-line hover:border-muted/50 text-text font-bold text-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                                className="w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-bg hover:bg-raised border border-transparent hover:border-muted/50 text-text font-bold text-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                             >
                                 <span>Accedi al Terminale</span>
                             </button>
@@ -553,17 +553,17 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         className="w-full grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 text-left"
                     >
                         {/* Card 1: ATLAS Global Macro */}
-                        <div className="p-6 rounded-2xl bg-bg border border-line hover:border-muted/50 transition-colors space-y-3.5">
+                        <div className="p-6 rounded-2xl bg-bg border border-transparent hover:border-muted/50 transition-colors space-y-3.5">
                             <div className="flex items-center justify-between">
-                                <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center">
+                                <div className="w-10 h-10 rounded-xl bg-raised border border-transparent flex items-center justify-center">
                                     <Globe2 className="w-5 h-5 text-text" />
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-raised text-text border border-transparent">
                                     • LIVE 1s
                                 </span>
                             </div>
                             <div className="space-y-1.5">
-                                <h2 className="text-base font-extrabold text-text tracking-tight">
+                                <h2 className="text-base font-semibold text-text tracking-tight">
                                     ATLAS Global Macro
                                 </h2>
                                 <p className="text-xs text-muted leading-relaxed">
@@ -573,17 +573,17 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         </div>
 
                         {/* Card 2: Trading Journal & Analytics */}
-                        <div className="p-6 rounded-2xl bg-bg border border-line hover:border-muted/50 transition-colors space-y-3.5">
+                        <div className="p-6 rounded-2xl bg-bg border border-transparent hover:border-muted/50 transition-colors space-y-3.5">
                             <div className="flex items-center justify-between">
-                                <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center">
+                                <div className="w-10 h-10 rounded-xl bg-raised border border-transparent flex items-center justify-center">
                                     <CandlestickChart className="w-5 h-5 text-text" />
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-raised text-text border border-transparent">
                                     QUANT VAULT
                                 </span>
                             </div>
                             <div className="space-y-1.5">
-                                <h2 className="text-base font-extrabold text-text tracking-tight">
+                                <h2 className="text-base font-semibold text-text tracking-tight">
                                     Trading Journal &amp; Analytics
                                 </h2>
                                 <p className="text-xs text-muted leading-relaxed">
@@ -593,17 +593,17 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         </div>
 
                         {/* Card 3: Alice & Corrado Behavioral AI */}
-                        <div className="p-6 rounded-2xl bg-bg border border-line hover:border-muted/50 transition-colors space-y-3.5">
+                        <div className="p-6 rounded-2xl bg-bg border border-transparent hover:border-muted/50 transition-colors space-y-3.5">
                             <div className="flex items-center justify-between">
-                                <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center">
+                                <div className="w-10 h-10 rounded-xl bg-raised border border-transparent flex items-center justify-center">
                                     <BrainCircuit className="w-5 h-5 text-text" />
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-raised text-text border border-transparent">
                                     TRADYX PLUS
                                 </span>
                             </div>
                             <div className="space-y-1.5">
-                                <h2 className="text-base font-extrabold text-text tracking-tight">
+                                <h2 className="text-base font-semibold text-text tracking-tight">
                                     Alice &amp; Corrado Behavioral AI
                                 </h2>
                                 <p className="text-xs text-muted leading-relaxed">
@@ -615,7 +615,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                 </main>
 
                 <footer className="relative z-10 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pb-[max(env(safe-area-inset-bottom,16px),20px)] text-center">
-                    <span className="text-[10px] font-mono text-muted uppercase tracking-widest">
+                    <span className="text-xs text-muted">
                         TRADYX OS • INSTITUTIONAL MACRO &amp; BEHAVIORAL TRADING ARCHITECTURE
                     </span>
                 </footer>
@@ -636,16 +636,16 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             <button
                                 type="button"
                                 onClick={handleBackInQuiz}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-text transition active:scale-95 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-semibold text-text transition active:scale-95 cursor-pointer"
                                 aria-label="Indietro"
                             >
                                 <ArrowLeft className="w-4 h-4 text-muted" />
                                 <span>Indietro</span>
                             </button>
 
-                            <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-muted">
+                            <span className="text-xs font-bold text-muted">
                                 Step{' '}
-                                <span className="text-text font-black">
+                                <span className="text-text font-semibold">
                                     {currentStep.stepNumber}
                                 </span>{' '}
                                 di {QUIZ_STEPS.length}
@@ -657,7 +657,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                     triggerHaptic('click');
                                     onGoToLogin();
                                 }}
-                                className="text-[11px] font-semibold text-muted hover:text-text transition px-2 py-1.5 cursor-pointer"
+                                className="text-xs font-semibold text-muted hover:text-text transition px-2 py-1.5 cursor-pointer"
                             >
                                 Accedi
                             </button>
@@ -688,11 +688,11 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             >
                                 {/* Question Header */}
                                 <div className="space-y-2">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-raised border border-line text-[10px] font-mono font-bold uppercase tracking-widest text-text">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-raised border border-transparent text-xs font-bold text-text">
                                         {currentStep.category}
                                     </span>
 
-                                    <h2 className="text-[22px] sm:text-2xl font-black text-text leading-snug tracking-tight">
+                                    <h2 className="text-[22px] sm:text-2xl font-semibold text-text leading-snug tracking-tight">
                                         {currentStep.question}
                                     </h2>
 
@@ -750,14 +750,14 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                                     </div>
 
                                                     {opt.sublabel && (
-                                                        <p className="text-[11px] text-muted leading-snug">
+                                                        <p className="text-xs text-muted leading-snug">
                                                             {opt.sublabel}
                                                         </p>
                                                     )}
 
                                                     {opt.badge && (
                                                         <span
-                                                            className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${
+                                                            className={`inline-block mt-1 px-2 py-0.5 rounded-md text-xs font-bold border ${
                                                                 badgeToneClasses[
                                                                     opt.badgeTone || 'emerald'
                                                                 ]
@@ -777,7 +777,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
 
                     {/* Subtle Footer Note */}
                     <footer className="pt-3 text-center">
-                        <span className="text-[10px] font-mono text-muted inline-flex items-center gap-1.5">
+                        <span className="text-xs text-muted inline-flex items-center gap-1.5">
                             <Lock className="w-3 h-3 text-text" />
                             <span>Profilo crittografato localmente • Calibrazione istantanea</span>
                         </span>
@@ -795,7 +795,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
             <div className="w-full min-h-[100dvh] bg-bg text-text relative overflow-hidden flex flex-col items-center justify-center px-5 py-8">
                 <div className="w-full max-w-md mx-auto flex flex-col items-center text-center space-y-7 relative z-10">
                     {/* Top Telemetry Tag */}
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-raised/50 border border-line text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-text">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-raised/50 border border-transparent text-xs font-bold text-text">
                         <Sparkles className="w-3.5 h-3.5 text-text animate-pulse" />
                         <span>CALIBRAZIONE COGNITIVA IN CORSO</span>
                     </div>
@@ -805,9 +805,9 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
 
                     {/* Progress Readout */}
                     <div className="w-full max-w-xs space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-mono">
+                        <div className="flex items-center justify-between text-xs">
                             <span className="text-muted">Sintesi Neuro-Comportamentale</span>
-                            <span className="text-text font-black tabular-nums">
+                            <span className="text-text font-semibold tabular-nums">
                                 {calibrationProgress}%
                             </span>
                         </div>
@@ -917,7 +917,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     <button
                         type="button"
                         onClick={handleReviewAnswers}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-muted transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-semibold text-muted transition cursor-pointer"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Rivedi risposte</span>
@@ -926,7 +926,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     <button
                         type="button"
                         onClick={handleRestartDiagnostic}
-                        className="inline-flex items-center gap-1 text-[11px] font-mono text-muted hover:text-text transition cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs text-muted hover:text-text transition cursor-pointer"
                     >
                         <RotateCcw className="w-3 h-3" />
                         <span>Rifai test</span>
@@ -944,40 +944,40 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black uppercase tracking-wider border ${riskTheme.badgeBg}`}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${riskTheme.badgeBg}`}
                             >
                                 <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                                 <span>RISCHIO EMOTIVO: {activeResult.riskLevel}</span>
                             </span>
 
-                            <span className="text-[11px] font-mono text-muted">
+                            <span className="text-xs text-muted">
                                 {activeResult.derivedPreferences.preferredMarketLabel}
                             </span>
                         </div>
 
-                        <h2 className="text-xl sm:text-2xl font-black text-text leading-tight tracking-tight">
+                        <h2 className="text-xl sm:text-2xl font-semibold text-text leading-tight tracking-tight">
                             La tua Diagnosi Comportamentale è pronta
                         </h2>
                     </div>
 
                     {/* Emotional Risk Indicator Box */}
-                    <div className="p-4 rounded-2xl bg-bg border border-line space-y-3">
+                    <div className="p-4 rounded-2xl bg-bg border border-transparent space-y-3">
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-1">
-                                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
+                                <span className="text-xs text-muted block">
                                     Indice di Rischio Emotivo
                                 </span>
-                                <p className="text-xs sm:text-[13px] font-extrabold text-text leading-snug">
+                                <p className="text-xs sm:text-[13px] font-semibold text-text leading-snug">
                                     {activeResult.riskBadgeTitle}
                                 </p>
                             </div>
                             <div className="text-right shrink-0">
                                 <span
-                                    className={`text-2xl font-black font-mono tabular-nums ${riskTheme.scoreColor}`}
+                                    className={`text-2xl font-semibold tabular-nums ${riskTheme.scoreColor}`}
                                 >
                                     {activeResult.riskScore}
                                 </span>
-                                <span className="text-[10px] font-mono text-muted block">
+                                <span className="text-xs text-muted block">
                                     / 100
                                 </span>
                             </div>
@@ -994,22 +994,22 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         </div>
 
                         {/* System 1 vs System 2 Balance */}
-                        <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[10px]">
-                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
+                        <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                            <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
                                 <span className="text-muted block">Sistema 1 (Impulsivo)</span>
-                                <strong className={`text-sm font-black ${riskTheme.scoreColor}`}>
+                                <strong className={`text-sm font-semibold ${riskTheme.scoreColor}`}>
                                     {activeResult.system1Percent}%
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
+                            <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
                                 <span className="text-muted block">Sistema 2 (Analitico)</span>
-                                <strong className="text-sm font-black text-text">
+                                <strong className="text-sm font-semibold text-text">
                                     {activeResult.system2Percent}%
                                 </strong>
                             </div>
                         </div>
 
-                        <p className="text-[11px] text-muted leading-relaxed pt-0.5">
+                        <p className="text-xs text-muted leading-relaxed pt-0.5">
                             {activeResult.riskSummary}
                         </p>
                     </div>
@@ -1017,10 +1017,10 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     {/* Recommended Tailored Protocols */}
                     <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text">
+                            <span className="text-xs font-bold text-text">
                                 Protocollo Consigliato su Misura
                             </span>
-                            <span className="text-[10px] font-mono text-muted">
+                            <span className="text-xs text-muted">
                                 Auto-configurato
                             </span>
                         </div>
@@ -1029,24 +1029,24 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             {activeResult.recommendedProtocols.map((protocol) => (
                                 <div
                                     key={protocol.id}
-                                    className="p-3.5 rounded-2xl bg-raised/50 border border-line space-y-1.5"
+                                    className="p-3.5 rounded-2xl bg-raised/50 border border-transparent space-y-1.5"
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="flex items-start gap-2">
                                             <CheckCircle2 className="w-4 h-4 text-text shrink-0 mt-0.5" />
-                                            <h3 className="text-xs font-extrabold text-text leading-snug">
+                                            <h3 className="text-xs font-semibold text-text leading-snug">
                                                 {protocol.title}
                                             </h3>
                                         </div>
                                         <span
-                                            className={`shrink-0 px-2 py-0.5 rounded-md text-[9px] font-mono font-black border ${
+                                            className={`shrink-0 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                                                 protocolAccentDot[protocol.accent]
                                             }`}
                                         >
                                             {protocol.tag}
                                         </span>
                                     </div>
-                                    <p className="text-[11px] text-muted leading-relaxed pl-6">
+                                    <p className="text-xs text-muted leading-relaxed pl-6">
                                         {protocol.description}
                                     </p>
                                 </div>
@@ -1070,7 +1070,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             saveDiagnosticProfile(completedAnswers, activeResult);
                             onUnlockSignup(activeResult, completedAnswers);
                         }}
-                        className="group relative w-full min-h-[56px] px-5 py-4 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-on-primary font-black text-sm sm:text-[15px] tracking-tight transition-all flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
+                        className="group relative w-full min-h-[56px] px-5 py-4 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-on-primary font-semibold text-sm sm:text-[15px] tracking-tight transition-all flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
                     >
                         <span>Crea il tuo Account e Attiva il Protocollo →</span>
                     </button>

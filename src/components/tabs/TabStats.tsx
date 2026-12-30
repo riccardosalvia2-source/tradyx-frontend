@@ -628,17 +628,17 @@ export const TabStats: React.FC = () => {
             {/* ======================================================================== */}
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                 <div className="min-w-0">
-                    <span className="text-[10px] font-mono text-muted tracking-[0.14em] uppercase font-semibold block">
+                    <span className="text-xs text-muted font-semibold block">
                         PERFORMANCE ANALYTICS
                     </span>
-                    <h1 className="text-xl sm:text-2xl font-black text-text tracking-tight uppercase mt-0.5 truncate">
+                    <h1 className="text-xl sm:text-2xl font-semibold text-text tracking-tight mt-0.5 truncate">
                         TRADING STATS &amp; METRICS
                     </h1>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
                     {/* Timeframe Segmented Control */}
-                    <div className="inline-flex items-center p-1 rounded-xl bg-bg border border-line font-mono text-[11px]">
+                    <div className="inline-flex items-center p-1 rounded-xl bg-bg border border-transparent text-xs">
                         {TIME_RANGES.map((range) => {
                             const active = timeRange === range.id;
                             return (
@@ -648,7 +648,7 @@ export const TabStats: React.FC = () => {
                                     onClick={() => setTimeRange(range.id)}
                                     className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                                         active
-                                            ? 'bg-primary text-on-primary font-extrabold'
+                                            ? 'bg-primary text-on-primary font-semibold'
                                             : 'text-muted hover:text-text font-semibold'
                                     }`}
                                 >
@@ -698,7 +698,7 @@ export const TabStats: React.FC = () => {
 
                                 {assetFilterOptions.classes.length > 0 && (
                                     <>
-                                        <div className="px-3.5 pt-2 pb-1 text-[9px] font-mono uppercase tracking-wider text-muted">
+                                        <div className="px-3.5 pt-2 pb-1 text-xs text-muted">
                                             Asset Class
                                         </div>
                                         {assetFilterOptions.classes.map((cls) => {
@@ -728,7 +728,7 @@ export const TabStats: React.FC = () => {
 
                                 {assetFilterOptions.symbols.length > 0 && (
                                     <>
-                                        <div className="px-3.5 pt-2 pb-1 text-[9px] font-mono uppercase tracking-wider text-muted">
+                                        <div className="px-3.5 pt-2 pb-1 text-xs text-muted">
                                             Singolo Strumento
                                         </div>
                                         {assetFilterOptions.symbols.map((sym) => {
@@ -741,7 +741,7 @@ export const TabStats: React.FC = () => {
                                                         setAssetFilter(sym);
                                                         setIsAssetMenuOpen(false);
                                                     }}
-                                                    className={`w-full px-3.5 py-1.5 text-left text-xs font-mono flex items-center justify-between transition cursor-pointer ${
+                                                    className={`w-full px-3.5 py-1.5 text-left text-xs flex items-center justify-between transition cursor-pointer ${
                                                         active
                                                             ? 'bg-raised text-text font-bold'
                                                             : 'text-muted hover:bg-raised hover:text-text'
@@ -767,12 +767,12 @@ export const TabStats: React.FC = () => {
                     {/* ================================================================ */}
                     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {/* KPI 1: PROFIT FACTOR */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
+                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
+                            <span className="relative z-10 text-xs text-muted font-semibold">
                                 PROFIT FACTOR
                             </span>
 
-                            <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
+                            <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
                                 {pfDisplay}
                             </div>
 
@@ -780,20 +780,20 @@ export const TabStats: React.FC = () => {
                                 <span className="text-muted truncate">
                                     {analytics.profitFactorGrade.status}
                                 </span>
-                                <span className="px-2 py-0.5 rounded bg-raised border border-line text-text font-mono font-bold text-[10px] shrink-0">
+                                <span className="px-2 py-0.5 rounded bg-raised border border-transparent text-text font-bold text-xs shrink-0">
                                     {analytics.profitFactorGrade.badge}
                                 </span>
                             </div>
                         </div>
 
                         {/* KPI 2: EXPECTANCY */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
+                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
+                            <span className="relative z-10 text-xs text-muted font-semibold">
                                 EXPECTANCY
                             </span>
 
                             <div
-                                className={`relative z-10 text-2xl sm:text-[28px] font-black tracking-tight tabular-nums my-1 ${
+                                className={`relative z-10 text-2xl sm:text-[28px] font-semibold tracking-tight tabular-nums my-1 ${
                                     analytics.expectancy >= 0
                                         ? 'text-positive'
                                         : 'text-negative'
@@ -809,7 +809,7 @@ export const TabStats: React.FC = () => {
 
                             <div className="relative z-10 flex items-center justify-between gap-2 text-xs text-muted">
                                 <span>Per operazione</span>
-                                <span className="font-mono tabular-nums">
+                                <span className=" tabular-nums">
                                     {analytics.totalCount}{' '}
                                     {analytics.totalCount === 1 ? 'operazione' : 'operazioni'}
                                 </span>
@@ -817,12 +817,12 @@ export const TabStats: React.FC = () => {
                         </div>
 
                         {/* KPI 3: MAX DRAWDOWN */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
+                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
+                            <span className="relative z-10 text-xs text-muted font-semibold">
                                 MAX DRAWDOWN
                             </span>
 
-                            <div className="relative z-10 text-2xl sm:text-[28px] font-black text-negative tracking-tight tabular-nums my-1">
+                            <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-negative tracking-tight tabular-nums my-1">
                                 <AnimatedNumber
                                     value={convertFromLedger(
                                         analytics.maxDrawdownAmt > 0
@@ -834,7 +834,7 @@ export const TabStats: React.FC = () => {
                             </div>
 
                             <div className="relative z-10 flex items-center justify-between gap-2 text-xs text-muted">
-                                <span className="font-mono tabular-nums">
+                                <span className=" tabular-nums">
                                     {analytics.maxDrawdownPct > 0
                                         ? `${formatItalianPct(-analytics.maxDrawdownPct, 2, true)} dal picco`
                                         : '0,00% dal picco'}
@@ -846,13 +846,13 @@ export const TabStats: React.FC = () => {
                         </div>
 
                         {/* KPI 4: SHARPE RATIO */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
+                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
+                            <span className="relative z-10 text-xs text-muted font-semibold">
                                 SHARPE RATIO
                             </span>
 
                             <div
-                                className={`relative z-10 text-2xl sm:text-[28px] font-black tracking-tight tabular-nums my-1 ${
+                                className={`relative z-10 text-2xl sm:text-[28px] font-semibold tracking-tight tabular-nums my-1 ${
                                     analytics.sharpeRatio >= 1
                                         ? 'text-positive'
                                         : analytics.sharpeRatio >= 0
@@ -868,7 +868,7 @@ export const TabStats: React.FC = () => {
                                     Rendimento aggiustato
                                 </span>
                                 <span
-                                    className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] shrink-0 border ${
+                                    className={`px-2 py-0.5 rounded font-bold text-xs shrink-0 border ${
                                         analytics.sharpeBadge.tone === 'emerald'
                                             ? 'bg-raised border-muted/50 text-text'
                                             : analytics.sharpeBadge.tone === 'amber'
@@ -889,13 +889,13 @@ export const TabStats: React.FC = () => {
                     {/* ================================================================ */}
                     <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                         {/* LEFT (8/12): EQUITY CURVE & DRAWDOWN */}
-                        <div className="lg:col-span-8 rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-3 min-w-0">
+                        <div className="lg:col-span-8 rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-3 min-w-0">
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
-                                    <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
+                                    <h2 className="text-xs font-bold text-text">
                                         EQUITY CURVE &amp; DRAWDOWN
                                     </h2>
-                                    <p className="text-xs text-muted mt-0.5 font-mono tabular-nums">
+                                    <p className="text-xs text-muted mt-0.5 tabular-nums">
                                         {analytics.totalCount > 0
                                             ? `Evoluzione capitale operativo da ${formatMoney(startingCapital, false)} a ${formatMoney(analytics.endingEquity, false)}`
                                             : 'Nessuna operazione registrata nel periodo selezionato'}
@@ -903,7 +903,7 @@ export const TabStats: React.FC = () => {
                                 </div>
 
                                 {activeCoord && (
-                                    <div className="px-2.5 py-1 rounded-lg bg-bg border border-line text-[11px] font-mono text-text tabular-nums">
+                                    <div className="px-2.5 py-1 rounded-lg bg-bg border border-transparent text-xs text-text tabular-nums">
                                         <span className="text-muted">Selected: </span>
                                         <strong className="text-text">
                                             {formatMoney(activeCoord.point.equity, false)}
@@ -976,7 +976,7 @@ export const TabStats: React.FC = () => {
                                                     x={chartGeometry.padLeft - 10}
                                                     y={tick.y + 3.5}
                                                     textAnchor="end"
-                                                    className="fill-current text-[10px] font-mono tabular-nums"
+                                                    className="fill-current text-xs tabular-nums"
                                                 >
                                                     {baseCurrency.symbol}
                                                     {Math.round(
@@ -1062,7 +1062,7 @@ export const TabStats: React.FC = () => {
                                                             x={c.x}
                                                             y={chartGeometry.eqBottom + 16}
                                                             textAnchor="middle"
-                                                            className="fill-current text-[10px] font-mono"
+                                                            className="fill-current text-xs"
                                                         >
                                                             {c.point.dateShort}
                                                         </text>
@@ -1093,7 +1093,7 @@ export const TabStats: React.FC = () => {
                                             x={chartGeometry.padLeft - 10}
                                             y={chartGeometry.ddTop + 3.5}
                                             textAnchor="end"
-                                            className="fill-current text-[10px] font-mono tabular-nums"
+                                            className="fill-current text-xs tabular-nums"
                                         >
                                             0,00%
                                         </text>
@@ -1101,7 +1101,7 @@ export const TabStats: React.FC = () => {
                                             x={chartGeometry.padLeft - 10}
                                             y={chartGeometry.ddBottom + 3.5}
                                             textAnchor="end"
-                                            className="fill-current text-[10px] font-mono tabular-nums"
+                                            className="fill-current text-xs tabular-nums"
                                         >
                                             -{chartGeometry.maxDdScale.toFixed(2).replace('.', ',')}%
                                         </text>
@@ -1129,7 +1129,7 @@ export const TabStats: React.FC = () => {
                                     </svg>
                                 </div>
                             ) : (
-                                <div className="h-[260px] rounded-xl bg-surface border border-line flex flex-col items-center justify-center gap-2 text-muted font-mono text-xs">
+                                <div className="h-[260px] rounded-xl bg-surface border border-transparent flex flex-col items-center justify-center gap-2 text-muted text-xs">
                                     <BarChart3 className="w-6 h-6 text-muted" />
                                     <span>Nessun dato equity nel periodo selezionato</span>
                                     {(timeRange !== 'TUTTO' || assetFilter !== 'ALL') && (
@@ -1139,7 +1139,7 @@ export const TabStats: React.FC = () => {
                                                 setTimeRange('TUTTO');
                                                 setAssetFilter('ALL');
                                             }}
-                                            className="mt-1 px-3 py-1 rounded-lg bg-raised border border-line text-text hover:bg-raised transition cursor-pointer"
+                                            className="mt-1 px-3 py-1 rounded-lg bg-raised border border-transparent text-text hover:bg-raised transition cursor-pointer"
                                         >
                                             Mostra tutto lo storico
                                         </button>
@@ -1149,13 +1149,13 @@ export const TabStats: React.FC = () => {
                         </div>
 
                         {/* RIGHT (4/12): PERFORMANCE PER ASSET CLASS */}
-                        <div className="lg:col-span-4 rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-4 min-w-0">
+                        <div className="lg:col-span-4 rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-w-0">
                             <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
+                                <h2 className="text-xs font-bold text-text">
                                     PERFORMANCE PER ASSET CLASS
                                 </h2>
                                 <span
-                                    className={`text-sm font-mono font-bold tabular-nums shrink-0 ${
+                                    className={`text-sm font-bold tabular-nums shrink-0 ${
                                         analytics.totalPnl >= 0
                                             ? 'text-positive'
                                             : 'text-negative'
@@ -1184,7 +1184,7 @@ export const TabStats: React.FC = () => {
                                                         <div className="text-sm font-bold text-text truncate">
                                                             {cat.name}
                                                         </div>
-                                                        <div className="text-[11px] font-mono text-muted tabular-nums">
+                                                        <div className="text-xs text-muted tabular-nums">
                                                             {cat.count}{' '}
                                                             {cat.count === 1
                                                                 ? 'operazione'
@@ -1193,7 +1193,7 @@ export const TabStats: React.FC = () => {
                                                         </div>
                                                     </div>
 
-                                                    <div className="text-right font-mono tabular-nums shrink-0">
+                                                    <div className="text-right tabular-nums shrink-0">
                                                         <div
                                                             className={`text-sm font-bold ${
                                                                 positive
@@ -1204,7 +1204,7 @@ export const TabStats: React.FC = () => {
                                                             {formatMoney(cat.pnl, true)}
                                                         </div>
                                                         <div
-                                                            className={`text-[11px] font-semibold ${
+                                                            className={`text-xs font-semibold ${
                                                                 positive
                                                                     ? 'text-positive'
                                                                     : 'text-negative'
@@ -1230,7 +1230,7 @@ export const TabStats: React.FC = () => {
                                     })}
                                 </div>
                             ) : (
-                                <div className="flex-1 min-h-[180px] flex items-center justify-center text-xs font-mono text-muted">
+                                <div className="flex-1 min-h-[180px] flex items-center justify-center text-xs text-muted">
                                     Nessuna categoria nel periodo
                                 </div>
                             )}
@@ -1242,9 +1242,9 @@ export const TabStats: React.FC = () => {
                     {/* ================================================================ */}
                     <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
                         {/* CARD 1: PERFORMANCE PER GIORNO */}
-                        <div className="rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-4 min-h-[210px]">
+                        <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-h-[210px]">
                             <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
+                                <h2 className="text-xs font-bold text-text">
                                     PERFORMANCE PER GIORNO
                                 </h2>
                                 <span className="text-xs text-muted truncate">
@@ -1290,7 +1290,7 @@ export const TabStats: React.FC = () => {
                                             >
                                                 {/* Hover micro tooltip */}
                                                 {isHovered && hasData && (
-                                                    <div className="absolute -top-6 z-20 px-2 py-0.5 rounded bg-bg border border-line text-[10px] font-mono font-bold whitespace-nowrap tabular-nums">
+                                                    <div className="absolute -top-6 z-20 px-2 py-0.5 rounded bg-bg border border-line text-xs font-bold whitespace-nowrap tabular-nums">
                                                         <span
                                                             className={
                                                                 isPositive
@@ -1332,7 +1332,7 @@ export const TabStats: React.FC = () => {
                                     {analytics.visibleDays.map((day) => (
                                         <span
                                             key={day.short}
-                                            className="flex-1 text-center text-[11px] font-mono text-muted"
+                                            className="flex-1 text-center text-xs text-muted"
                                         >
                                             {day.short}
                                         </span>
@@ -1342,15 +1342,15 @@ export const TabStats: React.FC = () => {
                         </div>
 
                         {/* CARD 2: LONG VS SHORT */}
-                        <div className="rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-4 min-h-[210px]">
-                            <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
+                        <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-h-[210px]">
+                            <h2 className="text-xs font-bold text-text">
                                 LONG VS SHORT
                             </h2>
 
                             <div className="space-y-4">
                                 {/* LONG Row */}
                                 <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                                    <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
                                         <span className="text-text font-semibold">
                                             LONG ({analytics.longCount}{' '}
                                             {analytics.longCount === 1
@@ -1373,7 +1373,7 @@ export const TabStats: React.FC = () => {
 
                                 {/* SHORT Row */}
                                 <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                                    <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
                                         <span className="text-text font-semibold">
                                             SHORT ({analytics.shortCount}{' '}
                                             {analytics.shortCount === 1
@@ -1401,7 +1401,7 @@ export const TabStats: React.FC = () => {
                                 </div>
                             </div>
 
-                            <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs font-mono tabular-nums">
+                            <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs tabular-nums">
                                 <span className="text-muted">Net Profit:</span>
                                 <strong
                                     className={
@@ -1416,8 +1416,8 @@ export const TabStats: React.FC = () => {
                         </div>
 
                         {/* CARD 3: MIGLIORE / PEGGIORE TRADE */}
-                        <div className="rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-4 min-h-[210px]">
-                            <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
+                        <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-h-[210px]">
+                            <h2 className="text-xs font-bold text-text">
                                 MIGLIORE / PEGGIORE TRADE
                             </h2>
 
@@ -1426,11 +1426,11 @@ export const TabStats: React.FC = () => {
                                     {/* Best Trade Row */}
                                     <div className="pb-3.5 flex items-center justify-between gap-3">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <div className="w-9 h-9 rounded-lg bg-raised border border-line flex items-center justify-center shrink-0">
+                                            <div className="w-9 h-9 rounded-lg bg-raised border border-transparent flex items-center justify-center shrink-0">
                                                 <TrendingUp className="w-4 h-4 text-text" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
+                                                <span className="text-xs text-muted block">
                                                     MIGLIORE
                                                 </span>
                                                 <span className="text-sm font-bold text-text truncate block">
@@ -1440,13 +1440,13 @@ export const TabStats: React.FC = () => {
                                         </div>
 
                                         {analytics.bestTrade && (
-                                            <div className="text-right font-mono tabular-nums shrink-0">
+                                            <div className="text-right tabular-nums shrink-0">
                                                 <div className="text-xs sm:text-sm font-bold text-positive">
                                                     {formatMoney(
                                                         Number(analytics.bestTrade.pnl) || 0,
                                                         true
                                                     )}{' '}
-                                                    <span className="text-[11px] font-semibold">
+                                                    <span className="text-xs font-semibold">
                                                         (
                                                         {formatItalianPct(
                                                             Number(analytics.bestTrade.roi ?? 0),
@@ -1455,7 +1455,7 @@ export const TabStats: React.FC = () => {
                                                         )
                                                     </span>
                                                 </div>
-                                                <div className="text-[11px] text-muted mt-0.5">
+                                                <div className="text-xs text-muted mt-0.5">
                                                     {formatShortItalianDate(
                                                         analytics.bestTrade.created_at
                                                     )}
@@ -1471,7 +1471,7 @@ export const TabStats: React.FC = () => {
                                                 <TrendingDown className="w-4 h-4 text-negative" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
+                                                <span className="text-xs text-muted block">
                                                     PEGGIORE
                                                 </span>
                                                 <span className="text-sm font-bold text-text truncate block">
@@ -1481,7 +1481,7 @@ export const TabStats: React.FC = () => {
                                         </div>
 
                                         {analytics.worstTrade && (
-                                            <div className="text-right font-mono tabular-nums shrink-0">
+                                            <div className="text-right tabular-nums shrink-0">
                                                 <div
                                                     className={`text-xs sm:text-sm font-bold ${
                                                         (Number(analytics.worstTrade.pnl) || 0) < 0
@@ -1493,7 +1493,7 @@ export const TabStats: React.FC = () => {
                                                         Number(analytics.worstTrade.pnl) || 0,
                                                         true
                                                     )}{' '}
-                                                    <span className="text-[11px] font-semibold">
+                                                    <span className="text-xs font-semibold">
                                                         (
                                                         {formatItalianPct(
                                                             Number(analytics.worstTrade.roi ?? 0),
@@ -1502,7 +1502,7 @@ export const TabStats: React.FC = () => {
                                                         )
                                                     </span>
                                                 </div>
-                                                <div className="text-[11px] text-muted mt-0.5">
+                                                <div className="text-xs text-muted mt-0.5">
                                                     {formatShortItalianDate(
                                                         analytics.worstTrade.created_at
                                                     )}
@@ -1512,7 +1512,7 @@ export const TabStats: React.FC = () => {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="flex-1 flex items-center justify-center text-xs font-mono text-muted">
+                                <div className="flex-1 flex items-center justify-center text-xs text-muted">
                                     Nessuna operazione nel periodo
                                 </div>
                             )}

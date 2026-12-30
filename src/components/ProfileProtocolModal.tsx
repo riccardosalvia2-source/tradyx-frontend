@@ -68,7 +68,7 @@ const ThemePreview: React.FC<{ theme: AppTheme }> = ({ theme }) => (
     <div
         data-theme={theme}
         aria-hidden="true"
-        className="rounded-xl bg-bg border border-line p-3 sm:p-3.5 space-y-3"
+        className="rounded-xl bg-bg border border-transparent p-3 sm:p-3.5 space-y-3"
     >
         <div className="flex gap-2">
             {[0, 1, 2].map((i) => (
@@ -185,7 +185,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="profile-modal-title"
-                className="max-w-4xl w-[95vw] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-bg border border-line text-text"
+                className="max-w-4xl w-[95vw] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-bg border border-transparent text-text"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* 1. FIXED HEADER */}
@@ -207,7 +207,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
 
                 {/* Toast Notification Banner */}
                 {toastMessage && (
-                    <div className="px-5 sm:px-7 py-2.5 bg-raised border-b border-line text-text text-xs font-mono font-semibold flex items-center gap-2 shrink-0">
+                    <div className="px-5 sm:px-7 py-2.5 bg-raised border-b border-line text-text text-xs font-semibold flex items-center gap-2 shrink-0">
                         <CheckCircle2 className="w-4 h-4 shrink-0 text-text" />
                         <span>{toastMessage}</span>
                     </div>
@@ -243,8 +243,8 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     {activeSection === 'IDENTITY' && (
                         <div className="flex flex-col gap-4 animate-in fade-in duration-200">
                             {/* 1. Protocol Trader Name */}
-                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-2.5">
-                                <label className="text-[11px] font-mono uppercase tracking-[0.08em] text-muted font-bold flex items-center gap-2">
+                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-transparent space-y-2.5">
+                                <label className="text-xs text-muted font-bold flex items-center gap-2">
                                     <User className="w-3.5 h-3.5 text-text shrink-0" />
                                     <span>PROTOCOL TRADER NAME</span>
                                 </label>
@@ -253,16 +253,16 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     value={protocolName}
                                     onChange={(e) => setProtocolName(e.target.value)}
                                     placeholder="Nome e cognome del trader..."
-                                    className="w-full h-11 px-4 rounded-xl bg-bg border border-line text-text font-mono text-sm focus:border-primary focus:outline-none transition-colors"
+                                    className="w-full h-11 px-4 rounded-xl bg-bg border border-transparent text-text text-sm focus:border-primary focus:outline-none transition-colors"
                                 />
-                                <span className="text-[11px] text-muted font-mono block">
+                                <span className="text-xs text-muted block">
                                     Il nome mostrato nell&apos;Institutional Header e nei report PDF generati.
                                 </span>
                             </div>
 
                             {/* 2. Identity & Auth Email */}
-                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-2.5">
-                                <label className="text-[11px] font-mono uppercase tracking-[0.08em] text-muted font-bold flex items-center gap-2">
+                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-transparent space-y-2.5">
+                                <label className="text-xs text-muted font-bold flex items-center gap-2">
                                     <Mail className="w-3.5 h-3.5 text-text shrink-0" />
                                     <span>IDENTITY &amp; AUTH EMAIL</span>
                                 </label>
@@ -270,21 +270,21 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full h-11 px-4 rounded-xl bg-bg border border-line text-text font-mono text-sm focus:border-primary focus:outline-none transition-colors"
+                                    className="w-full h-11 px-4 rounded-xl bg-bg border border-transparent text-text text-sm focus:border-primary focus:outline-none transition-colors"
                                 />
-                                <span className="text-[11px] text-muted font-mono block">
+                                <span className="text-xs text-muted block">
                                     Email protetta con crittografia client-side di livello istituzionale.
                                 </span>
                             </div>
 
                             {/* 3. Global Preferred Currency Dropdown (Frankfurter Live FX + Custom ISO 4217) */}
-                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-3 relative">
-                                <label className="text-[11px] font-mono uppercase tracking-[0.08em] text-muted font-bold flex items-center justify-between gap-2">
+                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-transparent space-y-3 relative">
+                                <label className="text-xs text-muted font-bold flex items-center justify-between gap-2">
                                     <span className="flex items-center gap-2">
                                         <Globe className="w-3.5 h-3.5 text-text shrink-0" />
                                         <span>VALUTA PREFERITA GLOBALE (TASSI LIVE FRANKFURTER + ISO 4217)</span>
                                     </span>
-                                    <span className="text-text font-mono font-bold text-xs shrink-0">
+                                    <span className="text-text font-bold text-xs shrink-0">
                                         {baseCurrency.code} ({baseCurrency.symbol})
                                     </span>
                                 </label>
@@ -293,11 +293,11 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                             </div>
 
                             {/* 4. Reinvest Profits (Interesse Composto Automatico) */}
-                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-3">
+                            <div className="p-4 sm:p-5 rounded-2xl bg-surface border border-transparent space-y-3">
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
                                         <Zap className="w-4 h-4 text-text shrink-0" />
-                                        <span className="text-xs font-mono font-bold tracking-[0.06em] text-text uppercase">
+                                        <span className="text-xs font-bold text-text">
                                             REINVEST PROFITS (INTERESSE COMPOSTO)
                                         </span>
                                     </div>
@@ -329,7 +329,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     </button>
                                 </div>
 
-                                <p className="text-xs text-muted font-mono leading-relaxed bg-bg p-3.5 rounded-xl border border-line">
+                                <p className="text-xs text-muted leading-relaxed bg-bg p-3.5 rounded-xl border border-transparent">
                                     <em>
                                         &quot;Attiva l&apos;interesse composto automatico: quando abilitato, i profitti realizzati incrementano automaticamente il capitale operativo per il calcolo del rischio percentuale sui trade successivi.&quot;
                                     </em>
@@ -389,21 +389,21 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     {activeSection === 'BUDGET' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-in fade-in duration-150">
                             {/* Monthly Budget Card */}
-                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-line space-y-4">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-transparent space-y-4">
                                 <div className="flex items-center justify-between border-b border-line pb-3">
                                     <div className="flex items-center gap-2">
                                         <Coins className="w-4 h-4 text-text" />
-                                        <h3 className="text-xs font-mono font-bold text-text uppercase tracking-wider">
+                                        <h3 className="text-xs font-bold text-text">
                                             Capitale Allocato Mensile
                                         </h3>
                                     </div>
-                                    <span className="text-sm font-black font-mono text-text tabular-nums">
+                                    <span className="text-sm font-semibold text-text tabular-nums">
                                         {formatMoney(monthlyBudget, false)}
                                     </span>
                                 </div>
 
                                 <div className="space-y-3">
-                                    <div className="flex items-center justify-between text-xs font-mono text-muted">
+                                    <div className="flex items-center justify-between text-xs text-muted">
                                         <span>Capitale Operativo ({baseCurrency.symbol}):</span>
                                         <span className="text-text font-bold tabular-nums">
                                             {monthlyBudget.toLocaleString('it-IT')} {baseCurrency.symbol}
@@ -420,7 +420,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         className="w-full accent-primary cursor-pointer"
                                     />
 
-                                    <div className="flex flex-wrap gap-2 pt-1 font-mono text-[11px]">
+                                    <div className="flex flex-wrap gap-2 pt-1 text-xs">
                                         {[5000, 10000, 25000, 50000].map((val) => (
                                             <button
                                                 key={val}
@@ -440,15 +440,15 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                             </div>
 
                             {/* Max Risk Per Trade Card */}
-                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-line space-y-4">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-transparent space-y-4">
                                 <div className="flex items-center justify-between border-b border-line pb-3">
                                     <div className="flex items-center gap-2">
                                         <Percent className="w-4 h-4 text-text" />
-                                        <h3 className="text-xs font-mono font-bold text-text uppercase tracking-wider">
+                                        <h3 className="text-xs font-bold text-text">
                                             Tetto Massimo di Rischio per Trade
                                         </h3>
                                     </div>
-                                    <span className="text-sm font-black font-mono text-text tabular-nums">
+                                    <span className="text-sm font-semibold text-text tabular-nums">
                                         {maxRiskPerTrade}{' '}
                                         {maxRiskType === 'FIXED' ? baseCurrency.symbol : '%'}
                                     </span>
@@ -456,7 +456,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <label className="text-[11px] font-mono text-muted uppercase block">
+                                        <label className="text-xs text-muted block">
                                             Valore Tetto
                                         </label>
                                         <input
@@ -465,21 +465,21 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             onChange={(e) =>
                                                 setMaxRiskPerTrade(Number(e.target.value))
                                             }
-                                            className="w-full h-11 px-3.5 rounded-xl bg-surface border border-line text-text font-mono text-sm focus:border-primary focus:outline-none tabular-nums"
+                                            className="w-full h-11 px-3.5 rounded-xl bg-surface border border-transparent text-text text-sm focus:border-primary focus:outline-none tabular-nums"
                                         />
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <label className="text-[11px] font-mono text-muted uppercase block">
+                                        <label className="text-xs text-muted block">
                                             Tipo di Calcolo
                                         </label>
-                                        <div className="grid grid-cols-2 gap-1.5 h-11 p-1 bg-surface rounded-xl border border-line">
+                                        <div className="grid grid-cols-2 gap-1.5 h-11 p-1 bg-surface rounded-xl border border-transparent">
                                             <button
                                                 type="button"
                                                 onClick={() =>
                                                     setMaxRiskPerTrade(maxRiskPerTrade, 'FIXED')
                                                 }
-                                                className={`rounded-lg font-mono text-xs font-bold transition-all cursor-pointer ${
+                                                className={`rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                                     maxRiskType === 'FIXED'
                                                         ? 'bg-primary text-on-primary'
                                                         : 'text-muted hover:text-text'
@@ -495,7 +495,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                         'PERCENT'
                                                     )
                                                 }
-                                                className={`rounded-lg font-mono text-xs font-bold transition-all cursor-pointer ${
+                                                className={`rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                                     maxRiskType === 'PERCENT'
                                                         ? 'bg-primary text-on-primary'
                                                         : 'text-muted hover:text-text'
@@ -507,7 +507,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="p-3.5 bg-surface rounded-xl border border-line text-xs font-mono text-muted">
+                                <div className="p-3.5 bg-surface rounded-xl border border-transparent text-xs text-muted">
                                     <div className="flex items-center justify-between gap-2">
                                         <span>Rischio Max per Operazione:</span>
                                         <strong className="text-text tabular-nums">
@@ -525,7 +525,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     {activeSection === 'PLANS' && (
                         <div className="space-y-5 animate-in fade-in duration-150">
                             <div className="text-center space-y-1">
-                                <h3 className="text-base font-black text-text uppercase tracking-wide">
+                                <h3 className="text-base font-semibold text-text">
                                     TRADYX PROTOCOL TIERS
                                 </h3>
                                 <p className="text-xs text-muted">
@@ -544,21 +544,21 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 >
                                     <div className="space-y-3.5">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-mono font-bold uppercase text-muted">
+                                            <span className="text-xs font-bold text-muted">
                                                 Free
                                             </span>
                                             {selectedPlan === 'Free' && (
-                                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-raised text-text">
+                                                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-raised text-text">
                                                     ATTIVO
                                                 </span>
                                             )}
                                         </div>
 
                                         <div>
-                                            <div className="text-2xl font-black font-sans text-text tabular-nums">
+                                            <div className="text-2xl font-semibold font-sans text-text tabular-nums">
                                                 0,00 €
                                             </div>
-                                            <span className="text-[11px] text-muted font-mono">
+                                            <span className="text-xs text-muted">
                                                 /mese per sempre
                                             </span>
                                         </div>
@@ -593,7 +593,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         className={`w-full mt-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                             selectedPlan === 'Free'
                                                 ? 'bg-raised text-muted cursor-not-allowed'
-                                                : 'bg-surface hover:bg-raised text-text border border-line cursor-pointer'
+                                                : 'bg-surface hover:bg-raised text-text border border-transparent cursor-pointer'
                                         }`}
                                     >
                                         {selectedPlan === 'Free' ? 'Piano Attuale' : 'Passa a Free'}
@@ -608,27 +608,27 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             : 'bg-bg border-line'
                                     }`}
                                 >
-                                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-primary text-on-primary rounded-full text-[10px] font-black uppercase font-mono tracking-wider">
+                                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-primary text-on-primary rounded-full text-xs font-semibold">
                                         POPOLARE
                                     </div>
 
                                     <div className="space-y-3.5 pt-1">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-mono font-bold uppercase text-text">
+                                            <span className="text-xs font-bold text-text">
                                                 Plus
                                             </span>
                                             {selectedPlan === 'Plus' && (
-                                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-raised text-text">
+                                                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-raised text-text">
                                                     ATTIVO
                                                 </span>
                                             )}
                                         </div>
 
                                         <div>
-                                            <div className="text-2xl font-black font-sans text-text tabular-nums">
+                                            <div className="text-2xl font-semibold font-sans text-text tabular-nums">
                                                 9,99 €
                                             </div>
-                                            <span className="text-[11px] text-muted font-mono">
+                                            <span className="text-xs text-muted">
                                                 /mese fatturato mensile
                                             </span>
                                         </div>
@@ -667,7 +667,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         className={`w-full mt-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                             selectedPlan === 'Plus'
                                                 ? 'bg-raised text-text border border-muted/50 cursor-not-allowed'
-                                                : 'bg-primary hover:bg-primary/90 text-on-primary font-black cursor-pointer'
+                                                : 'bg-primary hover:bg-primary/90 text-on-primary font-semibold cursor-pointer'
                                         }`}
                                     >
                                         {selectedPlan === 'Plus' ? 'Piano Attuale' : 'Attiva Plus'}
@@ -684,21 +684,21 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 >
                                     <div className="space-y-3.5">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-mono font-bold uppercase text-text">
+                                            <span className="text-xs font-bold text-text">
                                                 Premium
                                             </span>
                                             {selectedPlan === 'Premium' && (
-                                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-black bg-raised text-text">
+                                                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-raised text-text">
                                                     ATTIVO
                                                 </span>
                                             )}
                                         </div>
 
                                         <div>
-                                            <div className="text-2xl font-black font-sans text-text tabular-nums">
+                                            <div className="text-2xl font-semibold font-sans text-text tabular-nums">
                                                 19,99 €
                                             </div>
-                                            <span className="text-[11px] text-muted font-mono">
+                                            <span className="text-xs text-muted">
                                                 /mese accesso completo
                                             </span>
                                         </div>
@@ -739,7 +739,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                         className={`w-full mt-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                             selectedPlan === 'Premium'
                                                 ? 'bg-raised text-text border border-muted/50 cursor-not-allowed'
-                                                : 'bg-primary hover:bg-primary/90 text-on-primary font-black cursor-pointer'
+                                                : 'bg-primary hover:bg-primary/90 text-on-primary font-semibold cursor-pointer'
                                         }`}
                                     >
                                         {selectedPlan === 'Premium'
@@ -755,13 +755,13 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     {activeSection === 'SECURITY' && (
                         <div className="space-y-5 animate-in fade-in duration-150">
                             {/* Security Badge */}
-                            <div className="p-5 rounded-2xl bg-bg border border-line flex flex-wrap items-center justify-between gap-3">
+                            <div className="p-5 rounded-2xl bg-bg border border-transparent flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-3.5">
-                                    <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-xl bg-raised border border-transparent flex items-center justify-center shrink-0">
                                         <ShieldCheck className="w-5 h-5 text-text" />
                                     </div>
                                     <div>
-                                        <div className="text-sm font-bold text-text font-mono">
+                                        <div className="text-sm font-bold text-text">
                                             {encryptionBadge}
                                         </div>
                                         <div className="text-xs text-muted">
@@ -770,7 +770,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     </div>
                                 </div>
 
-                                <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-raised text-text border border-line inline-flex items-center gap-1.5">
+                                <span className="px-3 py-1 rounded-full text-xs font-bold bg-raised text-text border border-transparent inline-flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                                     ATTIVO
                                 </span>
@@ -778,11 +778,11 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
 
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                                 {/* Password Change Form */}
-                                <div className="p-5 rounded-2xl bg-bg border border-line space-y-3.5">
+                                <div className="p-5 rounded-2xl bg-bg border border-transparent space-y-3.5">
                                     <div className="flex items-center justify-between border-b border-line pb-3">
                                         <div className="flex items-center gap-2">
                                             <KeyRound className="w-4 h-4 text-text" />
-                                            <span className="text-xs font-mono font-bold text-text uppercase">
+                                            <span className="text-xs font-bold text-text">
                                                 Modifica Password Crittografica
                                             </span>
                                         </div>
@@ -791,7 +791,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={() => setIsChangingPassword(true)}
-                                                className="px-3 py-1 rounded-lg bg-surface hover:bg-raised text-xs font-medium text-text border border-line cursor-pointer"
+                                                className="px-3 py-1 rounded-lg bg-surface hover:bg-raised text-xs font-medium text-text border border-transparent cursor-pointer"
                                             >
                                                 Modifica
                                             </button>
@@ -801,28 +801,28 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                     {isChangingPassword ? (
                                         <form
                                             onSubmit={handlePasswordChangeSubmit}
-                                            className="space-y-3 font-mono"
+                                            className="space-y-3"
                                         >
                                             <input
                                                 type="password"
                                                 placeholder="Password Corrente"
                                                 value={currentPassword}
                                                 onChange={(e) => setCurrentPassword(e.target.value)}
-                                                className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line text-xs text-text focus:border-primary focus:outline-none"
+                                                className="w-full h-10 px-3.5 rounded-xl bg-surface border border-transparent text-xs text-text focus:border-primary focus:outline-none"
                                             />
                                             <input
                                                 type="password"
                                                 placeholder="Nuova Password (min 8 caratteri)"
                                                 value={newPassword}
                                                 onChange={(e) => setNewPassword(e.target.value)}
-                                                className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line text-xs text-text focus:border-primary focus:outline-none"
+                                                className="w-full h-10 px-3.5 rounded-xl bg-surface border border-transparent text-xs text-text focus:border-primary focus:outline-none"
                                             />
                                             <input
                                                 type="password"
                                                 placeholder="Conferma Nuova Password"
                                                 value={confirmPassword}
                                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                                className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line text-xs text-text focus:border-primary focus:outline-none"
+                                                className="w-full h-10 px-3.5 rounded-xl bg-surface border border-transparent text-xs text-text focus:border-primary focus:outline-none"
                                             />
                                             <div className="flex gap-2 pt-1">
                                                 <button
@@ -834,7 +834,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setIsChangingPassword(false)}
-                                                    className="px-4 py-2 rounded-xl bg-surface text-muted hover:text-text text-xs cursor-pointer border border-line"
+                                                    className="px-4 py-2 rounded-xl bg-surface text-muted hover:text-text text-xs cursor-pointer border border-transparent"
                                                 >
                                                     Annulla
                                                 </button>
@@ -848,11 +848,11 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 </div>
 
                                 {/* Active Sessions */}
-                                <div className="p-5 rounded-2xl bg-bg border border-line space-y-3.5">
+                                <div className="p-5 rounded-2xl bg-bg border border-transparent space-y-3.5">
                                     <div className="flex items-center justify-between border-b border-line pb-3">
                                         <div className="flex items-center gap-2">
                                             <Smartphone className="w-4 h-4 text-text" />
-                                            <span className="text-xs font-mono font-bold text-text uppercase">
+                                            <span className="text-xs font-bold text-text">
                                                 Sessioni Attive Dispositivi
                                             </span>
                                         </div>
@@ -866,18 +866,18 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                         'Tutte le altre sessioni sono state terminate.'
                                                     );
                                                 }}
-                                                className="text-[11px] font-mono text-negative hover:underline cursor-pointer"
+                                                className="text-xs text-negative hover:underline cursor-pointer"
                                             >
                                                 Termina altre sessioni
                                             </button>
                                         )}
                                     </div>
 
-                                    <div className="space-y-2.5 font-mono text-xs">
+                                    <div className="space-y-2.5 text-xs">
                                         {activeSessions.map((session) => (
                                             <div
                                                 key={session.id}
-                                                className="p-3 rounded-xl bg-surface border border-line flex items-center justify-between gap-2"
+                                                className="p-3 rounded-xl bg-surface border border-transparent flex items-center justify-between gap-2"
                                             >
                                                 <div className="flex items-center gap-2.5 min-w-0">
                                                     {session.device.includes('iPhone') ? (
@@ -891,18 +891,18 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                                 {session.device}
                                                             </span>
                                                             {session.isCurrent && (
-                                                                <span className="px-1.5 py-0.5 rounded text-[9px] bg-raised text-text">
+                                                                <span className="px-1.5 py-0.5 rounded text-xs bg-raised text-text">
                                                                     QUESTO DISPOSITIVO
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        <div className="text-[10px] text-muted truncate">
+                                                        <div className="text-xs text-muted truncate">
                                                             {session.browser} • {session.ip}
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                <span className="text-[10px] text-muted shrink-0">
+                                                <span className="text-xs text-muted shrink-0">
                                                     {session.lastActive}
                                                 </span>
                                             </div>
@@ -917,40 +917,40 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     {activeSection === 'PAYMENTS' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-in fade-in duration-150">
                             {/* Current Payment Method */}
-                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-line space-y-4">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-transparent space-y-4">
                                 <div className="flex items-center justify-between border-b border-line pb-3">
                                     <div className="flex items-center gap-2">
                                         <CreditCard className="w-4 h-4 text-text" />
-                                        <span className="text-xs font-mono font-bold text-text uppercase">
+                                        <span className="text-xs font-bold text-text">
                                             Metodo di Pagamento Attivo
                                         </span>
                                     </div>
-                                    <span className="text-[10px] font-mono text-muted">
+                                    <span className="text-xs text-muted">
                                         STRIPE / PCI-DSS L1
                                     </span>
                                 </div>
 
-                                <div className="p-4 rounded-xl bg-surface border border-line flex items-center justify-between gap-3">
+                                <div className="p-4 rounded-xl bg-surface border border-transparent flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-11 h-7 rounded-md bg-raised border border-line flex items-center justify-center font-mono font-bold text-[10px] text-text shrink-0">
+                                        <div className="w-11 h-7 rounded-md bg-raised border border-transparent flex items-center justify-center font-bold text-xs text-text shrink-0">
                                             MC
                                         </div>
                                         <div className="min-w-0">
-                                            <div className="font-mono text-sm font-bold text-text truncate">
+                                            <div className=" text-sm font-bold text-text truncate">
                                                 {paymentMethod.label}
                                             </div>
-                                            <div className="font-mono text-[11px] text-muted">
+                                            <div className=" text-xs text-muted">
                                                 Scadenza: {paymentMethod.expires || '12/28'}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <span className="px-2.5 py-0.5 rounded text-[9px] font-mono font-bold bg-raised text-text border border-line shrink-0">
+                                    <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-raised text-text border border-transparent shrink-0">
                                         PREDEFINITO
                                     </span>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2.5 pt-1 font-mono text-xs">
+                                <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -961,7 +961,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                             });
                                             showToast('Carta di pagamento aggiornata via Stripe.');
                                         }}
-                                        className="py-2.5 rounded-xl bg-surface hover:bg-raised border border-line text-text font-semibold cursor-pointer transition"
+                                        className="py-2.5 rounded-xl bg-surface hover:bg-raised border border-transparent text-text font-semibold cursor-pointer transition"
                                     >
                                         Aggiorna Carta
                                     </button>
@@ -977,7 +977,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                 'Metodo aggiornato a Web3 Crypto Checkout (USDC).'
                                             );
                                         }}
-                                        className="py-2.5 rounded-xl bg-surface hover:bg-raised border border-line text-text font-semibold cursor-pointer transition"
+                                        className="py-2.5 rounded-xl bg-surface hover:bg-raised border border-transparent text-text font-semibold cursor-pointer transition"
                                     >
                                         Collega Web3 Crypto
                                     </button>
@@ -985,30 +985,30 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                             </div>
 
                             {/* Invoices History */}
-                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-line space-y-4">
+                            <div className="p-5 sm:p-6 rounded-2xl bg-bg border border-transparent space-y-4">
                                 <div className="flex items-center justify-between border-b border-line pb-3">
                                     <div className="flex items-center gap-2">
                                         <FileText className="w-4 h-4 text-text" />
-                                        <span className="text-xs font-mono font-bold text-text uppercase">
+                                        <span className="text-xs font-bold text-text">
                                             Cronologia Fatture &amp; Ricevute Fiscali
                                         </span>
                                     </div>
-                                    <span className="text-[10px] font-mono text-muted">
+                                    <span className="text-xs text-muted">
                                         {invoices.length} FATTURE
                                     </span>
                                 </div>
 
-                                <div className="space-y-2.5 font-mono text-xs">
+                                <div className="space-y-2.5 text-xs">
                                     {invoices.map((inv) => (
                                         <div
                                             key={inv.id}
-                                            className="p-3.5 rounded-xl bg-surface border border-line flex items-center justify-between gap-2"
+                                            className="p-3.5 rounded-xl bg-surface border border-transparent flex items-center justify-between gap-2"
                                         >
                                             <div>
                                                 <div className="text-text font-bold">
                                                     {inv.id} • Piano {inv.plan}
                                                 </div>
-                                                <div className="text-[10px] text-muted">
+                                                <div className="text-xs text-muted">
                                                     {inv.date}
                                                 </div>
                                             </div>
@@ -1017,7 +1017,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                                 <span className="text-text font-bold tabular-nums">
                                                     {inv.amount}
                                                 </span>
-                                                <span className="px-2 py-0.5 rounded text-[9px] font-black bg-raised text-text border border-line">
+                                                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-raised text-text border border-transparent">
                                                     {inv.status}
                                                 </span>
                                             </div>
@@ -1031,7 +1031,7 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
 
                 {/* 4. FIXED FOOTER */}
                 <div className="px-5 sm:px-7 py-4 border-t border-line bg-bg flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <span className="text-xs font-mono text-muted">
+                    <span className="text-xs text-muted">
                         VALUTA:{' '}
                         <strong className="text-text">
                             {baseCurrency.code} ({baseCurrency.symbol})

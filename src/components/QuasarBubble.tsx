@@ -237,7 +237,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
 
             {/* FLOATING TOP GLASSMORPHIC BADGE */}
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none z-20">
-                <div className={`flex items-center gap-2 px-3 py-1 bg-slate-950/80 rounded-full text-[11px] font-mono font-extrabold shadow-xl backdrop-blur-md border ${
+                <div className={`flex items-center gap-2 px-3 py-1 bg-slate-950/80 rounded-full text-xs font-semibold shadow-xl backdrop-blur-md border ${
                     isTilt 
                         ? 'border-rose-500/60 text-rose-400' 
                         : 'border-emerald-500/40 text-emerald-400'
@@ -246,9 +246,9 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                     <span>{isTilt ? 'TILT ALERT ACTIVE' : 'SENTIMENT GALAXY'}</span>
                 </div>
 
-                <div className="bg-slate-950/80 border border-slate-800 backdrop-blur-md px-3 py-1 rounded-2xl shadow-xl flex items-center gap-2 font-mono text-[11px] text-white">
+                <div className="bg-slate-950/80 border border-slate-800 backdrop-blur-md px-3 py-1 rounded-2xl shadow-xl flex items-center gap-2 text-xs text-white">
                     <Activity className={`w-3.5 h-3.5 ${isTilt ? 'text-rose-400' : 'text-cyan-400'}`} />
-                    <span className="text-slate-400 text-[10px]">PNL:</span>
+                    <span className="text-slate-400 text-xs">PNL:</span>
                     <strong className={isProfitable ? 'text-emerald-400' : 'text-rose-400'}>
                         {totalPnl >= 0 ? `+$${totalPnl.toLocaleString()}` : `-$${Math.abs(totalPnl).toLocaleString()}`}
                     </strong>
@@ -257,12 +257,12 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
 
             {/* CORTISOL CLEARING WINDOW INDICATOR */}
             {cortisolStatus.isClearingActive && (
-                <div className="absolute top-14 left-4 right-4 z-20 flex items-center justify-between px-3 py-1 bg-rose-950/80 rounded-xl text-[10px] font-mono text-rose-300 border border-rose-500/40 shadow-lg pointer-events-none animate-pulse">
+                <div className="absolute top-14 left-4 right-4 z-20 flex items-center justify-between px-3 py-1 bg-rose-950/80 rounded-xl text-xs text-rose-300 border border-rose-500/40 shadow-lg pointer-events-none animate-pulse">
                     <div className="flex items-center gap-1.5 font-bold">
                         <HeartPulse className="w-3.5 h-3.5 text-rose-400" />
                         <span>Cortisol Window: ~{cortisolStatus.remainingMinutes} min</span>
                     </div>
-                    <span className="text-[9px] text-rose-400 font-extrabold">{cortisolStatus.percentCleared}% CLEARED</span>
+                    <span className="text-xs text-rose-400 font-semibold">{cortisolStatus.percentCleared}% CLEARED</span>
                 </div>
             )}
 
@@ -300,7 +300,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                         <BrainCircuit className="w-8 h-8 text-white drop-shadow" />
                     </div>
 
-                    <div className="px-3 py-1 bg-black/50 border border-white/30 rounded-full text-[10px] sm:text-xs font-mono font-black text-white uppercase tracking-widest shadow-xl flex items-center gap-1.5">
+                    <div className="px-3 py-1 bg-black/50 border border-white/30 rounded-full text-xs sm:text-xs font-semibold text-white shadow-xl flex items-center gap-1.5">
                         <Sparkles className="w-3 h-3 text-white" />
                         <span>{isTilt ? 'CIRCUIT BREAKER' : 'TAP TO SYNC'}</span>
                     </div>
@@ -308,7 +308,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
             </div>
 
             {/* FLOATING BOTTOM HUD */}
-            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-around text-[10px] sm:text-[11px] font-mono text-slate-400 bg-slate-950/80 border border-slate-800 backdrop-blur-md py-1.5 px-3 rounded-2xl pointer-events-none z-20">
+            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-around text-xs sm:text-xs text-slate-400 bg-slate-950/80 border border-slate-800 backdrop-blur-md py-1.5 px-3 rounded-2xl pointer-events-none z-20">
                 <div>ORB: <span className={isTilt ? 'text-[#EF4444] font-bold' : 'text-[#2ECC71] font-bold'}>{isTilt ? 'RED ALARM' : 'ORGANIC JADE'}</span></div>
                 <div>STATE: <span className={`font-bold ${isTilt ? 'text-rose-400' : 'text-white'}`}>{isTilt ? 'TILT COOLDOWN' : (isProfitable ? 'HARMONIC' : 'RECOVERY')}</span></div>
                 <div>SYNC: <span className="text-cyan-400 font-bold">READY</span></div>
@@ -329,14 +329,14 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                 </div>
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                                        <h3 className="text-base sm:text-lg font-semibold text-white tracking-tight">
                                             QUASAR BUBBLE - SENTIMENT GALAXY EXPLORER
                                         </h3>
-                                        <span className="px-2 py-0.5 rounded text-[9px] font-extrabold bg-emerald-950/80 text-emerald-300 border border-emerald-800 font-mono uppercase hidden sm:inline-block">
+                                        <span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-800 hidden sm:inline-block">
                                             LIVE ENGINE
                                         </span>
                                     </div>
-                                    <p className="text-xs text-cyan-400 font-mono tracking-wider uppercase font-semibold">
+                                    <p className="text-xs text-cyan-400 font-semibold">
                                         Market Intelligence & Behavioral Sentiment Feed
                                     </p>
                                 </div>
@@ -349,7 +349,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                 className="p-2.5 text-slate-400 hover:text-white rounded-2xl glass-subcard hover:bg-white/10 transition cursor-pointer active:scale-95 shadow-md flex items-center gap-1.5"
                                 title="Chiudi Esploratore"
                             >
-                                <span className="text-xs font-mono font-bold hidden sm:inline">Chiudi</span>
+                                <span className="text-xs font-bold hidden sm:inline">Chiudi</span>
                                 <X className="w-5 h-5 text-slate-300" />
                             </button>
                         </div>
@@ -363,27 +363,27 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                     <button
                                         type="button"
                                         onClick={() => setActiveModalTab('NEWS')}
-                                        className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                        className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                                             activeModalTab === 'NEWS'
-                                                ? 'bg-[#10B981] text-slate-950 shadow-lg shadow-[#10B981]/25 font-black'
+                                                ? 'bg-[#10B981] text-slate-950 shadow-lg shadow-[#10B981]/25 font-semibold'
                                                 : 'text-[#9CA3AF] hover:text-white'
                                         }`}
                                     >
                                         <span className="text-xs">📰</span>
-                                        <span className="tracking-tight uppercase">MARKET NEWS</span>
+                                        <span className="tracking-tight">MARKET NEWS</span>
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={() => setActiveModalTab('MARKETS')}
-                                        className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                        className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                                             activeModalTab === 'MARKETS'
-                                                ? 'bg-[#10B981] text-slate-950 shadow-lg shadow-[#10B981]/25 font-black'
+                                                ? 'bg-[#10B981] text-slate-950 shadow-lg shadow-[#10B981]/25 font-semibold'
                                                 : 'text-[#9CA3AF] hover:text-white'
                                         }`}
                                     >
                                         <span className="text-xs">📊</span>
-                                        <span className="tracking-tight uppercase">LIVE MARKETS</span>
+                                        <span className="tracking-tight">LIVE MARKETS</span>
                                     </button>
                                 </div>
                             </div>
@@ -401,18 +401,18 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                             {/* 1. Card Global Sentiment (dati dal Serverless API /api/quasar-sentiment) */}
                             <div className="p-5 glass-panel rounded-2xl space-y-3 relative overflow-hidden shadow-xl">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-300">
+                                    <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
                                         <Activity className="w-4 h-4 text-emerald-400" />
                                         <span>Stato Globale del Sentiment:</span>
                                     </div>
 
                                     {isLoadingSentiment ? (
-                                        <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-mono glass-subcard text-slate-400 animate-pulse flex items-center gap-1.5">
+                                        <span className="self-start sm:self-auto px-3 py-1 rounded-full text-xs glass-subcard text-slate-400 animate-pulse flex items-center gap-1.5">
                                             <RefreshCw className="w-3 h-3 animate-spin text-cyan-400" />
                                             Analisi Server Quasar AI...
                                         </span>
                                     ) : (
-                                        <span className={`self-start sm:self-auto px-3 py-1 rounded-full text-xs font-black font-mono border ${serverSentiment?.isProfitable ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700' : 'bg-rose-950/80 text-rose-300 border-rose-700'}`}>
+                                        <span className={`self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold border ${serverSentiment?.isProfitable ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700' : 'bg-rose-950/80 text-rose-300 border-rose-700'}`}>
                                             {serverSentiment?.label || '• 85% Bullish & Disciplinato'}
                                         </span>
                                     )}
@@ -426,10 +426,10 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                 ) : (
                                     <>
                                         <div className="space-y-1">
-                                            <h4 className="text-base font-extrabold text-white">
+                                            <h4 className="text-base font-semibold text-white">
                                                 {serverSentiment?.headline}
                                             </h4>
-                                            <p className="text-xs text-slate-300 leading-relaxed font-mono">
+                                            <p className="text-xs text-slate-300 leading-relaxed">
                                                 {serverSentiment?.summary}
                                             </p>
                                         </div>
@@ -438,7 +438,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                         <div className="p-3.5 glass-subcard rounded-xl flex items-center gap-3 text-xs">
                                             <Bot className="w-4 h-4 text-cyan-400 shrink-0" />
                                             <div className="text-slate-200">
-                                                <strong className="text-cyan-300 font-mono">Consiglio Strategico AI: </strong>
+                                                <strong className="text-cyan-300">Consiglio Strategico AI: </strong>
                                                 {serverSentiment?.aiAdvice}
                                             </div>
                                         </div>
@@ -451,12 +451,12 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                                     <div className="flex items-center gap-2">
                                         <Radio className={`w-4 h-4 text-emerald-400 ${isRefreshing ? 'animate-spin' : 'animate-pulse'}`} />
-                                        <h4 className="text-sm font-extrabold text-white font-mono uppercase">
+                                        <h4 className="text-sm font-semibold text-white">
                                             Live Feed & Market News (50+ Notizie Processate da Quasar AI)
                                         </h4>
                                     </div>
 
-                                    <div className="flex items-center gap-2 text-[11px] font-mono text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-800">
+                                    <div className="flex items-center gap-2 text-xs text-cyan-400 bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-800">
                                         <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
                                         <span>AUTO-REFRESH: {secondsToRefresh}s</span>
                                     </div>
@@ -472,12 +472,12 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
                                             placeholder="Cerca notizie o fonti..."
-                                            className="glass-subcard text-white text-xs rounded-xl p-2 pl-9 w-full outline-none focus:border-cyan-500 font-mono"
+                                            className="glass-subcard text-white text-xs rounded-xl p-2 pl-9 w-full outline-none focus:border-cyan-500"
                                         />
                                     </div>
 
                                     {/* Quick Filter Bar: [ ALL ] [ FED ] [ CRYPTO ] [ MACRO ] [ ETF ] [ SENTIMENT ] */}
-                                    <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 font-mono text-[11px]">
+                                    <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 text-xs">
                                         {(['ALL', 'FED', 'CRYPTO', 'MACRO', 'ETF', 'SENTIMENT'] as const).map(cat => (
                                             <button
                                                 key={cat}
@@ -498,7 +498,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                 {/* Lista ordinata di news con ampi margini */}
                                 <div className="space-y-3">
                                     {filteredNews.length === 0 ? (
-                                        <div className="p-8 text-center text-xs text-slate-400 font-mono glass-panel rounded-2xl">
+                                        <div className="p-8 text-center text-xs text-slate-400 glass-panel rounded-2xl">
                                             Nessuna notizia trovata per i criteri selezionati.
                                         </div>
                                     ) : (
@@ -518,15 +518,15 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                                     <div className="flex items-center justify-between text-xs">
                                                         <div className="flex items-center gap-2">
                                                             {/* Tag Sentiment Colorato */}
-                                                            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black font-mono border ${news.tagColor}`}>
+                                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${news.tagColor}`}>
                                                                 {news.sentiment}
                                                             </span>
-                                                            <span className="font-extrabold font-mono text-slate-200 uppercase">{news.source}</span>
-                                                            <span className="px-2 py-0.5 rounded text-[9px] font-mono text-slate-400 glass-subcard">
+                                                            <span className="font-semibold text-slate-200">{news.source}</span>
+                                                            <span className="px-2 py-0.5 rounded text-xs text-slate-400 glass-subcard">
                                                                 {news.sourceType}
                                                             </span>
                                                         </div>
-                                                        <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
+                                                        <span className="text-xs text-slate-400 flex items-center gap-1">
                                                             <Clock className="w-3 h-3 text-slate-400" />
                                                             {news.timeAgo}
                                                         </span>
@@ -538,10 +538,10 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                                         target="_blank" 
                                                         rel="noopener noreferrer"
                                                         onClick={(e) => e.stopPropagation()}
-                                                        className="text-xs sm:text-sm font-extrabold text-slate-100 leading-snug hover:text-cyan-400 transition flex items-start justify-between gap-2 group"
+                                                        className="text-xs sm:text-sm font-semibold text-slate-100 leading-snug hover:text-cyan-400 transition flex items-start justify-between gap-2 group"
                                                     >
                                                         <span className="group-hover:text-cyan-300">{news.title}</span>
-                                                        <span className="inline-flex items-center gap-1 text-[10px] text-cyan-400 font-mono shrink-0 px-2 py-0.5 rounded-md glass-subcard border border-cyan-500/30">
+                                                        <span className="inline-flex items-center gap-1 text-xs text-cyan-400 shrink-0 px-2 py-0.5 rounded-md glass-subcard border border-cyan-500/30">
                                                             <span>Leggi</span>
                                                             <ExternalLink className="w-3 h-3" />
                                                         </span>
@@ -559,7 +559,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                                                     {/* Box del Commento Predittivo Quasar */}
                                                     {isSelected && (
                                                         <div className="p-3.5 glass-subcard rounded-xl space-y-1.5 text-xs font-sans mt-2 animate-in fade-in">
-                                                            <div className="flex items-center gap-1.5 text-cyan-400 font-bold font-mono text-xs">
+                                                            <div className="flex items-center gap-1.5 text-cyan-400 font-bold text-xs">
                                                                 <Bot className="w-4 h-4 text-cyan-400" />
                                                                 Commento Algoritmo Predittivo Quasar:
                                                             </div>
@@ -580,7 +580,7 @@ export const QuasarBubble: React.FC<QuasarBubbleProps> = ({ config, trades: prop
                         </div>
 
                         {/* Footer del Modale */}
-                        <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-slate-400 shrink-0">
+                        <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400 shrink-0">
                             <div>
                                 <span className="text-emerald-400 font-bold">FONTI ATTIVE: {activeSourcesCount} MULTI-STREAM</span> • {filteredNews.length} Notizie Live
                             </div>

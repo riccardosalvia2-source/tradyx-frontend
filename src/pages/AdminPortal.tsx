@@ -110,14 +110,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h1 className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-purple-200 via-purple-300 to-indigo-400 bg-clip-text text-transparent">
+                                <h1 className="text-xl font-semibold tracking-tight bg-gradient-to-r from-purple-200 via-purple-300 to-indigo-400 bg-clip-text text-transparent">
                                     TRADYX ADMIN PORTAL
                                 </h1>
-                                <span className="px-2 py-0.5 rounded text-[9px] font-extrabold bg-purple-950 text-purple-300 border border-purple-800 uppercase">
+                                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-purple-950 text-purple-300 border border-purple-800">
                                     RBAC RESTRICTED
                                 </span>
                             </div>
-                            <div className="text-[10px] text-purple-400/90 font-mono tracking-widest uppercase font-semibold">
+                            <div className="text-xs text-purple-400/90 font-semibold">
                                 Console Riservata Amministratore (/admin)
                             </div>
                         </div>
@@ -137,7 +137,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             <div className="flex items-center gap-2 pl-3 border-l border-slate-800">
                                 <div className="hidden sm:flex flex-col text-right">
                                     <span className="text-xs font-bold text-purple-200">{currentUser?.full_name || currentUser?.email}</span>
-                                    <span className="text-[10px] text-emerald-400 font-mono">Ruolo: ADMIN</span>
+                                    <span className="text-xs text-emerald-400">Ruolo: ADMIN</span>
                                 </div>
                                 <button
                                     type="button"
@@ -161,11 +161,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <div className="max-w-md mx-auto my-12 bg-slate-900/95 border border-purple-900/60 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 backdrop-blur-xl">
                         
                         <div className="text-center space-y-2">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-purple-950/80 border border-purple-500/40 rounded-full text-purple-300 text-xs font-bold uppercase tracking-wider">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 bg-purple-950/80 border border-purple-500/40 rounded-full text-purple-300 text-xs font-bold">
                                 <ShieldAlert className="w-4 h-4 text-purple-400" />
                                 Accesso Riservato Amministratore
                             </div>
-                            <h2 className="text-2xl font-extrabold text-white">
+                            <h2 className="text-2xl font-semibold text-white">
                                 Sblocco Console Admin
                             </h2>
                             <p className="text-xs text-slate-400 leading-relaxed">
@@ -204,7 +204,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         {authMode === 'EMAIL' ? (
                             <form onSubmit={handleAdminEmailLogin} autoComplete="off" className="space-y-4">
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-400 mb-1 font-mono">Email Amministratore</label>
+                                    <label className="block text-xs font-medium text-slate-400 mb-1">Email Amministratore</label>
                                     <div className="relative">
                                         <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500" />
                                         <input
@@ -218,14 +218,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                             autoCapitalize="off"
                                             spellCheck="false"
                                             placeholder="Email amministratore"
-                                            className="bg-slate-950 border border-purple-900/60 text-white rounded-xl p-3 pl-10 w-full text-sm focus:border-purple-500 outline-none font-mono"
+                                            className="bg-slate-950 border border-purple-900/60 text-white rounded-xl p-3 pl-10 w-full text-sm focus:border-purple-500 outline-none"
                                             required
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-400 mb-1 font-mono">Password</label>
+                                    <label className="block text-xs font-medium text-slate-400 mb-1">Password</label>
                                     <div className="relative">
                                         <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500" />
                                         <input
@@ -239,7 +239,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                             autoCapitalize="off"
                                             spellCheck="false"
                                             placeholder="••••••••"
-                                            className="bg-slate-950 border border-purple-900/60 text-white rounded-xl p-3 pl-10 w-full text-sm focus:border-purple-500 outline-none font-mono"
+                                            className="bg-slate-950 border border-purple-900/60 text-white rounded-xl p-3 pl-10 w-full text-sm focus:border-purple-500 outline-none"
                                             required
                                             minLength={6}
                                         />
@@ -249,7 +249,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="w-full py-3.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-sm rounded-xl transition shadow-xl shadow-purple-950/50 active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2"
+                                    className="w-full py-3.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl transition shadow-xl shadow-purple-950/50 active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2"
                                 >
                                     <LogIn className="w-4 h-4" />
                                     <span>{isLoading ? 'Verifica credenziali...' : 'Accedi come Amministratore'}</span>
@@ -259,7 +259,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             /* OPTION B: 6-DIGIT SECURITY PIN UNLOCK */
                             <form onSubmit={handlePINUnlock} autoComplete="off" className="space-y-4">
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-400 mb-1 font-mono text-center">Inserisci PIN di Sicurezza a 6 Cifre</label>
+                                    <label className="block text-xs font-medium text-slate-400 mb-1 text-center">Inserisci PIN di Sicurezza a 6 Cifre</label>
                                     <div className="relative">
                                         <KeyRound className="w-4 h-4 absolute left-3.5 top-3.5 text-purple-400" />
                                         <input
@@ -274,7 +274,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                             autoCapitalize="off"
                                             spellCheck="false"
                                             placeholder="777888"
-                                            className="bg-slate-950 border border-purple-900/80 text-center tracking-[0.5em] text-purple-300 rounded-xl p-3 pl-10 text-lg font-mono font-bold focus:border-purple-500 outline-none w-full"
+                                            className="bg-slate-950 border border-purple-900/80 text-center text-purple-300 rounded-xl p-3 pl-10 text-lg font-bold focus:border-purple-500 outline-none w-full"
                                             required
                                         />
                                     </div>
@@ -282,7 +282,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
                                 <button
                                     type="submit"
-                                    className="w-full py-3.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-sm rounded-xl transition shadow-xl shadow-purple-950/50 active:scale-[0.99] flex items-center justify-center gap-2"
+                                    className="w-full py-3.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl transition shadow-xl shadow-purple-950/50 active:scale-[0.99] flex items-center justify-center gap-2"
                                 >
                                     <ShieldCheck className="w-4 h-4" />
                                     <span>Sblocca Console con PIN</span>
@@ -294,7 +294,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => onNavigateHome()}
-                                className="text-xs text-slate-400 hover:text-cyan-400 transition underline font-mono"
+                                className="text-xs text-slate-400 hover:text-cyan-400 transition underline"
                             >
                                 Torna alla Home Utente (/)
                             </button>

@@ -134,7 +134,7 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
             onClick={onClose}
         >
             <div 
-                className="w-full max-w-md bg-surface border border-line rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4 font-sans text-text animate-in slide-in-from-bottom duration-300"
+                className="w-full max-w-md bg-surface border border-transparent rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4 font-sans text-text animate-in slide-in-from-bottom duration-300"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* iOS Handle for Mobile */}
@@ -143,14 +143,14 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-line pb-3">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-raised border border-line flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-xl bg-raised border border-transparent flex items-center justify-center">
                             <Bell className="w-4 h-4 text-text" />
                         </div>
                         <div>
-                            <h3 className="text-sm font-black font-mono tracking-tight uppercase">
+                            <h3 className="text-sm font-semibold tracking-tight">
                                 CREA ALLARME PREZZO
                             </h3>
-                            <p className="text-[10px] font-mono text-muted">
+                            <p className="text-xs text-muted">
                                 Asset: <strong className="text-text">{cleanSymbol}</strong> • Notifiche Real-Time
                             </p>
                         </div>
@@ -166,25 +166,25 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                 </div>
 
                 {/* Current Price Reference Banner */}
-                <div className="p-3 rounded-2xl bg-surface border border-line flex items-center justify-between">
+                <div className="p-3 rounded-2xl bg-surface border border-transparent flex items-center justify-between">
                     <div>
-                        <span className="text-[10px] font-mono uppercase text-muted">Prezzo Corrente</span>
-                        <div className="text-lg font-black font-mono text-text">
+                        <span className="text-xs text-muted">Prezzo Corrente</span>
+                        <div className="text-lg font-semibold text-text">
                             {formatPrice(currentPrice)}
                         </div>
                     </div>
 
-                    <span className="px-2 py-1 rounded-lg text-[9px] font-mono font-bold bg-raised/50 border border-line text-muted">
+                    <span className="px-2 py-1 rounded-lg text-xs font-bold bg-raised/50 border border-transparent text-muted">
                         STREAM LIVE
                     </span>
                 </div>
 
                 {/* Condition Selector */}
                 <div className="space-y-1.5">
-                    <label className="text-[10px] font-mono uppercase tracking-wider text-muted block font-bold">
+                    <label className="text-xs text-muted block font-bold">
                         Condizione di Trigger
                     </label>
-                    <div className="grid grid-cols-2 gap-2 font-mono text-xs font-bold">
+                    <div className="grid grid-cols-2 gap-2 text-xs font-bold">
                         <button
                             type="button"
                             onClick={() => {
@@ -193,7 +193,7 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                             }}
                             className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                                 condition === 'ABOVE'
-                                    ? 'bg-primary text-on-primary border-primary font-black'
+                                    ? 'bg-primary text-on-primary border-primary font-semibold'
                                     : 'bg-surface text-muted border-line hover:bg-raised'
                             }`}
                         >
@@ -209,7 +209,7 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                             }}
                             className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                                 condition === 'BELOW'
-                                    ? 'bg-primary text-on-primary border-primary font-black'
+                                    ? 'bg-primary text-on-primary border-primary font-semibold'
                                     : 'bg-surface text-muted border-line hover:bg-raised'
                             }`}
                         >
@@ -221,23 +221,23 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
 
                 {/* Target Price Input */}
                 <div className="space-y-1.5">
-                    <label className="text-[10px] font-mono uppercase tracking-wider text-muted block font-bold">
+                    <label className="text-xs text-muted block font-bold">
                         Prezzo Soglia Bersaglio (USD)
                     </label>
                     <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted font-mono text-sm">$</span>
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">$</span>
                         <input
                             type="number"
                             step="any"
                             value={targetPriceInput}
                             onChange={(e) => setTargetPriceInput(e.target.value)}
                             placeholder="es. 68500.00"
-                            className="w-full bg-surface border border-line focus:border-primary rounded-xl py-2.5 pl-8 pr-4 text-sm font-mono font-bold text-text outline-none"
+                            className="w-full bg-surface border border-transparent focus:border-primary rounded-xl py-2.5 pl-8 pr-4 text-sm font-bold text-text outline-none"
                         />
                     </div>
 
                     {/* Quick Percentage Buttons */}
-                    <div className="flex items-center gap-1.5 pt-1 overflow-x-auto text-[10px] font-mono">
+                    <div className="flex items-center gap-1.5 pt-1 overflow-x-auto text-xs">
                         <button
                             type="button"
                             onClick={() => handleQuickOffset(0.95)}
@@ -262,21 +262,21 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                         <button
                             type="button"
                             onClick={() => handleQuickOffset(1.01)}
-                            className="px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-text border border-line"
+                            className="px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-text border border-transparent"
                         >
                             +1%
                         </button>
                         <button
                             type="button"
                             onClick={() => handleQuickOffset(1.02)}
-                            className="px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-text border border-line"
+                            className="px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-text border border-transparent"
                         >
                             +2%
                         </button>
                         <button
                             type="button"
                             onClick={() => handleQuickOffset(1.05)}
-                            className="px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-text border border-line"
+                            className="px-2.5 py-1 rounded-lg bg-raised hover:bg-raised text-text border border-transparent"
                         >
                             +5%
                         </button>
@@ -285,7 +285,7 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
 
                 {/* Optional Note */}
                 <div className="space-y-1.5">
-                    <label className="text-[10px] font-mono uppercase tracking-wider text-muted block font-bold">
+                    <label className="text-xs text-muted block font-bold">
                         Nota Descrittiva (Opzionale)
                     </label>
                     <input
@@ -293,7 +293,7 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="es. Rottura resistenza chiave, take profit strategico..."
-                        className="w-full bg-surface border border-line focus:border-primary rounded-xl py-2 px-3 text-xs font-mono text-text outline-none"
+                        className="w-full bg-surface border border-transparent focus:border-primary rounded-xl py-2 px-3 text-xs text-text outline-none"
                     />
                 </div>
 
@@ -301,7 +301,7 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                 <button
                     type="button"
                     onClick={handleSaveAlert}
-                    className={`w-full min-h-[46px] rounded-xl font-mono text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`w-full min-h-[46px] rounded-xl text-xs font-semibold transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${
                         savedSuccess
                             ? 'bg-primary text-on-primary'
                             : 'bg-primary hover:bg-primary/90 text-on-primary border border-primary'
@@ -323,14 +323,14 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                 {/* Existing Alerts List for this Symbol */}
                 {alertsList.length > 0 && (
                     <div className="space-y-2 pt-2 border-t border-line">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-muted font-bold block">
+                        <span className="text-xs text-muted font-bold block">
                             Allarmi Configurati per {cleanSymbol} ({alertsList.length})
                         </span>
                         <div className="space-y-1.5 max-h-40 overflow-y-auto">
                             {alertsList.map(item => (
                                 <div
                                     key={item.id}
-                                    className={`p-2.5 rounded-xl border flex items-center justify-between text-xs font-mono transition ${
+                                    className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition ${
                                         item.isTriggered 
                                             ? 'bg-raised/50 border-line opacity-60' 
                                             : item.isActive 
@@ -344,13 +344,13 @@ export const PriceAlertModal: React.FC<PriceAlertModalProps> = ({
                                                 {item.condition === 'ABOVE' ? '>=' : '<='} {formatPrice(item.targetPrice)}
                                             </span>
                                             {item.isTriggered && (
-                                                <span className="px-1.5 py-0.2 rounded text-[8px] bg-raised text-text font-bold">
+                                                <span className="px-1.5 py-0.2 rounded text-xs bg-raised text-text font-bold">
                                                     ESEGUITO
                                                 </span>
                                             )}
                                         </div>
                                         {item.note && (
-                                            <p className="text-[10px] text-muted truncate max-w-[200px]">
+                                            <p className="text-xs text-muted truncate max-w-[200px]">
                                                 {item.note}
                                             </p>
                                         )}

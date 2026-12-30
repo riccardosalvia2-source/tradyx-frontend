@@ -306,7 +306,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                         >
                             <Star className="w-[18px] h-[18px]" />
                             {watchlistCount > 0 && (
-                                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary text-[11px] font-semibold tabular-nums inline-flex items-center justify-center">
+                                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary text-xs font-semibold tabular-nums inline-flex items-center justify-center">
                                     {watchlistCount}
                                 </span>
                             )}

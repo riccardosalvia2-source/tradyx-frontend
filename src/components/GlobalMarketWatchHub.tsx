@@ -223,14 +223,14 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                         </div>
                         <div>
                             <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-mono font-black text-amber-300 uppercase">
+                                <span className="text-xs font-semibold text-amber-300">
                                     ALLARME PREZZO ATTIVATO!
                                 </span>
-                                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-400/20 text-white font-bold">
+                                <span className="text-xs px-1.5 py-0.2 rounded bg-amber-400/20 text-white font-bold">
                                     {triggeredToast.symbol}
                                 </span>
                             </div>
-                            <p className="text-[10px] text-slate-200 font-mono">
+                            <p className="text-xs text-slate-200">
                                 La soglia di <strong>${triggeredToast.targetPrice.toLocaleString()}</strong> ({triggeredToast.condition === 'ABOVE' ? '>=' : '<='}) è stata raggiunta.
                             </p>
                         </div>
@@ -253,22 +253,22 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <h2 className="text-xs sm:text-sm font-black text-white font-mono tracking-tight uppercase">
+                            <h2 className="text-xs sm:text-sm font-semibold text-white tracking-tight">
                                 GLOBAL MARKET WATCH
                             </h2>
-                            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/25 uppercase flex items-center gap-1">
+                            <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/25 flex items-center gap-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-ping" />
                                 <span>WEBSOCKET REAL-TIME</span>
                             </span>
                         </div>
-                        <p className="text-[10px] font-mono text-[#9CA3AF]">
+                        <p className="text-xs text-[#9CA3AF]">
                             Stream: <span className="text-slate-300 font-semibold">{activeSource}</span> • Tick-by-Tick
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs font-mono">
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[10px] text-[#9CA3AF]">
+                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs text-[#9CA3AF]">
                         <Clock className="w-3 h-3 text-[#10B981]" />
                         <span>Tick: <strong className="text-white font-bold">{lastUpdatedTime}</strong></span>
                     </div>
@@ -277,11 +277,11 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                         type="button"
                         onClick={() => loadMarketData(true)}
                         disabled={isRefreshing}
-                        className="px-3 py-1 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] active:scale-95 border border-white/10 text-white font-mono text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm group"
+                        className="px-3 py-1 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] active:scale-95 border border-white/10 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm group"
                         title="Riconnetti e Sincronizza Ticker"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 text-[#10B981] transition-transform duration-700 ${isRefreshing ? 'animate-spin' : 'group-hover:rotate-180'}`} />
-                        <span className="text-[11px]">Sync</span>
+                        <span className="text-xs">Sync</span>
                     </button>
                 </div>
             </div>
@@ -296,7 +296,7 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Cerca asset o ticker (es. BTC, SOL, SPX, Gold)..."
-                        className="w-full bg-[#121620]/90 backdrop-blur-xl border border-white/[0.08] focus:border-[#10B981]/60 focus:ring-1 focus:ring-[#10B981]/40 rounded-xl py-2.5 pl-10 pr-9 text-xs text-white placeholder-[#9CA3AF] font-mono outline-none transition shadow-inner"
+                        className="w-full bg-[#121620]/90 backdrop-blur-xl border border-white/[0.08] focus:border-[#10B981]/60 focus:ring-1 focus:ring-[#10B981]/40 rounded-xl py-2.5 pl-10 pr-9 text-xs text-white placeholder-[#9CA3AF] outline-none transition shadow-inner"
                     />
                     {searchQuery && (
                         <button
@@ -310,7 +310,7 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                 </div>
 
                 {/* Horizontal Scrolling Filter Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none font-mono text-xs">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
                     {[
                         { id: 'ALL' as MarketCategoryFilter, label: 'Tutti', count: assets.length },
                         { id: 'TOP_10' as MarketCategoryFilter, label: 'Top 10', count: 10 },
@@ -324,16 +324,16 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                                 triggerHaptic('click');
                                 setSelectedCategory(tab.id);
                             }}
-                            className={`px-3 py-1.5 rounded-xl border transition-all duration-200 shrink-0 font-bold flex items-center gap-1.5 cursor-pointer text-[11px] ${
+                            className={`px-3 py-1.5 rounded-xl border transition-all duration-200 shrink-0 font-bold flex items-center gap-1.5 cursor-pointer text-xs ${
                                 selectedCategory === tab.id
-                                    ? 'bg-[#10B981] text-slate-950 border-[#10B981] shadow-lg shadow-[#10B981]/20 font-black'
+                                    ? 'bg-[#10B981] text-slate-950 border-[#10B981] shadow-lg shadow-[#10B981]/20 font-semibold'
                                     : 'bg-[#121620]/60 text-[#9CA3AF] hover:text-white border-white/[0.06] hover:bg-white/[0.04]'
                             }`}
                         >
                             <span>{tab.label}</span>
-                            <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
+                            <span className={`text-xs px-1.5 py-0.2 rounded-full ${
                                 selectedCategory === tab.id 
-                                    ? 'bg-slate-950/20 text-slate-950 font-black' 
+                                    ? 'bg-slate-950/20 text-slate-950 font-semibold' 
                                     : 'bg-white/10 text-slate-300'
                             }`}>
                                 {tab.count}
@@ -367,10 +367,10 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                         </div>
                     ))
                 ) : filteredAssets.length === 0 ? (
-                    <div className="w-full p-8 rounded-2xl bg-[#121620]/60 border border-white/[0.08] text-center font-mono space-y-2">
+                    <div className="w-full p-8 rounded-2xl bg-[#121620]/60 border border-white/[0.08] text-center space-y-2">
                         <Activity className="w-8 h-8 text-[#9CA3AF] mx-auto opacity-50" />
                         <p className="text-xs text-white font-bold">Nessun asset corrispondente</p>
-                        <p className="text-[11px] text-[#9CA3AF]">
+                        <p className="text-xs text-[#9CA3AF]">
                             Prova a modificare la ricerca o seleziona la pillola "Tutti".
                         </p>
                     </div>
@@ -403,7 +403,7 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                                                 }}
                                             />
                                         ) : (
-                                            <span className="font-mono font-black text-xs text-[#10B981]">
+                                            <span className=" font-semibold text-xs text-[#10B981]">
                                                 {asset.symbol.slice(0, 3)}
                                             </span>
                                         )}
@@ -411,20 +411,20 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
 
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-1.5">
-                                            <span className="text-xs sm:text-sm font-black text-white font-mono tracking-tight uppercase group-hover:text-[#10B981] transition">
+                                            <span className="text-xs sm:text-sm font-semibold text-white tracking-tight group-hover:text-[#10B981] transition">
                                                 {asset.symbol}
                                             </span>
                                             {asset.type !== 'crypto' ? (
-                                                <span className="text-[8px] font-mono px-1 py-0.2 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-800 uppercase">
+                                                <span className="text-xs px-1 py-0.2 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-800">
                                                     {asset.type === 'commodity' ? 'COMMODITY' : 'INDEX'}
                                                 </span>
                                             ) : asset.rank ? (
-                                                <span className="text-[8px] font-mono text-[#9CA3AF] opacity-80">
+                                                <span className="text-xs text-[#9CA3AF] opacity-80">
                                                     #{asset.rank}
                                                 </span>
                                             ) : null}
                                         </div>
-                                        <p className="text-[11px] text-[#9CA3AF] font-sans truncate pr-1">
+                                        <p className="text-xs text-[#9CA3AF] font-sans truncate pr-1">
                                             {asset.name}
                                         </p>
                                     </div>
@@ -474,7 +474,7 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                                 <div className="flex items-center gap-2 shrink-0 pl-1">
                                     <div className="flex flex-col items-end">
                                         <span 
-                                            className={`text-xs sm:text-sm font-mono font-bold tracking-tight transition-colors duration-300 px-1 py-0.5 rounded ${
+                                            className={`text-xs sm:text-sm font-bold tracking-tight transition-colors duration-300 px-1 py-0.5 rounded ${
                                                 flash === 'UP' 
                                                     ? 'text-emerald-400 bg-emerald-500/15' 
                                                     : flash === 'DOWN' 
@@ -485,7 +485,7 @@ export const GlobalMarketWatchHub: React.FC<GlobalMarketWatchHubProps> = ({
                                             {formatPrice(asset.current_price)}
                                         </span>
 
-                                        <div className={`mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold flex items-center gap-0.5 border ${
+                                        <div className={`mt-0.5 px-2 py-0.5 rounded-md text-xs font-bold flex items-center gap-0.5 border ${
                                             isUp 
                                                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
                                                 : 'bg-rose-500/10 text-rose-400 border-rose-500/20'

@@ -39,13 +39,13 @@ export class ErrorBoundary extends Component<Props, State> {
         if (this.state.hasError) {
             return (
                 <div className="min-h-screen bg-bg text-text flex items-center justify-center p-6 selection:bg-negative selection:text-bg">
-                    <div className="max-w-md w-full bg-surface border border-line p-8 rounded-3xl space-y-6 text-center">
+                    <div className="max-w-md w-full bg-surface border border-transparent p-8 rounded-3xl space-y-6 text-center">
                         <div className="mx-auto w-16 h-16 bg-negative/[0.06] border border-negative/30 rounded-2xl flex items-center justify-center text-negative">
                             <ShieldAlert className="w-8 h-8 animate-pulse" />
                         </div>
 
                         <div className="space-y-2">
-                            <h2 className="text-xl font-extrabold tracking-tight text-text">
+                            <h2 className="text-xl font-semibold tracking-tight text-text">
                                 Qualcosa è andato storto
                             </h2>
                             <p className="text-xs text-muted font-sans leading-relaxed">
@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
                         </div>
 
                         {this.state.error && (
-                            <div className="bg-bg p-3 rounded-xl border border-line text-left text-[11px] font-mono text-negative overflow-x-auto max-h-32">
+                            <div className="bg-bg p-3 rounded-xl border border-transparent text-left text-xs text-negative overflow-x-auto max-h-32">
                                 <div className="font-bold flex items-center gap-1.5 text-negative mb-1">
                                     <AlertTriangle className="w-3.5 h-3.5" />
                                     {this.state.error.name}

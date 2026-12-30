@@ -140,10 +140,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6 text-slate-950 font-bold" />
                         </div>
                         <div>
-                            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-slate-100 via-cyan-200 to-blue-400 bg-clip-text text-transparent">
+                            <h1 className="text-lg sm:text-xl font-semibold tracking-tight bg-gradient-to-r from-slate-100 via-cyan-200 to-blue-400 bg-clip-text text-transparent">
                                 TRADYX
                             </h1>
-                            <div className="text-[10px] text-cyan-400 font-mono tracking-widest uppercase font-semibold hidden sm:block">
+                            <div className="text-xs text-cyan-400 font-semibold hidden sm:block">
                                 AI Trading Journal & Market Intelligence
                             </div>
                         </div>
@@ -166,11 +166,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
                                 <span className="font-bold text-slate-200 truncate max-w-[100px] sm:max-w-none">{authUser.full_name || authUser.email}</span>
                                 {isMasterAdmin ? (
-                                    <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[9px] font-extrabold bg-purple-950 text-purple-300 border border-purple-800 uppercase">
+                                    <span className="hidden sm:inline-block px-2 py-0.5 rounded text-xs font-semibold bg-purple-950 text-purple-300 border border-purple-800">
                                         ADMIN
                                     </span>
                                 ) : (
-                                    <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[9px] font-extrabold bg-cyan-950 text-cyan-400 border border-cyan-800 uppercase">
+                                    <span className="hidden sm:inline-block px-2 py-0.5 rounded text-xs font-semibold bg-cyan-950 text-cyan-400 border border-cyan-800">
                                         USER
                                     </span>
                                 )}
@@ -187,7 +187,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setIsAuthModalOpen(true)}
-                                className="flex items-center gap-2 px-4 py-2 min-h-[42px] bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-extrabold rounded-xl transition shadow-lg shadow-cyan-500/20 active:scale-95 cursor-pointer shrink-0"
+                                className="flex items-center gap-2 px-4 py-2 min-h-[42px] bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-semibold rounded-xl transition shadow-lg shadow-cyan-500/20 active:scale-95 cursor-pointer shrink-0"
                             >
                                 <LogIn className="w-4 h-4 shrink-0" />
                                 <span>Accedi</span>
@@ -215,7 +215,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <Megaphone className="w-4 h-4 animate-bounce" />
                         </div>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-                            <strong className="font-extrabold tracking-wide uppercase">{broadcast.title}</strong>
+                            <strong className="font-semibold">{broadcast.title}</strong>
                             <span className="opacity-90">{broadcast.message}</span>
                         </div>
                     </div>
@@ -236,7 +236,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <div className="flex items-center gap-3 max-w-5xl mx-auto">
                         <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 animate-bounce" />
                         <div>
-                            <strong className="text-rose-200 uppercase font-extrabold tracking-wide">🚫 Accesso non autorizzato: </strong>
+                            <strong className="text-rose-200 font-semibold">🚫 Accesso non autorizzato: </strong>
                             <span>{accessDeniedNotice}</span>
                         </div>
                     </div>
@@ -256,8 +256,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <div className="flex items-center gap-3 max-w-5xl mx-auto">
                         <Clock className="w-5 h-5 text-amber-400 shrink-0 animate-pulse" />
                         <div>
-                            <strong className="text-amber-300 uppercase font-bold">Email in attesa di conferma: </strong>
-                            Ti abbiamo inviato un'email di verifica a <span className="underline font-mono">{authUser.email}</span>. Clicca sul link per confermare l'account.
+                            <strong className="text-amber-300 font-bold">Email in attesa di conferma: </strong>
+                            Ti abbiamo inviato un'email di verifica a <span className="underline">{authUser.email}</span>. Clicca sul link per confermare l'account.
                         </div>
                     </div>
                 </div>
@@ -306,7 +306,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                     <Sparkles className="w-4 h-4 text-cyan-400" />
                                     <span>Interactive 3D Quasar Emotional Bubble</span>
                                 </div>
-                                <span className="hidden sm:inline text-xs text-slate-500 font-mono">WebGL 30 FPS Cap • Low Power GPU</span>
+                                <span className="hidden sm:inline text-xs text-slate-500">WebGL 30 FPS Cap • Low Power GPU</span>
                             </div>
 
                             <div className="w-full">
@@ -356,7 +356,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <Suspense fallback={
                         <div className="p-12 text-center bg-slate-900/80 border border-slate-800 rounded-3xl backdrop-blur-xl flex flex-col items-center justify-center space-y-3 w-full">
                             <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
-                            <div className="text-xs font-mono text-slate-400 uppercase tracking-wider">Caricamento Backtesting Studio...</div>
+                            <div className="text-xs text-slate-400">Caricamento Backtesting Studio...</div>
                         </div>
                     }>
                         <div className="w-full">
@@ -368,7 +368,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             {/* Footer with Legal Disclaimer */}
             <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 mt-12 sm:mt-16 pt-6 border-t border-slate-900 text-center space-y-2">
-                <div className="text-[11px] text-slate-600 font-mono">
+                <div className="text-xs text-slate-600">
                     © 2026 Tradyx AI Inc. All rights reserved. Mobile Full-Screen Responsive.
                 </div>
             </footer>

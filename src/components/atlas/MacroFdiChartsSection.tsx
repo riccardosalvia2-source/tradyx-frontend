@@ -79,17 +79,17 @@ function getNextCentralBankMeeting(centralBank: string): string {
 
 const FdiAreaChartCard = React.memo(
     ({ data, isLive }: { data: { year: string; inflowBn: number }[]; isLive: boolean }) => (
-        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-surface border border-line space-y-2.5">
+        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
-                    <span className="text-[9.5px] font-mono uppercase font-bold text-text">
+                    <span className="text-xs font-bold text-text">
                         Trend Storico Afflussi FDI (5 Anni)
                     </span>
-                    <h3 className="text-xs font-black text-text">
+                    <h3 className="text-xs font-semibold text-text">
                         Investimenti Diretti Esteri Netti ($ Miliardi)
                     </h3>
                 </div>
-                <span className="text-[9.5px] font-mono text-muted shrink-0">
+                <span className="text-xs text-muted shrink-0">
                     {isLive ? 'World Bank Live' : 'Dataset Istituzionale'}
                 </span>
             </div>
@@ -152,12 +152,12 @@ const SectorDonutAndBarsCard = React.memo(
         valueKey: string;
         tooltipLabel: string;
     }) => (
-        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-surface border border-line space-y-3">
+        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-surface border border-transparent space-y-3">
             <div>
-                <span className="text-[9.5px] font-mono uppercase font-bold text-text">
+                <span className="text-xs font-bold text-text">
                     {eyebrow}
                 </span>
-                <h3 className="text-xs font-black text-text">{title}</h3>
+                <h3 className="text-xs font-semibold text-text">{title}</h3>
             </div>
 
             {/* Vertical stack keeps both charts 100% readable inside desktop 420px drawer AND mobile */}
@@ -276,7 +276,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
         return (
             <div className="w-full min-w-0 space-y-3.5">
                 {/* 3-Way Interactive Sub-Tab Switch */}
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bg border border-line font-mono">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bg border border-transparent">
                     {[
                         { id: 'FUNDAMENTALS' as MacroSubTab, label: 'Fondamentali' },
                         { id: 'FDI_FLOWS' as MacroSubTab, label: 'Flussi FDI' },
@@ -286,7 +286,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                             key={tab.id}
                             type="button"
                             onClick={() => setMacroSubTab(tab.id)}
-                            className={`py-2 px-1.5 rounded-lg text-[10px] font-black transition cursor-pointer truncate ${
+                            className={`py-2 px-1.5 rounded-lg text-xs font-semibold transition cursor-pointer truncate ${
                                 macroSubTab === tab.id
                                     ? 'bg-primary text-on-primary'
                                     : 'text-muted hover:text-text hover:bg-raised'
@@ -299,50 +299,50 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
 
                 {/* SUB-TAB 1: COMPLETE STRUCTURED MACRO & SOVEREIGN YIELD CURVE */}
                 {macroSubTab === 'FUNDAMENTALS' && (
-                    <div className="w-full min-w-0 space-y-3.5 font-mono">
+                    <div className="w-full min-w-0 space-y-3.5">
                         {/* Block 1: Politica Monetaria & Inflazione */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-2.5">
+                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
                             <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-text flex items-center gap-1.5">
+                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
                                     <Landmark className="w-3.5 h-3.5" />
                                     <span>Politica Monetaria &amp; Inflazione</span>
                                 </span>
-                                <span className="text-[9px] text-muted truncate">
+                                <span className="text-xs text-muted truncate">
                                     {m.centralBank}
                                 </span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         Tasso Banca Centrale
                                     </span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {m.policyRate.toFixed(2)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         Inflazione CPI YoY
                                     </span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {m.inflationCpi.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         Core CPI YoY
                                     </span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {coreCpi.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">
                                         PPI (Prezzi Prod.)
                                     </span>
                                     <strong
-                                        className={`text-sm font-black tabular-nums ${
+                                        className={`text-sm font-semibold tabular-nums ${
                                             ppiYoY >= 0 ? 'text-text' : 'text-positive'
                                         }`}
                                     >
@@ -352,7 +352,7 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                 </div>
                             </div>
 
-                            <div className="px-2.5 py-2 rounded-xl bg-raised border border-line flex items-center justify-between gap-2 text-[10px]">
+                            <div className="px-2.5 py-2 rounded-xl bg-raised border border-transparent flex items-center justify-between gap-2 text-xs">
                                 <span className="text-muted shrink-0">Prossima Riunione:</span>
                                 <span className="text-text font-bold text-right truncate">
                                     {getNextCentralBankMeeting(m.centralBank)}
@@ -361,22 +361,22 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                         </div>
 
                         {/* Block 2: Crescita & Lavoro */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-2.5">
+                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
                             <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-text flex items-center gap-1.5">
+                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
                                     <TrendingUp className="w-3.5 h-3.5" />
                                     <span>Crescita &amp; Lavoro</span>
                                 </span>
-                                <span className="text-[9px] text-muted">
+                                <span className="text-xs text-muted">
                                     PIL ${m.gdpNominalBn.toLocaleString('it-IT')}B
                                 </span>
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">PIL YoY</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">PIL YoY</span>
                                     <strong
-                                        className={`text-sm font-black tabular-nums ${
+                                        className={`text-sm font-semibold tabular-nums ${
                                             m.gdpGrowth >= 0 ? 'text-positive' : 'text-negative'
                                         }`}
                                     >
@@ -384,38 +384,38 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                         {m.gdpGrowth.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">PIL QoQ</span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">PIL QoQ</span>
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {gdpQoQ >= 0 ? '+' : ''}
                                         {gdpQoQ.toFixed(2)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Disoccupazione</span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Disoccupazione</span>
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {m.unemployment.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">PMI Manifatt.</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">PMI Manifatt.</span>
                                     <strong
-                                        className="text-sm font-black tabular-nums text-text"
+                                        className="text-sm font-semibold tabular-nums text-text"
                                     >
                                         {pmiManuf.toFixed(1)}
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">PMI Servizi</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">PMI Servizi</span>
                                     <strong
-                                        className="text-sm font-black tabular-nums text-text"
+                                        className="text-sm font-semibold tabular-nums text-text"
                                     >
                                         {pmiServices.toFixed(1)}
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Vendite Dett.</span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Vendite Dett.</span>
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         {retailSales >= 0 ? '+' : ''}
                                         {retailSales.toFixed(1)}%
                                     </strong>
@@ -424,46 +424,46 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                         </div>
 
                         {/* Block 3: Finanza Pubblica, Estero & Rating Sovrano */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-2.5">
+                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
                             <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-text flex items-center gap-1.5">
+                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
                                     <Globe2 className="w-3.5 h-3.5" />
                                     <span>Finanza Pubblica &amp; Estero</span>
                                 </span>
-                                <span className="text-[9px] text-muted">
+                                <span className="text-xs text-muted">
                                     {isLoadingMacro ? 'Sync...' : 'Audit Sovrano'}
                                 </span>
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Debito / PIL</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Debito / PIL</span>
                                     <strong
-                                        className="text-sm font-black tabular-nums text-text"
+                                        className="text-sm font-semibold tabular-nums text-text"
                                     >
                                         {m.debtToGdp.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Deficit / PIL</span>
-                                    <strong className="text-sm font-black text-negative tabular-nums">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Deficit / PIL</span>
+                                    <strong className="text-sm font-semibold text-negative tabular-nums">
                                         {fiscalDeficit.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Bil. Comm.</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Bil. Comm.</span>
                                     <strong
-                                        className={`text-sm font-black tabular-nums ${
+                                        className={`text-sm font-semibold tabular-nums ${
                                             m.tradeBalanceBn >= 0 ? 'text-positive' : 'text-negative'
                                         }`}
                                     >
                                         {m.tradeBalanceBn >= 0 ? '+' : ''}${m.tradeBalanceBn}B
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Partite Corr.</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Partite Corr.</span>
                                     <strong
-                                        className={`text-sm font-black tabular-nums ${
+                                        className={`text-sm font-semibold tabular-nums ${
                                             m.currentAccountToGdp >= 0 ? 'text-positive' : 'text-negative'
                                         }`}
                                     >
@@ -471,16 +471,16 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                         {m.currentAccountToGdp.toFixed(1)}%
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Riserve FX</span>
-                                    <strong className="text-sm font-black text-text tabular-nums">
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Riserve FX</span>
+                                    <strong className="text-sm font-semibold text-text tabular-nums">
                                         ${m.fxReservesBn.toLocaleString('it-IT')}B
                                     </strong>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                    <span className="text-[9px] uppercase text-muted block">Borsa</span>
+                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
+                                    <span className="text-xs text-muted block">Borsa</span>
                                     <strong
-                                        className={`text-xs font-black ${
+                                        className={`text-xs font-semibold ${
                                             exchangeIsOpen ? 'text-positive' : 'text-muted'
                                         }`}
                                     >
@@ -491,30 +491,30 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
 
                             {/* Sovereign Credit Ratings Trio */}
                             <div className="grid grid-cols-3 gap-2 pt-1">
-                                <div className="p-2 rounded-xl bg-raised border border-line text-center">
-                                    <span className="text-[8.5px] text-muted block">S&amp;P</span>
-                                    <strong className="text-xs font-black text-text">{ratings.sp}</strong>
+                                <div className="p-2 rounded-xl bg-raised border border-transparent text-center">
+                                    <span className="text-xs text-muted block">S&amp;P</span>
+                                    <strong className="text-xs font-semibold text-text">{ratings.sp}</strong>
                                 </div>
-                                <div className="p-2 rounded-xl bg-raised border border-line text-center">
-                                    <span className="text-[8.5px] text-muted block">MOODY&apos;S</span>
-                                    <strong className="text-xs font-black text-text">{ratings.moodys}</strong>
+                                <div className="p-2 rounded-xl bg-raised border border-transparent text-center">
+                                    <span className="text-xs text-muted block">MOODY&apos;S</span>
+                                    <strong className="text-xs font-semibold text-text">{ratings.moodys}</strong>
                                 </div>
-                                <div className="p-2 rounded-xl bg-raised border border-line text-center">
-                                    <span className="text-[8.5px] text-muted block">FITCH</span>
-                                    <strong className="text-xs font-black text-text">{ratings.fitch}</strong>
+                                <div className="p-2 rounded-xl bg-raised border border-transparent text-center">
+                                    <span className="text-xs text-muted block">FITCH</span>
+                                    <strong className="text-xs font-semibold text-text">{ratings.fitch}</strong>
                                 </div>
                             </div>
                         </div>
 
                         {/* Block 4: Curva Rendimenti Sovrani (2Y, 5Y, 10Y, 30Y) */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-3">
+                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-3">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-text flex items-center gap-1.5">
+                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
                                     <ShieldCheck className="w-3.5 h-3.5 text-text" />
                                     <span>Curva Rendimenti Sovrani ({hub.iso2})</span>
                                 </span>
                                 <span
-                                    className={`text-[9.5px] font-bold tabular-nums px-2 py-0.5 rounded-full ${
+                                    className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-full ${
                                         spread2s10s >= 0
                                             ? 'bg-positive/[0.06] text-positive'
                                             : 'bg-negative/[0.06] text-negative'
@@ -570,10 +570,10 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                         key={pt.tenor}
                                         type="button"
                                         onClick={() => onTickerClick(`${hub.iso2}${pt.tenor}`)}
-                                        className="p-2 rounded-xl bg-raised/50 hover:bg-raised border border-line text-center transition cursor-pointer"
+                                        className="p-2 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-center transition cursor-pointer"
                                     >
-                                        <span className="text-[9px] text-muted block">{pt.tenor}</span>
-                                        <strong className="text-xs font-black text-text tabular-nums">
+                                        <span className="text-xs text-muted block">{pt.tenor}</span>
+                                        <strong className="text-xs font-semibold text-text tabular-nums">
                                             {pt.yield.toFixed(2)}%
                                         </strong>
                                     </button>
@@ -586,22 +586,22 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                 {/* SUB-TAB 2: FLUSSI FDI */}
                 {macroSubTab === 'FDI_FLOWS' && (
                     <div className="w-full min-w-0 space-y-3.5">
-                        <div className="grid grid-cols-3 gap-2 font-mono">
-                            <div className="p-2.5 rounded-xl bg-bg border border-line">
-                                <span className="text-[8.5px] uppercase text-muted block">FDI Netti</span>
-                                <strong className="text-sm font-black text-text tabular-nums">
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="p-2.5 rounded-xl bg-bg border border-transparent">
+                                <span className="text-xs text-muted block">FDI Netti</span>
+                                <strong className="text-sm font-semibold text-text tabular-nums">
                                     ${latestFdiBn.toLocaleString('it-IT')}B
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-surface border border-line">
-                                <span className="text-[8.5px] uppercase text-muted block">FDI / PIL</span>
-                                <strong className="text-sm font-black text-text tabular-nums">
+                            <div className="p-2.5 rounded-xl bg-surface border border-transparent">
+                                <span className="text-xs text-muted block">FDI / PIL</span>
+                                <strong className="text-sm font-semibold text-text tabular-nums">
                                     {m.fdiToGdpPct.toFixed(2)}%
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-surface border border-line">
-                                <span className="text-[8.5px] uppercase text-muted block">CAPEX</span>
-                                <strong className="text-sm font-black text-text tabular-nums">
+                            <div className="p-2.5 rounded-xl bg-surface border border-transparent">
+                                <span className="text-xs text-muted block">CAPEX</span>
+                                <strong className="text-sm font-semibold text-text tabular-nums">
                                     {m.grossFixedCapexPct.toFixed(1)}%
                                 </strong>
                             </div>
@@ -626,20 +626,20 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                 {/* SUB-TAB 3: EQUITY MARKET CAP & TOP BLUE CHIPS */}
                 {macroSubTab === 'EQUITY_CAP' && (
                     <div className="w-full min-w-0 space-y-3.5">
-                        <div className="grid grid-cols-2 gap-2 font-mono">
-                            <div className="p-3 rounded-xl bg-bg border border-line">
-                                <span className="text-[9px] uppercase text-muted block">
+                        <div className="grid grid-cols-2 gap-2">
+                            <div className="p-3 rounded-xl bg-bg border border-transparent">
+                                <span className="text-xs text-muted block">
                                     Market Cap Borsa
                                 </span>
-                                <strong className="text-base font-black text-text tabular-nums">
+                                <strong className="text-base font-semibold text-text tabular-nums">
                                     ${macroData.totalMarketCapBn.toLocaleString('it-IT')}B
                                 </strong>
                             </div>
-                            <div className="p-3 rounded-xl bg-surface border border-line">
-                                <span className="text-[9px] uppercase text-muted block">
+                            <div className="p-3 rounded-xl bg-surface border border-transparent">
+                                <span className="text-xs text-muted block">
                                     Market Cap / PIL
                                 </span>
-                                <strong className="text-base font-black text-text tabular-nums">
+                                <strong className="text-base font-semibold text-text tabular-nums">
                                     {macroData.marketCapToGdpPct.toFixed(0)}%
                                 </strong>
                             </div>
@@ -654,8 +654,8 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                             tooltipLabel="Peso Indice"
                         />
 
-                        <div className="p-3.5 rounded-2xl bg-surface border border-line space-y-2.5 font-mono">
-                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-text">
+                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
                                 <Building2 className="w-3.5 h-3.5 text-text" />
                                 <span>Top Aziende Quotate ({hub.exchangeCode})</span>
                             </div>
@@ -667,12 +667,12 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
                                         onClick={() => onTickerClick(corp.symbol)}
                                         className="w-full text-left space-y-1 p-2 rounded-xl hover:bg-raised transition cursor-pointer"
                                     >
-                                        <div className="flex items-center justify-between text-[11px]">
+                                        <div className="flex items-center justify-between text-xs">
                                             <span className="font-bold text-text truncate pr-2">
                                                 {corp.symbol} ·{' '}
                                                 <span className="text-muted font-normal">{corp.name}</span>
                                             </span>
-                                            <span className="font-black text-text tabular-nums shrink-0">
+                                            <span className="font-semibold text-text tabular-nums shrink-0">
                                                 ${corp.marketCapBn}B
                                             </span>
                                         </div>

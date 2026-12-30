@@ -50,7 +50,7 @@ export const TradeList: React.FC = () => {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-bold text-slate-100 text-sm truncate">{trade.asset_pair}</span>
-                                        <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${trade.direction === 'LONG' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'}`}>
+                                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${trade.direction === 'LONG' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'}`}>
                                             {trade.direction}
                                         </span>
                                     </div>
@@ -61,13 +61,13 @@ export const TradeList: React.FC = () => {
                             </div>
 
                             <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/60">
-                                <div className={`font-mono font-extrabold text-sm sm:text-base tracking-tight ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                <div className={` font-semibold text-sm sm:text-base tracking-tight ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
                                     {isProfit ? `+$${(trade.pnl || 0).toLocaleString()}` : `-$${Math.abs(trade.pnl || 0).toLocaleString()}`}
                                 </div>
                                 
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                     <Tag className="w-3 h-3 text-slate-500 shrink-0" />
-                                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${isFomoOrLoss ? 'bg-rose-950/80 text-rose-300 border-rose-700' : 'bg-cyan-950/80 text-cyan-300 border-cyan-700'}`}>
+                                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${isFomoOrLoss ? 'bg-rose-950/80 text-rose-300 border-rose-700' : 'bg-cyan-950/80 text-cyan-300 border-cyan-700'}`}>
                                         {trade.emotional_state}
                                     </span>
                                 </div>

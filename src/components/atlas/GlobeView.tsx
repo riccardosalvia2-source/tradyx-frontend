@@ -127,7 +127,7 @@ const VectorOrbitalFallback: React.FC<GlobeViewProps> = ({
                 ))}
             </svg>
 
-            <div className="pointer-events-none absolute right-3.5 bottom-24 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#070A12]/90 border border-white/10 backdrop-blur-xl text-[10px] font-mono font-bold text-slate-200 shadow-xl">
+            <div className="pointer-events-none absolute right-3.5 bottom-24 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#070A12]/90 border border-white/10 backdrop-blur-xl text-xs font-bold text-slate-200 shadow-xl">
                 <Globe className="w-3 h-3 text-[#10B981]" />
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FDE047]" />
                 <span>

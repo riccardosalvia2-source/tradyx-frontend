@@ -69,12 +69,12 @@ export const PropFirmShieldWidget: React.FC = () => {
                         )}
                     </div>
                     <div>
-                        <span className="text-[10px] font-mono text-slate-400 uppercase font-bold tracking-wider block">
+                        <span className="text-xs text-slate-400 font-bold block">
                             CAPITAL GUARDIAN
                         </span>
-                        <h3 className="text-xs sm:text-sm font-extrabold text-white font-mono flex items-center gap-2">
+                        <h3 className="text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
                             <span>PROP FIRM SHIELD PRESET</span>
-                            <span className="px-1.5 py-0.2 rounded text-[8px] font-mono font-black bg-cyan-950 text-cyan-300 border border-cyan-800">
+                            <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-cyan-950 text-cyan-300 border border-cyan-800">
                                 FTMO / APEX
                             </span>
                         </h3>
@@ -85,7 +85,7 @@ export const PropFirmShieldWidget: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => setPropFirmShield(!propFirmShieldEnabled)}
-                    className={`px-3 py-1.5 rounded-xl font-mono text-[10px] font-bold transition cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
                         propFirmShieldEnabled
                             ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20'
                             : 'glass-subcard text-slate-400 hover:text-white'
@@ -97,14 +97,14 @@ export const PropFirmShieldWidget: React.FC = () => {
 
             {/* Warning Alert Banner (if approaching or exceeded 4%) */}
             {isApproachingBreach && (
-                <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 flex items-start gap-2.5 animate-pulse text-xs font-mono">
+                <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 flex items-start gap-2.5 animate-pulse text-xs">
                     <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
                         <strong className="text-rose-300 font-bold block">
                             🚨 PROP SHIELD PREVENTIVE ALERT (SOGLIA 4% RAGGIUNTA):
                         </strong>
-                        <p className="text-slate-200 text-[11px] leading-tight">
-                            Drawdown odierno al <span className="font-black text-rose-400">{dailyDrawdownPercent}%</span> (max squalifica prop tipica: 5.0%). 
+                        <p className="text-slate-200 text-xs leading-tight">
+                            Drawdown odierno al <span className="font-semibold text-rose-400">{dailyDrawdownPercent}%</span> (max squalifica prop tipica: 5.0%). 
                             Sei a soli <strong className="text-white underline">{formatMoney(distanceToDisqualification, false)}</strong> dal breach del conto funded!
                         </p>
                     </div>
@@ -112,8 +112,8 @@ export const PropFirmShieldWidget: React.FC = () => {
             )}
 
             {/* Quick Challenge Preset Selectors */}
-            <div className="space-y-1.5 font-mono">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+            <div className="space-y-1.5">
+                <span className="text-xs font-bold text-slate-400 block">
                     Account Challenge Size ({baseCurrency.symbol}):
                 </span>
                 <div className="grid grid-cols-3 gap-2">
@@ -122,7 +122,7 @@ export const PropFirmShieldWidget: React.FC = () => {
                             key={preset.size}
                             type="button"
                             onClick={() => setPropFirmShield(propFirmShieldEnabled, alertThreshold, preset.size)}
-                            className={`min-h-[40px] px-2 py-1.5 rounded-xl text-[11px] font-bold transition border cursor-pointer ${
+                            className={`min-h-[40px] px-2 py-1.5 rounded-xl text-xs font-bold transition border cursor-pointer ${
                                 propFirmAccountSize === preset.size
                                     ? 'bg-[#10B981]/20 text-[#10B981] border-[#10B981] shadow-sm'
                                     : 'glass-subcard text-slate-400 hover:text-white'
@@ -135,35 +135,35 @@ export const PropFirmShieldWidget: React.FC = () => {
             </div>
 
             {/* Drawdown Gauge & Runway Metrics */}
-            <div className="grid grid-cols-2 gap-2.5 font-mono">
+            <div className="grid grid-cols-2 gap-2.5">
                 <div className="p-3 rounded-xl glass-subcard space-y-0.5">
-                    <span className="text-[10px] text-slate-400 uppercase block">Daily Drawdown:</span>
-                    <div className={`text-base font-black tabular-nums ${
+                    <span className="text-xs text-slate-400 block">Daily Drawdown:</span>
+                    <div className={`text-base font-semibold tabular-nums ${
                         isApproachingBreach ? 'text-rose-400' : 'text-slate-100'
                     }`}>
-                        {dailyDrawdownPercent}% <span className="text-[10px] text-slate-400 font-normal">/ 5.0%</span>
+                        {dailyDrawdownPercent}% <span className="text-xs text-slate-400 font-normal">/ 5.0%</span>
                     </div>
-                    <span className="text-[9px] text-slate-500 block">
+                    <span className="text-xs text-slate-500 block">
                         Perdita oggi: {formatMoney(dailyLossAmount, false)}
                     </span>
                 </div>
 
                 <div className="p-3 rounded-xl glass-subcard space-y-0.5">
-                    <span className="text-[10px] text-slate-400 uppercase block">Distance to Breach:</span>
-                    <div className={`text-base font-black tabular-nums ${
+                    <span className="text-xs text-slate-400 block">Distance to Breach:</span>
+                    <div className={`text-base font-semibold tabular-nums ${
                         distanceToDisqualification < 1000 ? 'text-rose-400' : 'text-emerald-400'
                     }`}>
                         {formatMoney(distanceToDisqualification, false)}
                     </div>
-                    <span className="text-[9px] text-slate-500 block">
+                    <span className="text-xs text-slate-500 block">
                         Margine di sicurezza attivo
                     </span>
                 </div>
             </div>
 
             {/* Visual Risk Progress Bar */}
-            <div className="space-y-1 font-mono">
-                <div className="flex justify-between text-[10px] text-slate-400">
+            <div className="space-y-1">
+                <div className="flex justify-between text-xs text-slate-400">
                     <span>Drawdown Runway vs 5% Breach Limit</span>
                     <span className="font-bold text-white tabular-nums">
                         {dailyDrawdownPercent}% / 5.0% Max
@@ -186,14 +186,14 @@ export const PropFirmShieldWidget: React.FC = () => {
                         style={{ width: `${Math.min(100, (dailyDrawdownPercent / 5.0) * 100)}%` }}
                     />
                 </div>
-                <div className="flex justify-between text-[9px] text-slate-500 pt-0.5">
+                <div className="flex justify-between text-xs text-slate-500 pt-0.5">
                     <span>0% (Safe)</span>
                     <span className="text-amber-400 font-bold">4.0% (Early Alert)</span>
                     <span className="text-rose-500 font-bold">5.0% (Hard Breach)</span>
                 </div>
             </div>
 
-            <div className="text-[10px] font-mono text-slate-500 flex items-center gap-1.5 pt-1 border-t border-white/[0.08]">
+            <div className="text-xs text-slate-500 flex items-center gap-1.5 pt-1 border-t border-white/[0.08]">
                 <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>Preset compatibile con FTMO, FundedNext, The Funded Trader & Apex Trader Funding.</span>
             </div>

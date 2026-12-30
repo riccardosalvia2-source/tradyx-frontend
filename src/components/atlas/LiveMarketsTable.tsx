@@ -306,17 +306,17 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             <div className="space-y-3.5 relative">
                 {/* Watchlist Toast Feedback */}
                 {watchlistToast && (
-                    <div className="px-3 py-2 rounded-xl bg-bg border border-line text-text text-[11px] font-mono font-bold flex items-center gap-2 animate-in fade-in">
+                    <div className="px-3 py-2 rounded-xl bg-bg border border-transparent text-text text-xs font-bold flex items-center gap-2 animate-in fade-in">
                         <Star className="w-3.5 h-3.5 fill-current text-text shrink-0" />
                         <span>{watchlistToast}</span>
                     </div>
                 )}
 
                 {/* LIVE 1s Controls + Ticker Filter */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-surface border border-line">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-surface border border-transparent">
                     <div className="flex items-center justify-between sm:justify-start gap-2.5">
                         <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black border bg-raised text-text border-muted/50"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-raised text-text border-muted/50"
                         >
                             <span
                                 className={`w-2 h-2 rounded-full ${
@@ -326,14 +326,14 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                             <span>{isLiveRunning ? 'LIVE 1s' : 'IN PAUSA'}</span>
                         </span>
 
-                        <span className="text-[10px] font-mono text-muted tabular-nums">
+                        <span className="text-xs text-muted tabular-nums">
                             {lastTickTime}
                         </span>
 
                         <button
                             type="button"
                             onClick={() => setIsLiveRunning((prev) => !prev)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-line text-[10px] font-mono font-bold text-text cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-xs font-bold text-text cursor-pointer"
                         >
                             {isLiveRunning ? (
                                 <>
@@ -356,7 +356,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                             value={assetSearch}
                             onChange={(e) => setAssetSearch(e.target.value)}
                             placeholder="Filtra ticker o nome..."
-                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-surface border border-line text-xs font-mono text-text placeholder:text-muted focus:border-primary outline-none"
+                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-surface border border-transparent text-xs text-text placeholder:text-muted focus:border-primary outline-none"
                         />
                     </div>
                 </div>
@@ -371,7 +371,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 setAssetCategory(cat.id);
                                 setSelectedChartAssetId(null);
                             }}
-                            className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold shrink-0 border transition cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition cursor-pointer ${
                                 assetCategory === cat.id
                                     ? 'bg-raised text-text border-muted/50'
                                     : 'bg-surface text-muted border-line hover:text-text'
@@ -473,24 +473,24 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 <div className="w-full min-w-0 flex items-center justify-between gap-2.5">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                                            <span className="text-xs font-black font-mono text-text truncate">
+                                            <span className="text-xs font-semibold text-text truncate">
                                                 {asset.symbol}
                                             </span>
-                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-raised text-muted shrink-0">
+                                            <span className="px-1.5 py-0.5 rounded text-xs bg-raised text-muted shrink-0">
                                                 {asset.category}
                                             </span>
                                             {(() => {
                                                 const mkt = getMarketStatusInfo(asset.category);
                                                 if (!mkt.isOpen) {
                                                     return (
-                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-raised text-text border border-line shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-raised text-text border border-transparent shrink-0">
                                                             CHIUSO • Ultima seduta
                                                         </span>
                                                     );
                                                 }
                                                 if (asset.price > 0 && asset.isRealQuote) {
                                                     return (
-                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-raised text-text border border-line shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-raised text-text border border-transparent shrink-0">
                                                             LIVE • {asset.source.replace('_ws', '').toUpperCase()}
                                                         </span>
                                                     );
@@ -498,14 +498,14 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                                 return null;
                                             })()}
                                         </div>
-                                        <p className="text-[11px] text-muted truncate mt-0.5">
+                                        <p className="text-xs text-muted truncate mt-0.5">
                                             {asset.name}
                                         </p>
                                     </div>
 
-                                    <div className="text-right font-mono tabular-nums shrink-0">
+                                    <div className="text-right tabular-nums shrink-0">
                                         <div
-                                            className={`text-xs font-black transition-colors duration-200 ${
+                                            className={`text-xs font-semibold transition-colors duration-200 ${
                                                 asset.flash === 'up'
                                                     ? 'text-positive'
                                                     : asset.flash === 'down'
@@ -516,7 +516,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                             {formatNum(asset.price, dec, asset.unit)}
                                         </div>
                                         <div
-                                            className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
+                                            className={`text-xs font-bold inline-flex items-center justify-end gap-0.5 ${
                                                 isPos ? 'text-positive' : 'text-negative'
                                             }`}
                                         >
@@ -536,7 +536,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         <button
                                             type="button"
                                             onClick={(e) => handleTradeClick(e, asset)}
-                                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-mono text-[10px] font-black uppercase inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95"
+                                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95"
                                             title={`Apri ${asset.symbol} in TRADE`}
                                         >
                                             <span>Trade</span>
@@ -573,8 +573,8 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
 
                                 {/* Row 2: Dedicated Day Range Min/Max Bar (Left) + Bounded Sparkline (Right) */}
                                 <div className="w-full min-w-0 flex items-center justify-between gap-3 pt-2 border-t border-line overflow-hidden">
-                                    <div className="flex-1 min-w-[100px] flex flex-col gap-1 font-mono">
-                                        <div className="flex items-center justify-between gap-2 text-[9px] text-muted tabular-nums">
+                                    <div className="flex-1 min-w-[100px] flex flex-col gap-1">
+                                        <div className="flex items-center justify-between gap-2 text-xs text-muted tabular-nums">
                                             <span className="truncate">
                                                 Min{' '}
                                                 <strong className="text-text">
@@ -616,13 +616,13 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     })}
 
                     {displayedAssets.length === 0 && (
-                        <div className="p-6 rounded-xl bg-surface border border-line text-center text-xs font-mono text-muted">
+                        <div className="p-6 rounded-xl bg-surface border border-transparent text-center text-xs text-muted">
                             Nessuno strumento trovato per &quot;{assetSearch}&quot;.
                         </div>
                     )}
                 </div>
 
-                <div className="flex items-center text-[10px] font-mono text-muted px-1">
+                <div className="flex items-center text-xs text-muted px-1">
                     <span className="inline-flex items-center gap-1.5">
                         <CandlestickChart className="w-3.5 h-3.5 text-text" />
                         <span>

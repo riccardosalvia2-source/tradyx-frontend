@@ -262,10 +262,10 @@ export const AdminPanel: React.FC = () => {
                         <ShieldCheck className="w-7 h-7" />
                     </div>
                     <div>
-                        <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
+                        <h3 className="text-xl font-semibold text-white flex items-center gap-2">
                             TRADYX Control Center & Administrative Suite
                         </h3>
-                        <p className="text-xs text-slate-400 font-mono">
+                        <p className="text-xs text-slate-400">
                             Supabase RBAC Auth | Gemini API Telemetry | Data Backup & Global Broadcast
                         </p>
                     </div>
@@ -281,7 +281,7 @@ export const AdminPanel: React.FC = () => {
                         <RefreshCw className={`w-3.5 h-3.5 ${isPinging ? 'animate-spin text-cyan-400' : ''}`} />
                         <span>Aggiorna Dati</span>
                     </button>
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-950/80 border border-emerald-500/50 rounded-full text-emerald-400 text-xs font-bold font-mono">
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-950/80 border border-emerald-500/50 rounded-full text-emerald-400 text-xs font-bold">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                         ADMIN ACTIVE
                     </div>
@@ -292,46 +292,46 @@ export const AdminPanel: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2 relative overflow-hidden group hover:border-cyan-500/40 transition">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Utenti Registrati</span>
+                        <span className="text-xs font-bold text-slate-400">Utenti Registrati</span>
                         <div className="p-2 bg-cyan-950/80 border border-cyan-800 rounded-xl text-cyan-400">
                             <Users className="w-4 h-4" />
                         </div>
                     </div>
-                    <div className="text-2xl font-black text-white font-mono">{users.length}</div>
-                    <div className="text-[11px] text-cyan-400/90 font-mono">Account attivi nel sistema</div>
+                    <div className="text-2xl font-semibold text-white">{users.length}</div>
+                    <div className="text-xs text-cyan-400/90">Account attivi nel sistema</div>
                 </div>
 
                 <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2 relative overflow-hidden group hover:border-purple-500/40 transition">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Chiamate AI Gemini</span>
+                        <span className="text-xs font-bold text-slate-400">Chiamate AI Gemini</span>
                         <div className="p-2 bg-purple-950/80 border border-purple-800 rounded-xl text-purple-400">
                             <Bot className="w-4 h-4" />
                         </div>
                     </div>
-                    <div className="text-2xl font-black text-white font-mono">{geminiMetrics.totalCalls}</div>
-                    <div className="text-[11px] text-purple-400/90 font-mono">Modello: {selectedModel}</div>
+                    <div className="text-2xl font-semibold text-white">{geminiMetrics.totalCalls}</div>
+                    <div className="text-xs text-purple-400/90">Modello: {selectedModel}</div>
                 </div>
 
                 <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2 relative overflow-hidden group hover:border-emerald-500/40 transition">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Broadcast Stato</span>
+                        <span className="text-xs font-bold text-slate-400">Broadcast Stato</span>
                         <div className="p-2 bg-emerald-950/80 border border-emerald-800 rounded-xl text-emerald-400">
                             <Megaphone className="w-4 h-4" />
                         </div>
                     </div>
-                    <div className="text-2xl font-black text-white font-mono">{broadcastActive ? 'ATTIVO' : 'DISATTIVO'}</div>
-                    <div className="text-[11px] text-emerald-400/90 font-mono">Stile: {broadcastStyle}</div>
+                    <div className="text-2xl font-semibold text-white">{broadcastActive ? 'ATTIVO' : 'DISATTIVO'}</div>
+                    <div className="text-xs text-emerald-400/90">Stile: {broadcastStyle}</div>
                 </div>
 
                 <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2 relative overflow-hidden group hover:border-amber-500/40 transition">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Database Ping Latency</span>
+                        <span className="text-xs font-bold text-slate-400">Database Ping Latency</span>
                         <div className="p-2 bg-amber-950/80 border border-amber-800 rounded-xl text-amber-400">
                             <Database className="w-4 h-4" />
                         </div>
                     </div>
-                    <div className="text-2xl font-black text-white font-mono">{dbHealth.pingMs} ms</div>
-                    <div className="text-[11px] text-amber-400/90 font-mono">{dbHealth.status}</div>
+                    <div className="text-2xl font-semibold text-white">{dbHealth.pingMs} ms</div>
+                    <div className="text-xs text-amber-400/90">{dbHealth.status}</div>
                 </div>
             </div>
 
@@ -404,7 +404,7 @@ export const AdminPanel: React.FC = () => {
             {tab === 'USERS' && (
                 <div className="space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <div className="text-xs font-semibold text-slate-400 flex items-center gap-2">
                             <Users className="w-4 h-4 text-cyan-400" />
                             Registro Utenti & Azioni Rapide Supabase (Email Verification, Tier, Block, Delete):
                         </div>
@@ -415,15 +415,15 @@ export const AdminPanel: React.FC = () => {
                                 value={userSearch}
                                 onChange={(e) => setUserSearch(e.target.value)}
                                 placeholder="Filtra per Email, ID o Piano..."
-                                className="bg-slate-950 border border-slate-800 text-white rounded-xl py-1.5 pl-9 pr-3 text-xs w-full outline-none focus:border-cyan-500 font-mono"
+                                className="bg-slate-950 border border-slate-800 text-white rounded-xl py-1.5 pl-9 pr-3 text-xs w-full outline-none focus:border-cyan-500"
                             />
                         </div>
                     </div>
 
                     <div className="overflow-x-auto border border-slate-800 rounded-2xl bg-slate-950/80">
-                        <table className="w-full text-left text-xs font-mono">
+                        <table className="w-full text-left text-xs">
                             <thead>
-                                <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] bg-slate-950">
+                                <tr className="border-b border-slate-800 text-slate-400 text-xs bg-slate-950">
                                     <th className="py-3.5 px-4">ID Utente</th>
                                     <th className="py-3.5 px-4">Email & Nome</th>
                                     <th className="py-3.5 px-4">Data Iscrizione</th>
@@ -444,13 +444,13 @@ export const AdminPanel: React.FC = () => {
                                 ) : (
                                     filteredUsers.map((u) => (
                                         <tr key={u.id} className="border-b border-slate-800/60 hover:bg-slate-900/60 transition">
-                                            <td className="py-3.5 px-4 text-slate-400 font-bold text-[11px]">
+                                            <td className="py-3.5 px-4 text-slate-400 font-bold text-xs">
                                                 {u.id}
                                             </td>
                                             <td className="py-3.5 px-4 font-bold text-white">
                                                 {u.email}
                                                 {u.full_name && (
-                                                    <div className="text-[10px] text-slate-400 font-sans">{u.full_name}</div>
+                                                    <div className="text-xs text-slate-400 font-sans">{u.full_name}</div>
                                                 )}
                                             </td>
                                             <td className="py-3.5 px-4 text-slate-400">
@@ -458,19 +458,19 @@ export const AdminPanel: React.FC = () => {
                                             </td>
                                             <td className="py-3.5 px-4">
                                                 {u.email_confirmed ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
                                                         <CheckCircle2 className="w-3 h-3" />
                                                         CONFERMATA
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-400 border border-amber-800 animate-pulse">
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-950 text-amber-400 border border-amber-800 animate-pulse">
                                                         <Clock className="w-3 h-3" />
                                                         IN ATTESA
                                                     </span>
                                                 )}
                                             </td>
                                             <td className="py-3.5 px-4">
-                                                <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase border ${
+                                                <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${
                                                     u.role === 'admin' 
                                                         ? 'bg-purple-950 text-purple-300 border-purple-700' 
                                                         : 'bg-slate-800 text-slate-300 border-slate-700'
@@ -483,7 +483,7 @@ export const AdminPanel: React.FC = () => {
                                                 <select
                                                     value={u.tier || 'Free'}
                                                     onChange={(e) => handleChangeTier(u.id, e.target.value as UserTier)}
-                                                    className="bg-slate-900 border border-slate-700 text-cyan-300 rounded-lg text-[11px] font-bold px-2 py-1 outline-none focus:border-cyan-500 cursor-pointer"
+                                                    className="bg-slate-900 border border-slate-700 text-cyan-300 rounded-lg text-xs font-bold px-2 py-1 outline-none focus:border-cyan-500 cursor-pointer"
                                                 >
                                                     <option value="Free">Free</option>
                                                     <option value="Pro">Pro</option>
@@ -492,11 +492,11 @@ export const AdminPanel: React.FC = () => {
                                             </td>
                                             <td className="py-3.5 px-4">
                                                 {u.status === 'suspended' ? (
-                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-400 border border-rose-800">
+                                                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-rose-950 text-rose-400 border border-rose-800">
                                                         SOSPESO
                                                     </span>
                                                 ) : (
-                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+                                                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
                                                         ATTIVO
                                                     </span>
                                                 )}
@@ -508,7 +508,7 @@ export const AdminPanel: React.FC = () => {
                                                         <button
                                                             onClick={() => handleForceVerifyEmail(u.id)}
                                                             disabled={isActionLoading}
-                                                            className="flex items-center gap-1 px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 rounded-lg text-[10px] font-bold transition"
+                                                            className="flex items-center gap-1 px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 rounded-lg text-xs font-bold transition"
                                                             title="Forza verifica email manuale su Supabase"
                                                         >
                                                             <MailCheck className="w-3 h-3" />
@@ -520,7 +520,7 @@ export const AdminPanel: React.FC = () => {
                                                     <button
                                                         onClick={() => handleToggleSuspension(u.id)}
                                                         disabled={isActionLoading}
-                                                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold transition border ${
+                                                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold transition border ${
                                                             u.status === 'suspended'
                                                                 ? 'bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border-emerald-800'
                                                                 : 'bg-amber-950 hover:bg-amber-900 text-amber-300 border-amber-800'
@@ -535,7 +535,7 @@ export const AdminPanel: React.FC = () => {
                                                     <button
                                                         onClick={() => setUserToDelete(u)}
                                                         disabled={isActionLoading}
-                                                        className="p-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-lg text-[10px] font-bold transition"
+                                                        className="p-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded-lg text-xs font-bold transition"
                                                         title="Elimina Utente (GDPR)"
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
@@ -558,13 +558,13 @@ export const AdminPanel: React.FC = () => {
                                         <AlertTriangle className="w-6 h-6" />
                                     </div>
                                     <div>
-                                        <h4 className="text-lg font-extrabold text-white">Eliminazione Utente (GDPR)</h4>
-                                        <p className="text-xs text-rose-300 font-mono">Azione irreversibile ai sensi della privacy policy</p>
+                                        <h4 className="text-lg font-semibold text-white">Eliminazione Utente (GDPR)</h4>
+                                        <p className="text-xs text-rose-300">Azione irreversibile ai sensi della privacy policy</p>
                                     </div>
                                 </div>
 
                                 <p className="text-xs text-slate-300 leading-relaxed">
-                                    Sei sicuro di voler eliminare definitivamente l'account <strong className="text-white font-mono">{userToDelete.email}</strong> (ID: <code className="text-cyan-400">{userToDelete.id}</code>)?
+                                    Sei sicuro di voler eliminare definitivamente l'account <strong className="text-white">{userToDelete.email}</strong> (ID: <code className="text-cyan-400">{userToDelete.id}</code>)?
                                     <br /><br />
                                     Tutti i dati personali e i log delle operazioni verranno cancellati in modo sicuro e definitivo.
                                 </p>
@@ -581,7 +581,7 @@ export const AdminPanel: React.FC = () => {
                                         type="button"
                                         onClick={handleConfirmGDPRDelete}
                                         disabled={isActionLoading}
-                                        className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold rounded-xl shadow-lg transition flex items-center gap-1.5"
+                                        className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl shadow-lg transition flex items-center gap-1.5"
                                     >
                                         <Trash2 className="w-4 h-4" />
                                         <span>Conferma Eliminazione GDPR</span>
@@ -600,7 +600,7 @@ export const AdminPanel: React.FC = () => {
                 <div className="space-y-6">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-purple-950/40 border border-purple-800/80 rounded-2xl">
                         <div className="space-y-1">
-                            <h4 className="text-sm font-extrabold text-purple-200 flex items-center gap-2">
+                            <h4 className="text-sm font-semibold text-purple-200 flex items-center gap-2">
                                 <Bot className="w-5 h-5 text-purple-400" />
                                 Configurazione Modello Predefinito Globale AI Coach:
                             </h4>
@@ -612,7 +612,7 @@ export const AdminPanel: React.FC = () => {
                             <select
                                 value={selectedModel}
                                 onChange={(e) => handleModelChange(e.target.value as GeminiModelId)}
-                                className="bg-slate-950 border border-purple-500/80 text-purple-200 font-extrabold text-xs rounded-xl p-3 w-full outline-none focus:border-purple-400 cursor-pointer shadow-lg"
+                                className="bg-slate-950 border border-purple-500/80 text-purple-200 font-semibold text-xs rounded-xl p-3 w-full outline-none focus:border-purple-400 cursor-pointer shadow-lg"
                             >
                                 <option value="gemini-1.5-flash">Gemini 1.5 Flash (Standard Veloce)</option>
                                 <option value="gemini-2.0-flash">Gemini 2.0 Flash (Ultima Gen)</option>
@@ -624,40 +624,40 @@ export const AdminPanel: React.FC = () => {
                     {/* Gemini Specific Counter Widgets */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="p-4 bg-slate-950 border border-purple-900/60 rounded-2xl space-y-1">
-                            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <div className="text-xs font-bold text-slate-400 flex items-center gap-2">
                                 <Cpu className="w-4 h-4 text-purple-400" />
                                 Token Totali Stimati
                             </div>
-                            <div className="text-2xl font-black text-white font-mono">
+                            <div className="text-2xl font-semibold text-white">
                                 {geminiMetrics.totalTokens.toLocaleString()}
                             </div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="text-xs text-slate-500">
                                 In: {geminiMetrics.totalInputTokens.toLocaleString()} | Out: {geminiMetrics.totalOutputTokens.toLocaleString()}
                             </div>
                         </div>
 
                         <div className="p-4 bg-slate-950 border border-purple-900/60 rounded-2xl space-y-1">
-                            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <div className="text-xs font-bold text-slate-400 flex items-center gap-2">
                                 <DollarSign className="w-4 h-4 text-emerald-400" />
                                 Costo Approssimativo USD ($)
                             </div>
-                            <div className="text-2xl font-black text-emerald-400 font-mono">
+                            <div className="text-2xl font-semibold text-emerald-400">
                                 ${geminiMetrics.totalCostUSD.toFixed(4)}
                             </div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="text-xs text-slate-500">
                                 Calcolato su listino ufficiale API Gemini
                             </div>
                         </div>
 
                         <div className="p-4 bg-slate-950 border border-purple-900/60 rounded-2xl space-y-1">
-                            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <div className="text-xs font-bold text-slate-400 flex items-center gap-2">
                                 <Zap className="w-4 h-4 text-amber-400" />
                                 Latenza Media Risposte
                             </div>
-                            <div className="text-2xl font-black text-amber-300 font-mono">
+                            <div className="text-2xl font-semibold text-amber-300">
                                 {geminiMetrics.avgLatencyMs} ms
                             </div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="text-xs text-slate-500">
                                 Media sulle ultime chiamate effettuate
                             </div>
                         </div>
@@ -665,15 +665,15 @@ export const AdminPanel: React.FC = () => {
 
                     {/* Recent Calls Table */}
                     <div className="space-y-3">
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <div className="text-xs font-bold text-slate-400 flex items-center gap-2">
                             <Terminal className="w-4 h-4 text-purple-400" />
                             Registro Chiamate API Gemini Recenti:
                         </div>
 
                         <div className="overflow-x-auto border border-slate-800 rounded-2xl bg-slate-950/80">
-                            <table className="w-full text-left text-xs font-mono">
+                            <table className="w-full text-left text-xs">
                                 <thead>
-                                    <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] bg-slate-950">
+                                    <tr className="border-b border-slate-800 text-slate-400 text-xs bg-slate-950">
                                         <th className="py-3 px-4">Timestamp</th>
                                         <th className="py-3 px-4">Utente / Email</th>
                                         <th className="py-3 px-4">Modello Usato</th>
@@ -701,7 +701,7 @@ export const AdminPanel: React.FC = () => {
                                                 {log.latencyMs} ms
                                             </td>
                                             <td className="py-3 px-4">
-                                                <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                                                <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
                                                     log.status === '200 OK' 
                                                         ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' 
                                                         : 'bg-rose-950 text-rose-400 border border-rose-800'
@@ -723,7 +723,7 @@ export const AdminPanel: React.FC = () => {
             {/* ==================================================================== */}
             {tab === 'BROADCAST' && (
                 <div className="space-y-6">
-                    <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                    <div className="text-xs font-semibold text-slate-400 flex items-center gap-2">
                         <Megaphone className="w-4 h-4 text-emerald-400" />
                         Creazione Annuncio di Sistema Broadcast & Banner Globale Dashboard:
                     </div>
@@ -787,7 +787,7 @@ export const AdminPanel: React.FC = () => {
 
                             <button
                                 type="submit"
-                                className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-xl transition active:scale-95 flex items-center gap-2"
+                                className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-semibold text-xs rounded-xl shadow-xl transition active:scale-95 flex items-center gap-2"
                             >
                                 <Megaphone className="w-4 h-4" />
                                 <span>Pubblica Annuncio Globale</span>
@@ -797,7 +797,7 @@ export const AdminPanel: React.FC = () => {
 
                     {/* Live Preview Card */}
                     <div className="space-y-2">
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">
+                        <div className="text-xs font-bold text-slate-400">
                             Anteprima Live del Banner in Cima alla Dashboard:
                         </div>
                         <div className={`p-4 rounded-2xl border flex items-center justify-between ${
@@ -808,11 +808,11 @@ export const AdminPanel: React.FC = () => {
                             <div className="flex items-center gap-3">
                                 <Megaphone className="w-5 h-5 animate-bounce shrink-0" />
                                 <div>
-                                    <div className="font-extrabold text-sm uppercase">{broadcastTitle || 'Titolo Annuncio'}</div>
+                                    <div className="font-semibold text-sm">{broadcastTitle || 'Titolo Annuncio'}</div>
                                     <div className="text-xs opacity-90">{broadcastMessage || 'Testo messaggio annuncio'}</div>
                                 </div>
                             </div>
-                            <span className="text-[10px] font-mono px-2.5 py-1 rounded bg-black/40 border border-white/20 uppercase font-bold">
+                            <span className="text-xs px-2.5 py-1 rounded bg-black/40 border border-white/20 font-bold">
                                 {broadcastActive ? 'STATO: ATTIVO' : 'STATO: DISATTIVO'}
                             </span>
                         </div>
@@ -833,8 +833,8 @@ export const AdminPanel: React.FC = () => {
                                     <FileSpreadsheet className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <h4 className="text-base font-extrabold text-white">Esportazione Dataset Trade (CSV)</h4>
-                                    <p className="text-xs text-slate-400 font-mono">Download completo diario operativo loggato</p>
+                                    <h4 className="text-base font-semibold text-white">Esportazione Dataset Trade (CSV)</h4>
+                                    <p className="text-xs text-slate-400">Download completo diario operativo loggato</p>
                                 </div>
                             </div>
                             <p className="text-xs text-slate-300 leading-relaxed">
@@ -842,7 +842,7 @@ export const AdminPanel: React.FC = () => {
                             </p>
                             <button
                                 onClick={handleExportTradesCSV}
-                                className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"
+                                className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-semibold text-xs rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"
                             >
                                 <Download className="w-4 h-4" />
                                 <span>Esporta Tutti i Trade (CSV)</span>
@@ -856,8 +856,8 @@ export const AdminPanel: React.FC = () => {
                                     <FileJson className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <h4 className="text-base font-extrabold text-white">Esportazione Anagrafica Utenti (JSON)</h4>
-                                    <p className="text-xs text-slate-400 font-mono">Backup strutturato registro anagrafico</p>
+                                    <h4 className="text-base font-semibold text-white">Esportazione Anagrafica Utenti (JSON)</h4>
+                                    <p className="text-xs text-slate-400">Backup strutturato registro anagrafico</p>
                                 </div>
                             </div>
                             <p className="text-xs text-slate-300 leading-relaxed">
@@ -865,7 +865,7 @@ export const AdminPanel: React.FC = () => {
                             </p>
                             <button
                                 onClick={handleExportUsersJSON}
-                                className="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"
+                                className="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-semibold text-xs rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"
                             >
                                 <Download className="w-4 h-4" />
                                 <span>Esporta Registro Utenti (JSON)</span>
@@ -878,25 +878,25 @@ export const AdminPanel: React.FC = () => {
                         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div className="flex items-center gap-3 text-amber-400">
                                 <Database className="w-5 h-5" />
-                                <h4 className="text-sm font-extrabold text-white">Supabase Connection & Database Health Metrics</h4>
+                                <h4 className="text-sm font-semibold text-white">Supabase Connection & Database Health Metrics</h4>
                             </div>
-                            <span className="text-xs font-mono text-emerald-400 font-bold flex items-center gap-1.5">
+                            <span className="text-xs text-emerald-400 font-bold flex items-center gap-1.5">
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                                 {dbHealth.status}
                             </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                             <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
-                                <div className="text-slate-400 text-[10px]">PING LATENCY</div>
+                                <div className="text-slate-400 text-xs">PING LATENCY</div>
                                 <div className="text-xl font-bold text-white">{dbHealth.pingMs} ms</div>
                             </div>
                             <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
-                                <div className="text-slate-400 text-[10px]">STORAGE STATUS</div>
+                                <div className="text-slate-400 text-xs">STORAGE STATUS</div>
                                 <div className="text-sm font-bold text-emerald-400">{dbHealth.storageStatus}</div>
                             </div>
                             <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl space-y-1">
-                                <div className="text-slate-400 text-[10px]">REPLICATION / UPTIME</div>
+                                <div className="text-slate-400 text-xs">REPLICATION / UPTIME</div>
                                 <div className="text-sm font-bold text-cyan-300">99.98% High Availability</div>
                             </div>
                         </div>
@@ -911,7 +911,7 @@ export const AdminPanel: React.FC = () => {
                 <div className="space-y-6">
                     <div className="space-y-4">
                         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-                            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <div className="text-xs font-semibold text-slate-400 flex items-center gap-2">
                                 <Terminal className="w-4 h-4 text-cyan-400" />
                                 Visualizzazione Cronologica Audit Logs (Accessi, API Gemini, Trade, Errori):
                             </div>
@@ -920,31 +920,31 @@ export const AdminPanel: React.FC = () => {
                                 <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
                                     <button
                                         onClick={() => setLogFilter('ALL')}
-                                        className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition ${logFilter === 'ALL' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition ${logFilter === 'ALL' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                                     >
                                         Tutti ({logs.length})
                                     </button>
                                     <button
                                         onClick={() => setLogFilter('AUTH')}
-                                        className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition ${logFilter === 'AUTH' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition ${logFilter === 'AUTH' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                                     >
                                         Accessi
                                     </button>
                                     <button
                                         onClick={() => setLogFilter('AI')}
-                                        className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition ${logFilter === 'AI' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition ${logFilter === 'AI' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                                     >
                                         Gemini AI
                                     </button>
                                     <button
                                         onClick={() => setLogFilter('TRADE')}
-                                        className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition ${logFilter === 'TRADE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition ${logFilter === 'TRADE' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                                     >
                                         Trade
                                     </button>
                                     <button
                                         onClick={() => setLogFilter('ERROR')}
-                                        className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition ${logFilter === 'ERROR' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg transition ${logFilter === 'ERROR' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                                     >
                                         Errori
                                     </button>
@@ -963,7 +963,7 @@ export const AdminPanel: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 font-mono text-xs space-y-2.5 max-h-[380px] overflow-y-auto">
+                        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs space-y-2.5 max-h-[380px] overflow-y-auto">
                             {filteredLogs.length === 0 ? (
                                 <div className="py-8 text-center text-slate-500 font-sans text-xs">
                                     Nessun log trovato per i filtri selezionati.
@@ -973,7 +973,7 @@ export const AdminPanel: React.FC = () => {
                                     <div key={l.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 bg-slate-900/70 border border-slate-800/90 rounded-xl hover:border-slate-700 transition gap-2">
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase border ${
+                                                <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${
                                                     l.type === 'AUTH_SIGNIN' ? 'bg-cyan-950 text-cyan-400 border-cyan-800' :
                                                     l.type === 'AUTH_SIGNUP' ? 'bg-emerald-950 text-emerald-400 border-emerald-800' :
                                                     l.type === 'TRADE_LOGGED' ? 'bg-amber-950 text-amber-400 border-amber-800' :
@@ -984,16 +984,16 @@ export const AdminPanel: React.FC = () => {
                                                 </span>
                                                 <span className="text-slate-200 font-bold">{l.message}</span>
                                             </div>
-                                            <div className="text-[10px] text-slate-500">
+                                            <div className="text-xs text-slate-500">
                                                 Utente: <span className="text-slate-400">{l.user_email || 'System'}</span>
                                                 {l.details && (
-                                                    <span className="ml-2 text-slate-500 font-mono text-[9px]">
+                                                    <span className="ml-2 text-slate-500 text-xs">
                                                         Payload: {JSON.stringify(l.details)}
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="text-[10px] text-slate-500 whitespace-nowrap">
+                                        <div className="text-xs text-slate-500 whitespace-nowrap">
                                             {new Date(l.timestamp).toLocaleString('it-IT')}
                                         </div>
                                     </div>
@@ -1005,7 +1005,7 @@ export const AdminPanel: React.FC = () => {
                     {/* Technical Anomalies Section */}
                     <div className="space-y-4 pt-4 border-t border-slate-800">
                         <div className="flex items-center justify-between">
-                            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <div className="text-xs font-semibold text-slate-400 flex items-center gap-2">
                                 <AlertTriangle className="w-4 h-4 text-amber-400" />
                                 Segnalazione Problemi Tecnici & Anomalie:
                             </div>
@@ -1069,7 +1069,7 @@ export const AdminPanel: React.FC = () => {
                                 <div key={a.id} className="p-4 bg-slate-950 border border-slate-800 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                                            <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
                                                 a.severity === 'HIGH' ? 'bg-rose-950 text-rose-400 border border-rose-800' :
                                                 a.severity === 'MEDIUM' ? 'bg-amber-950 text-amber-400 border border-amber-800' :
                                                 'bg-slate-800 text-slate-300'
@@ -1079,7 +1079,7 @@ export const AdminPanel: React.FC = () => {
                                             <span className="text-sm font-bold text-white">{a.title}</span>
                                         </div>
                                         <div className="text-xs text-slate-400">{a.description}</div>
-                                        <div className="text-[10px] text-slate-500 font-mono">
+                                        <div className="text-xs text-slate-500">
                                             Segnalato da: {a.user_email} • {new Date(a.created_at).toLocaleString('it-IT')}
                                         </div>
                                     </div>

@@ -116,11 +116,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {/* Header Logo */}
                 <div className="text-center space-y-2">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-950/60 border border-cyan-500/40 rounded-full text-cyan-400 text-xs font-bold uppercase tracking-wider">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-950/60 border border-cyan-500/40 rounded-full text-cyan-400 text-xs font-bold">
                         <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
                         Autenticazione Supabase
                     </div>
-                    <h2 className="text-2xl font-black text-white tracking-tight">
+                    <h2 className="text-2xl font-semibold text-white tracking-tight">
                         {mode === 'SIGNUP' ? 'Crea il tuo Account Tradyx' : 'Accedi a Tradyx'}
                     </h2>
                     <p className="text-xs text-slate-400">
@@ -135,8 +135,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                         type="button"
                         onClick={() => switchMode('SIGNUP')}
-                        className={`py-2.5 text-xs font-extrabold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer ${
-                            mode === 'SIGNUP' ? 'bg-emerald-500 text-slate-950 shadow-md font-black' : 'text-slate-400 hover:text-white'
+                        className={`py-2.5 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer ${
+                            mode === 'SIGNUP' ? 'bg-emerald-500 text-slate-950 shadow-md font-semibold' : 'text-slate-400 hover:text-white'
                         }`}
                     >
                         <UserPlus className="w-4 h-4" />
@@ -145,8 +145,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                         type="button"
                         onClick={() => switchMode('LOGIN')}
-                        className={`py-2.5 text-xs font-extrabold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer ${
-                            mode === 'LOGIN' ? 'bg-cyan-500 text-slate-950 shadow-md font-black' : 'text-slate-400 hover:text-white'
+                        className={`py-2.5 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer ${
+                            mode === 'LOGIN' ? 'bg-cyan-500 text-slate-950 shadow-md font-semibold' : 'text-slate-400 hover:text-white'
                         }`}
                     >
                         <LogIn className="w-4 h-4" />
@@ -162,7 +162,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => switchMode('LOGIN')}
-                                className="text-cyan-400 hover:text-cyan-300 font-extrabold underline transition cursor-pointer"
+                                className="text-cyan-400 hover:text-cyan-300 font-semibold underline transition cursor-pointer"
                             >
                                 Accedi
                             </button>
@@ -173,7 +173,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => switchMode('SIGNUP')}
-                                className="text-emerald-400 hover:text-emerald-300 font-extrabold underline transition cursor-pointer"
+                                className="text-emerald-400 hover:text-emerald-300 font-semibold underline transition cursor-pointer"
                             >
                                 Registrati
                             </button>
@@ -187,11 +187,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         <div className="flex items-start gap-3">
                             <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                             <div>
-                                <div className="font-extrabold text-amber-300 uppercase tracking-wide mb-1 flex items-center gap-1.5">
+                                <div className="font-semibold text-amber-300 mb-1 flex items-center gap-1.5">
                                     📩 Verifica Email Richiesta
                                 </div>
                                 <div className="leading-relaxed text-amber-100">{emailVerificationBanner}</div>
-                                <div className="mt-2 text-[11px] text-amber-300/80 font-mono bg-amber-950/80 p-2 rounded-lg border border-amber-800/60">
+                                <div className="mt-2 text-xs text-amber-300/80 bg-amber-950/80 p-2 rounded-lg border border-amber-800/60">
                                     ⚠️ <strong>Attenzione:</strong> Se non trovi l'email in Posta in Arrivo, controlla la cartella <strong>SPAM / Promozioni</strong>.
                                 </div>
                             </div>
@@ -199,7 +199,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                         {/* Direct Login Trigger Button */}
                         <div className="pt-2 border-t border-amber-800/60 flex items-center justify-between gap-2">
-                            <span className="text-[11px] text-amber-200 font-medium">Auto-conferma o accesso immediato:</span>
+                            <span className="text-xs text-amber-200 font-medium">Auto-conferma o accesso immediato:</span>
                             <button
                                 type="button"
                                 onClick={handleDirectLoginBypass}
@@ -286,7 +286,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className={`w-full py-3.5 font-black text-sm rounded-xl transition shadow-lg active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer ${
+                        className={`w-full py-3.5 font-semibold text-sm rounded-xl transition shadow-lg active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer ${
                             mode === 'SIGNUP'
                                 ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/25'
                                 : 'bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-cyan-500/25'
@@ -313,7 +313,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => switchMode('LOGIN')}
-                                    className="text-cyan-400 hover:text-cyan-300 font-extrabold underline transition cursor-pointer"
+                                    className="text-cyan-400 hover:text-cyan-300 font-semibold underline transition cursor-pointer"
                                 >
                                     Accedi
                                 </button>
@@ -324,7 +324,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => switchMode('SIGNUP')}
-                                    className="text-emerald-400 hover:text-emerald-300 font-extrabold underline transition cursor-pointer"
+                                    className="text-emerald-400 hover:text-emerald-300 font-semibold underline transition cursor-pointer"
                                 >
                                     Registrati
                                 </button>

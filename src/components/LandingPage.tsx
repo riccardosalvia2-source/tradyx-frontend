@@ -142,25 +142,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     {/* Brand Logo */}
                     <a href="#" className="flex items-center gap-3.5 group">
                         <div className="p-2.5 bg-gradient-to-tr from-cyan-400 via-teal-400 to-indigo-600 rounded-2xl shadow-lg shadow-cyan-500/30 group-hover:scale-105 group-hover:shadow-cyan-500/50 transition-all duration-300">
-                            <BrainCircuit className="w-6 h-6 text-slate-950 font-black" />
+                            <BrainCircuit className="w-6 h-6 text-slate-950 font-semibold" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="text-2xl font-black tracking-tight text-white font-sans">
+                                <span className="text-2xl font-semibold tracking-tight text-white font-sans">
                                     TRADYX
                                 </span>
-                                <span className="px-2 py-0.5 rounded text-[9px] font-mono font-extrabold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 uppercase tracking-wider">
+                                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
                                     FINTECH AI
                                 </span>
                             </div>
-                            <span className="text-[10px] text-slate-400 font-mono tracking-widest uppercase font-semibold block">
+                            <span className="text-xs text-slate-400 font-semibold block">
                                 AI Behavioral Trading Platform
                             </span>
                         </div>
                     </a>
 
                     {/* Desktop Navigation */}
-                    <nav className="hidden md:flex items-center gap-8 text-xs font-mono font-bold text-slate-300 uppercase tracking-wider">
+                    <nav className="hidden md:flex items-center gap-8 text-xs font-bold text-slate-300">
                         <a href="#features" className="hover:text-cyan-400 transition-colors">
                             Funzionalità
                         </a>
@@ -179,7 +179,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="flex items-center gap-3">
                         {authUser ? (
                             <div className="flex items-center gap-3">
-                                <span className="hidden sm:inline-flex items-center gap-2 text-xs font-mono text-emerald-400 font-bold bg-white/[0.03] backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10">
+                                <span className="hidden sm:inline-flex items-center gap-2 text-xs text-emerald-400 font-bold bg-white/[0.03] backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10">
                                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                                     {authUser.full_name || authUser.email}
                                 </span>
@@ -205,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                 <button
                                     type="button"
                                     onClick={onOpenAuthModal}
-                                    className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-400 via-teal-400 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 text-slate-950 font-black text-xs rounded-xl shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all cursor-pointer active:scale-95 group"
+                                    className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-cyan-400 via-teal-400 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 text-slate-950 font-semibold text-xs rounded-xl shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all cursor-pointer active:scale-95 group"
                                 >
                                     <Sparkles className="w-4 h-4 text-slate-950 group-hover:rotate-12 transition-transform" />
                                     <span>Inizia Ora</span>
@@ -228,7 +228,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5 }}
-                            className="inline-flex items-center gap-2.5 px-4 py-2 bg-white/[0.03] backdrop-blur-md border border-cyan-500/30 rounded-full text-cyan-300 text-xs font-mono font-bold shadow-2xl hover:border-cyan-500/50 transition-colors"
+                            className="inline-flex items-center gap-2.5 px-4 py-2 bg-white/[0.03] backdrop-blur-md border border-cyan-500/30 rounded-full text-cyan-300 text-xs font-bold shadow-2xl hover:border-cyan-500/50 transition-colors"
                         >
                             <span className="relative flex h-2.5 w-2.5">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
@@ -243,7 +243,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.6, delay: 0.1 }}
-                            className="text-4xl sm:text-6xl xl:text-7xl font-black text-white tracking-tight leading-[1.08]"
+                            className="text-4xl sm:text-6xl xl:text-7xl font-semibold text-white tracking-tight leading-[1.08]"
                         >
                             Il Sentiment del Trading <br className="hidden sm:inline" />
                             Potenziato dall'
@@ -272,7 +272,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <button
                                 type="button"
                                 onClick={onOpenAuthModal}
-                                className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-cyan-400 via-teal-400 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 text-slate-950 font-black text-sm rounded-2xl transition-all duration-300 shadow-2xl shadow-cyan-500/30 hover:shadow-cyan-500/50 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3 cursor-pointer group"
+                                className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-cyan-400 via-teal-400 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 text-slate-950 font-semibold text-sm rounded-2xl transition-all duration-300 shadow-2xl shadow-cyan-500/30 hover:shadow-cyan-500/50 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3 cursor-pointer group"
                             >
                                 <span>Inizia Gratis Ora</span>
                                 <ArrowRight className="w-4 h-4 text-slate-950 group-hover:translate-x-1 transition-transform" />
@@ -281,7 +281,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <button
                                 type="button"
                                 onClick={onOpenDemo}
-                                className="w-full sm:w-auto px-8 py-4 bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-cyan-500/50 text-white font-extrabold text-sm rounded-2xl transition-all backdrop-blur-md active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer group"
+                                className="w-full sm:w-auto px-8 py-4 bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-cyan-500/50 text-white font-semibold text-sm rounded-2xl transition-all backdrop-blur-md active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer group"
                             >
                                 <BrainCircuit className="w-4 h-4 text-cyan-400 group-hover:rotate-12 transition-transform" />
                                 <span>Prova la Dashboard Live</span>
@@ -293,7 +293,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ duration: 0.6, delay: 0.4 }}
-                            className="pt-6 flex flex-wrap items-center justify-center lg:justify-start gap-6 font-mono text-xs text-slate-400"
+                            className="pt-6 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-400"
                         >
                             <div className="flex items-center gap-2">
                                 <CheckCircle2 className="w-4 h-4 text-cyan-400" />
@@ -350,9 +350,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                         <div className="p-1.5 bg-cyan-500/20 rounded-xl border border-cyan-500/40">
                                             <BrainCircuit className="w-4 h-4 text-cyan-400" />
                                         </div>
-                                        <span className="font-extrabold text-xs tracking-wider">TRADYX PRO</span>
+                                        <span className="font-semibold text-xs">TRADYX PRO</span>
                                     </div>
-                                    <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full text-[9px] font-mono font-bold flex items-center gap-1">
+                                    <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full text-xs font-bold flex items-center gap-1">
                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                                         LIVE
                                     </span>
@@ -365,24 +365,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                                 {/* Floating Live Alert Card */}
                                 <div className="p-3 bg-white/[0.04] backdrop-blur-md border border-white/10 rounded-2xl space-y-2 shadow-2xl">
-                                    <div className="flex items-center justify-between text-[11px] font-mono">
+                                    <div className="flex items-center justify-between text-xs">
                                         <span className="text-cyan-400 font-bold flex items-center gap-1.5">
                                             <Bot className="w-3.5 h-3.5" />
                                             QUASAR AI ALERT
                                         </span>
                                         <span className="text-slate-400">Adesso</span>
                                     </div>
-                                    <p className="text-[11px] text-slate-200 leading-snug font-sans">
+                                    <p className="text-xs text-slate-200 leading-snug font-sans">
                                         Stato emotivo calmo. Rischio da FOMO evitato su BTC/USDT.
                                     </p>
-                                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-1 border-t border-white/10">
+                                    <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-white/10">
                                         <span>WIN RATE: <strong className="text-emerald-400">78%</strong></span>
                                         <span>R:R: <strong className="text-cyan-300">1:3.2</strong></span>
                                     </div>
                                 </div>
 
                                 {/* Phone Bottom Navigation */}
-                                <div className="flex items-center justify-around text-[10px] text-slate-400 font-mono pt-2 border-t border-white/10">
+                                <div className="flex items-center justify-around text-xs text-slate-400 pt-2 border-t border-white/10">
                                     <span className="text-cyan-400 font-bold">Journal</span>
                                     <span>Analytics</span>
                                     <span>AI Coach</span>
@@ -398,21 +398,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* STATS TICKER COUNTER BAR */}
             <section className="py-10 border-y border-white/10 bg-white/[0.01] backdrop-blur-xl">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center font-mono">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center">
                         <div className="space-y-1">
-                            <div className="text-3xl sm:text-4xl font-black text-cyan-400">$2.8M+</div>
+                            <div className="text-3xl sm:text-4xl font-semibold text-cyan-400">$2.8M+</div>
                             <div className="text-xs text-slate-400 font-sans">Perdite da FOMO Evitate</div>
                         </div>
                         <div className="space-y-1">
-                            <div className="text-3xl sm:text-4xl font-black text-purple-400">99.4%</div>
+                            <div className="text-3xl sm:text-4xl font-semibold text-purple-400">99.4%</div>
                             <div className="text-xs text-slate-400 font-sans">Precisione Rilevamento Bias</div>
                         </div>
                         <div className="space-y-1">
-                            <div className="text-3xl sm:text-4xl font-black text-emerald-400">5,400+</div>
+                            <div className="text-3xl sm:text-4xl font-semibold text-emerald-400">5,400+</div>
                             <div className="text-xs text-slate-400 font-sans">Trader Disciplinati Attivi</div>
                         </div>
                         <div className="space-y-1">
-                            <div className="text-3xl sm:text-4xl font-black text-rose-400">4.9 / 5</div>
+                            <div className="text-3xl sm:text-4xl font-semibold text-rose-400">4.9 / 5</div>
                             <div className="text-xs text-slate-400 font-sans">Valutazione della Community</div>
                         </div>
                     </div>
@@ -424,11 +424,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 
                 {/* Section Header */}
                 <div className="text-center space-y-4 max-w-3xl mx-auto">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-cyan-500/10 border border-cyan-500/30 rounded-full text-cyan-400 text-xs font-mono font-bold uppercase">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-cyan-500/10 border border-cyan-500/30 rounded-full text-cyan-400 text-xs font-bold">
                         <Layers className="w-3.5 h-3.5" />
                         Architettura FinTech Modulare
                     </div>
-                    <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+                    <h2 className="text-3xl sm:text-5xl font-semibold text-white tracking-tight">
                         Bento Grid delle Funzionalità Avanzate
                     </h2>
                     <p className="text-sm sm:text-base text-slate-400">
@@ -448,14 +448,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                 <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl text-cyan-400">
                                     <BrainCircuit className="w-6 h-6" />
                                 </div>
-                                <span className="px-3 py-1 bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 rounded-full text-[10px] font-mono font-bold uppercase flex items-center gap-1.5">
+                                <span className="px-3 py-1 bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 rounded-full text-xs font-bold flex items-center gap-1.5">
                                     <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
                                     3D WebGL GLSL Shader
                                 </span>
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-2xl font-black text-white">Quasar Bubble Sentiment Matrix</h3>
+                                <h3 className="text-2xl font-semibold text-white">Quasar Bubble Sentiment Matrix</h3>
                                 <p className="text-sm text-slate-300 leading-relaxed font-sans">
                                     L'orbe WebGL tridimensionale reagisce istantaneamente alle tue operazioni di trading. Modifica colore, velocità di rotazione e turbolenza in base alla stabilità emotiva e al livello di rischio del portafoglio.
                                 </p>
@@ -463,17 +463,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         </div>
 
                         {/* Interactive Metric Pills */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs pt-4 border-t border-white/10">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-4 border-t border-white/10">
                             <div className="p-3 bg-white/[0.02] border border-white/10 rounded-2xl">
-                                <div className="text-slate-400 text-[10px]">TURBOLENZA:</div>
+                                <div className="text-slate-400 text-xs">TURBOLENZA:</div>
                                 <div className="text-cyan-400 font-bold text-sm">0.15 (Stabile)</div>
                             </div>
                             <div className="p-3 bg-white/[0.02] border border-white/10 rounded-2xl">
-                                <div className="text-slate-400 text-[10px]">GLOW RATE:</div>
+                                <div className="text-slate-400 text-xs">GLOW RATE:</div>
                                 <div className="text-emerald-400 font-bold text-sm">1.3x Optimal</div>
                             </div>
                             <div className="p-3 bg-white/[0.02] border border-white/10 rounded-2xl">
-                                <div className="text-slate-400 text-[10px]">BIAS STATUS:</div>
+                                <div className="text-slate-400 text-xs">BIAS STATUS:</div>
                                 <div className="text-purple-400 font-bold text-sm">98.5% Clear</div>
                             </div>
                         </div>
@@ -487,14 +487,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-xl font-black text-white">Cost of Emotion Breakdown</h3>
+                                <h3 className="text-xl font-semibold text-white">Cost of Emotion Breakdown</h3>
                                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
                                     Calcola esattamente in dollari ($) l'impatto finanziario delle decisioni emotive (FOMO, Avidità, Revenge Trading) rispetto alle entrate disciplinate.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="p-4 bg-white/[0.02] border border-white/10 rounded-2xl space-y-2 font-mono text-xs">
+                        <div className="p-4 bg-white/[0.02] border border-white/10 rounded-2xl space-y-2 text-xs">
                             <div className="flex justify-between text-slate-400">
                                 <span>Perdite Emotive:</span>
                                 <span className="text-rose-400 font-bold">-$2,800.00</span>
@@ -518,7 +518,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-xl font-black text-white">Google Gemini AI Coach</h3>
+                                <h3 className="text-xl font-semibold text-white">Google Gemini AI Coach</h3>
                                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
                                     Un personal coach virtuale integrato che analizza la tua cronologia, rileva pattern comportamentali negativi ed interviene prima che tu commetta errori fatali.
                                 </p>
@@ -526,11 +526,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         </div>
 
                         <div className="p-3.5 bg-purple-950/40 border border-purple-500/30 rounded-2xl space-y-1 text-xs">
-                            <div className="text-purple-300 font-mono font-bold flex items-center gap-1.5">
+                            <div className="text-purple-300 font-bold flex items-center gap-1.5">
                                 <Sparkles className="w-3.5 h-3.5" />
                                 Prompt Interattivo AI:
                             </div>
-                            <p className="text-slate-300 text-[11px]">
+                            <p className="text-slate-300 text-xs">
                                 "Attenzione: hai aperto 3 trade consecutivi in 15 minuti. Pausa di 20 min raccomandata."
                             </p>
                         </div>
@@ -544,21 +544,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-xl font-black text-white">Expectancy & $EV Matrix</h3>
+                                <h3 className="text-xl font-semibold text-white">Expectancy & $EV Matrix</h3>
                                 <p className="text-xs text-slate-300 leading-relaxed font-sans">
                                     Valuta la matematica dietro al tuo edge: Win Rate %, Risk/Reward reale e Valore Atteso Statistico ($EV) per ogni singolo trade.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                             <div className="p-3 bg-white/[0.02] border border-white/10 rounded-xl">
-                                <span className="text-[10px] text-slate-400">WIN RATE</span>
-                                <div className="text-white font-black text-sm">68.4%</div>
+                                <span className="text-xs text-slate-400">WIN RATE</span>
+                                <div className="text-white font-semibold text-sm">68.4%</div>
                             </div>
                             <div className="p-3 bg-white/[0.02] border border-white/10 rounded-xl">
-                                <span className="text-[10px] text-slate-400">$EV / TRADE</span>
-                                <div className="text-emerald-400 font-black text-sm">+$245.80</div>
+                                <span className="text-xs text-slate-400">$EV / TRADE</span>
+                                <div className="text-emerald-400 font-semibold text-sm">+$245.80</div>
                             </div>
                         </div>
                     </div>
@@ -570,30 +570,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                 <div className="p-3 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl text-indigo-400">
                                     <Layers className="w-6 h-6" />
                                 </div>
-                                <span className="px-3 py-1 bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 rounded-full text-[10px] font-mono font-bold uppercase">
+                                <span className="px-3 py-1 bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 rounded-full text-xs font-bold">
                                     Monte Carlo Stochastic Simulation
                                 </span>
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-2xl font-black text-white">Quant Backtesting & Drawdown Curve</h3>
+                                <h3 className="text-2xl font-semibold text-white">Quant Backtesting & Drawdown Curve</h3>
                                 <p className="text-sm text-slate-300 leading-relaxed font-sans">
                                     Simula migliaia di scenari stocastici sui dati storici di mercato per verificare la solidità della tua strategia prima di rischiare capitale reale sul mercato.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="p-4 bg-white/[0.02] border border-white/10 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+                        <div className="p-4 bg-white/[0.02] border border-white/10 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                             <div>
-                                <div className="text-slate-400 text-[10px]">MAX DRAWDOWN STIMATO:</div>
+                                <div className="text-slate-400 text-xs">MAX DRAWDOWN STIMATO:</div>
                                 <div className="text-amber-400 font-bold text-sm">-6.2% Max</div>
                             </div>
                             <div>
-                                <div className="text-slate-400 text-[10px]">SHARPE RATIO:</div>
+                                <div className="text-slate-400 text-xs">SHARPE RATIO:</div>
                                 <div className="text-cyan-300 font-bold text-sm">2.42 (High Edge)</div>
                             </div>
                             <div>
-                                <div className="text-slate-400 text-[10px]">PROFIT FACTOR:</div>
+                                <div className="text-slate-400 text-xs">PROFIT FACTOR:</div>
                                 <div className="text-emerald-400 font-bold text-sm">3.18</div>
                             </div>
                         </div>
@@ -608,11 +608,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
                     
                     <div className="text-center space-y-3 max-w-2xl mx-auto">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-purple-500/10 border border-purple-500/30 rounded-full text-purple-300 text-xs font-mono font-bold uppercase">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-purple-500/10 border border-purple-500/30 rounded-full text-purple-300 text-xs font-bold">
                             <BrainCircuit className="w-4 h-4 text-purple-400" />
                             Dimostrazione Visuale 3D WebGL
                         </div>
-                        <h2 className="text-3xl sm:text-4xl font-black text-white">
+                        <h2 className="text-3xl sm:text-4xl font-semibold text-white">
                             Quasar 3D Behavioral Matrix Live
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-400">
@@ -633,11 +633,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                         : 'bg-white/[0.02] border-white/10 text-slate-400 hover:text-white hover:border-white/20'
                                 }`}
                             >
-                                <div className="flex items-center gap-2 font-bold text-sm text-rose-400 font-mono">
+                                <div className="flex items-center gap-2 font-bold text-sm text-rose-400">
                                     <Flame className="w-4 h-4" />
                                     FOMO Trading
                                 </div>
-                                <div className="text-[11px] text-slate-400">Inseguimento impulsivo</div>
+                                <div className="text-xs text-slate-400">Inseguimento impulsivo</div>
                             </button>
 
                             <button
@@ -649,11 +649,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                         : 'bg-white/[0.02] border-white/10 text-slate-400 hover:text-white hover:border-white/20'
                                 }`}
                             >
-                                <div className="flex items-center gap-2 font-bold text-sm text-purple-400 font-mono">
+                                <div className="flex items-center gap-2 font-bold text-sm text-purple-400">
                                     <AlertTriangle className="w-4 h-4" />
                                     Revenge Trading
                                 </div>
-                                <div className="text-[11px] text-slate-400">Recupero rabbioso</div>
+                                <div className="text-xs text-slate-400">Recupero rabbioso</div>
                             </button>
 
                             <button
@@ -665,11 +665,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                         : 'bg-white/[0.02] border-white/10 text-slate-400 hover:text-white hover:border-white/20'
                                 }`}
                             >
-                                <div className="flex items-center gap-2 font-bold text-sm text-cyan-400 font-mono">
+                                <div className="flex items-center gap-2 font-bold text-sm text-cyan-400">
                                     <ShieldCheck className="w-4 h-4" />
                                     Trading Disciplinato
                                 </div>
-                                <div className="text-[11px] text-slate-400">Rispetto del Plan</div>
+                                <div className="text-xs text-slate-400">Rispetto del Plan</div>
                             </button>
                         </div>
 
@@ -682,32 +682,32 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                             <div className="lg:col-span-6 space-y-6">
                                 <div className="space-y-2">
-                                    <span className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase font-mono border ${currentDemo.badgeBg} ${currentDemo.badgeText} ${currentDemo.borderColor}`}>
+                                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${currentDemo.badgeBg} ${currentDemo.badgeText} ${currentDemo.borderColor}`}>
                                         STATO COMPORTAMENTALE RILEVATO
                                     </span>
-                                    <h3 className="text-lg sm:text-xl font-black text-white pt-1">
+                                    <h3 className="text-lg sm:text-xl font-semibold text-white pt-1">
                                         {currentDemo.title}
                                     </h3>
                                 </div>
 
                                 <div className="p-4 bg-white/[0.03] border border-white/10 rounded-2xl space-y-2.5 text-xs leading-relaxed">
-                                    <div className="flex items-center gap-2 font-mono font-bold text-cyan-400">
+                                    <div className="flex items-center gap-2 font-bold text-cyan-400">
                                         <Bot className="w-4 h-4" />
                                         Simulated AI Coach Feedback:
                                     </div>
                                     <p className="text-slate-200 font-sans">{currentDemo.advice}</p>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                     <div className="p-3 bg-white/[0.02] border border-white/10 rounded-xl">
-                                        <span className="text-[10px] text-slate-400">PNL STIMATO</span>
-                                        <div className={`font-extrabold text-sm ${currentDemo.pnl.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                        <span className="text-xs text-slate-400">PNL STIMATO</span>
+                                        <div className={`font-semibold text-sm ${currentDemo.pnl.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}`}>
                                             {currentDemo.pnl}
                                         </div>
                                     </div>
                                     <div className="p-3 bg-white/[0.02] border border-white/10 rounded-xl">
-                                        <span className="text-[10px] text-slate-400">WIN RATE %</span>
-                                        <div className="font-extrabold text-sm text-white">{currentDemo.winRate}</div>
+                                        <span className="text-xs text-slate-400">WIN RATE %</span>
+                                        <div className="font-semibold text-sm text-white">{currentDemo.winRate}</div>
                                     </div>
                                 </div>
                             </div>
@@ -722,11 +722,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* SOCIAL PROOF & VERIFIED TESTIMONIALS */}
             <section id="testimonials" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 space-y-12 z-10 relative">
                 <div className="text-center space-y-4 max-w-2xl mx-auto">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-mono font-bold uppercase">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-bold">
                         <Users className="w-4 h-4" />
                         Community & Social Proof
                     </div>
-                    <h2 className="text-3xl sm:text-4xl font-black text-white">
+                    <h2 className="text-3xl sm:text-4xl font-semibold text-white">
                         Scelto da oltre 5,000 Trader Professionisti
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-400">
@@ -749,12 +749,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             </p>
                         </div>
                         <div className="flex items-center gap-3 pt-4 border-t border-white/10">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-600 flex items-center justify-center font-bold text-slate-950 font-mono text-sm">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-600 flex items-center justify-center font-bold text-slate-950 text-sm">
                                 MP
                             </div>
                             <div>
                                 <div className="text-xs font-bold text-white">Marco P.</div>
-                                <div className="text-[10px] text-cyan-400 font-mono">Trader Crypto & Forex</div>
+                                <div className="text-xs text-cyan-400">Trader Crypto & Forex</div>
                             </div>
                         </div>
                     </div>
@@ -772,12 +772,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             </p>
                         </div>
                         <div className="flex items-center gap-3 pt-4 border-t border-white/10">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-400 to-rose-600 flex items-center justify-center font-bold text-slate-950 font-mono text-sm">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-400 to-rose-600 flex items-center justify-center font-bold text-slate-950 text-sm">
                                 GVR
                             </div>
                             <div>
                                 <div className="text-xs font-bold text-white">Gianluca V.</div>
-                                <div className="text-[10px] text-purple-400 font-mono">Prop Firm Funded Trader</div>
+                                <div className="text-xs text-purple-400">Prop Firm Funded Trader</div>
                             </div>
                         </div>
                     </div>
@@ -795,12 +795,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             </p>
                         </div>
                         <div className="flex items-center gap-3 pt-4 border-t border-white/10">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-400 to-cyan-600 flex items-center justify-center font-bold text-slate-950 font-mono text-sm">
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-400 to-cyan-600 flex items-center justify-center font-bold text-slate-950 text-sm">
                                 SDB
                             </div>
                             <div>
                                 <div className="text-xs font-bold text-white">Stefano D.</div>
-                                <div className="text-[10px] text-emerald-400 font-mono">Quant & Algorithmic Trader</div>
+                                <div className="text-xs text-emerald-400">Quant & Algorithmic Trader</div>
                             </div>
                         </div>
                     </div>
@@ -813,11 +813,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
                     
                     <div className="text-center space-y-4 max-w-2xl mx-auto">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-cyan-500/10 border border-cyan-500/30 rounded-full text-cyan-400 text-xs font-mono font-bold uppercase">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-cyan-500/10 border border-cyan-500/30 rounded-full text-cyan-400 text-xs font-bold">
                             <Award className="w-4 h-4" />
                             Piani di Abbonamento
                         </div>
-                        <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+                        <h2 className="text-3xl sm:text-5xl font-semibold text-white tracking-tight">
                             Scegli il piano adatto alle tue ambizioni
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-400">
@@ -831,10 +831,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <div className="glass-card glass-card-hover rounded-3xl p-8 flex flex-col justify-between space-y-8">
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <h3 className="text-xl font-black text-white">Starter Free</h3>
-                                    <p className="text-xs text-slate-400 font-mono">Per iniziare il monitoraggio</p>
+                                    <h3 className="text-xl font-semibold text-white">Starter Free</h3>
+                                    <p className="text-xs text-slate-400">Per iniziare il monitoraggio</p>
                                 </div>
-                                <div className="text-4xl font-black text-white font-mono">
+                                <div className="text-4xl font-semibold text-white">
                                     $0 <span className="text-xs font-normal text-slate-400">/mese</span>
                                 </div>
                                 <ul className="space-y-3 text-xs text-slate-300 font-sans">
@@ -856,16 +856,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                         {/* PLAN 2: Pro Trader (Featured) */}
                         <div className="glass-card rounded-3xl p-8 flex flex-col justify-between space-y-8 border-2 border-cyan-500 shadow-2xl shadow-cyan-500/20 relative">
-                            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-cyan-400 to-indigo-600 text-slate-950 text-[10px] font-black uppercase tracking-wider rounded-full shadow-lg">
+                            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-cyan-400 to-indigo-600 text-slate-950 text-xs font-semibold rounded-full shadow-lg">
                                 PIÙ POPOLARE
                             </div>
 
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <h3 className="text-xl font-black text-white">Pro Trader</h3>
-                                    <p className="text-xs text-cyan-300 font-mono">Per trader orientati alla disciplina</p>
+                                    <h3 className="text-xl font-semibold text-white">Pro Trader</h3>
+                                    <p className="text-xs text-cyan-300">Per trader orientati alla disciplina</p>
                                 </div>
-                                <div className="text-4xl font-black text-white font-mono">
+                                <div className="text-4xl font-semibold text-white">
                                     $9.99 <span className="text-xs font-normal text-slate-400">/mese</span>
                                 </div>
                                 <ul className="space-y-3 text-xs text-slate-200 font-sans">
@@ -879,7 +879,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <button
                                 type="button"
                                 onClick={onOpenAuthModal}
-                                className="w-full py-4 bg-gradient-to-r from-cyan-400 via-teal-400 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 text-slate-950 font-black text-xs rounded-xl shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all text-center flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                                className="w-full py-4 bg-gradient-to-r from-cyan-400 via-teal-400 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 text-slate-950 font-semibold text-xs rounded-xl shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all text-center flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                             >
                                 <span>Attiva Pro Trader</span>
                                 <Sparkles className="w-4 h-4 text-slate-950" />
@@ -890,10 +890,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <div className="glass-card glass-card-hover rounded-3xl p-8 flex flex-col justify-between space-y-8">
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <h3 className="text-xl font-black text-white">Quant VIP</h3>
-                                    <p className="text-xs text-purple-300 font-mono">Per sistematici e gestori quantitativi</p>
+                                    <h3 className="text-xl font-semibold text-white">Quant VIP</h3>
+                                    <p className="text-xs text-purple-300">Per sistematici e gestori quantitativi</p>
                                 </div>
-                                <div className="text-4xl font-black text-white font-mono">
+                                <div className="text-4xl font-semibold text-white">
                                     $19.99 <span className="text-xs font-normal text-slate-400">/mese</span>
                                 </div>
                                 <ul className="space-y-3 text-xs text-slate-300 font-sans">
@@ -906,7 +906,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <button
                                 type="button"
                                 onClick={onOpenAuthModal}
-                                className="w-full py-3.5 bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 font-bold text-xs rounded-xl transition-all text-center flex items-center justify-center gap-2 cursor-pointer active:scale-95 font-mono"
+                                className="w-full py-3.5 bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-700 font-bold text-xs rounded-xl transition-all text-center flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                             >
                                 <span>Diventa Quant VIP</span>
                                 <Sparkles className="w-3.5 h-3.5" />
@@ -918,10 +918,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </section>
 
             {/* FOOTER LEGALE */}
-            <footer className="border-t border-white/10 pt-16 pb-8 max-w-7xl mx-auto px-4 sm:px-6 font-mono text-xs space-y-8 z-10 relative">
+            <footer className="border-t border-white/10 pt-16 pb-8 max-w-7xl mx-auto px-4 sm:px-6 text-xs space-y-8 z-10 relative">
                 
-                <div className="p-5 bg-white/[0.02] border border-white/10 rounded-2xl text-[11px] text-slate-400 leading-relaxed space-y-2 font-sans">
-                    <div className="flex items-center gap-2 text-rose-400 font-bold font-mono uppercase text-xs">
+                <div className="p-5 bg-white/[0.02] border border-white/10 rounded-2xl text-xs text-slate-400 leading-relaxed space-y-2 font-sans">
+                    <div className="flex items-center gap-2 text-rose-400 font-bold text-xs">
                         <Shield className="w-4 h-4 text-rose-400" />
                         <span>Avviso sui Rischi Finanziari (Financial Risk Disclaimer)</span>
                     </div>
@@ -930,7 +930,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-400 border-t border-white/10 pt-8 font-mono text-[11px]">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-400 border-t border-white/10 pt-8 text-xs">
                     <div>
                         © 2026 TRADYX AI Inc. Tutti i diritti riservati.
                     </div>

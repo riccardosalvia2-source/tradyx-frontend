@@ -383,7 +383,7 @@ export const TradeForm: React.FC = () => {
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={isUploadingOcr}
-                            className="px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border glass-subcard text-emerald-400 hover:text-white"
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border glass-subcard text-emerald-400 hover:text-white"
                             title="Carica screenshot TradingView o broker per estrazione OCR"
                         >
                             <Camera className="w-3.5 h-3.5" />
@@ -400,7 +400,7 @@ export const TradeForm: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setScreenshotPreview(null)}
-                                    className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center text-[9px] font-bold shadow hover:bg-rose-500 transition cursor-pointer"
+                                    className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shadow hover:bg-rose-500 transition cursor-pointer"
                                     title="Rimuovi screenshot"
                                 >
                                     <X className="w-2.5 h-2.5" />
@@ -412,7 +412,7 @@ export const TradeForm: React.FC = () => {
                     <button
                         type="button"
                         onClick={handleVoiceJournaling}
-                        className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
                             isListening 
                                 ? 'bg-[#10B981] hover:bg-[#059669] text-white border-[#10B981] animate-pulse shadow-lg shadow-[#10B981]/30' 
                                 : 'glass-subcard text-cyan-300 hover:text-white'
@@ -428,12 +428,12 @@ export const TradeForm: React.FC = () => {
             {/* NOTE VOCALI / DETTATURA (Textarea editabile con pulsanti "Applica ai campi" e "Cancella testo") */}
             <div className="p-3.5 rounded-2xl glass-subcard border border-cyan-500/25 space-y-2">
                 <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-mono uppercase font-bold text-cyan-300 tracking-wider flex items-center gap-1.5">
+                    <label className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
                         <span>NOTE VOCALI / DETTATURA</span>
                     </label>
                     {isListening && (
-                        <span className="text-[10px] font-mono text-[#10B981] font-bold animate-pulse">
+                        <span className="text-xs text-[#10B981] font-bold animate-pulse">
                             ● In ascolto continuo... Tocca per terminare
                         </span>
                     )}
@@ -444,7 +444,7 @@ export const TradeForm: React.FC = () => {
                     value={voiceTranscript}
                     onChange={(e) => setVoiceTranscript(e.target.value)}
                     placeholder="Parla al microfono o digita qui per modificare liberamente la trascrizione vocale..."
-                    className="w-full p-2.5 rounded-xl glass-subcard text-white text-xs font-mono placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none transition-colors resize-none leading-relaxed"
+                    className="w-full p-2.5 rounded-xl glass-subcard text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none transition-colors resize-none leading-relaxed"
                 />
 
                 <div className="flex items-center gap-2">
@@ -452,7 +452,7 @@ export const TradeForm: React.FC = () => {
                         type="button"
                         onClick={handleApplyTranscript}
                         disabled={!voiceTranscript.trim()}
-                        className="flex-1 py-1.5 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow active:scale-95"
+                        className="flex-1 py-1.5 px-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow active:scale-95"
                     >
                         <Sparkles className="w-3 h-3 text-cyan-200" />
                         <span>Applica ai campi</span>
@@ -462,7 +462,7 @@ export const TradeForm: React.FC = () => {
                         type="button"
                         onClick={handleClearTranscript}
                         disabled={!voiceTranscript}
-                        className="py-1.5 px-3 rounded-lg glass-subcard text-slate-300 hover:text-white border border-white/10 font-mono text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                        className="py-1.5 px-3 rounded-lg glass-subcard text-slate-300 hover:text-white border border-white/10 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
                     >
                         <X className="w-3 h-3 text-slate-400" />
                         <span>Cancella testo</span>
@@ -471,7 +471,7 @@ export const TradeForm: React.FC = () => {
             </div>
 
             {feedback && (
-                <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-xs flex items-center gap-2">
+                <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{feedback}</span>
                 </div>
@@ -479,7 +479,7 @@ export const TradeForm: React.FC = () => {
 
             {/* Quick Test Presets */}
             <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase text-slate-400">Quick Test Preset Triggers:</div>
+                <div className="text-xs font-semibold text-slate-400">Quick Test Preset Triggers:</div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <button
                         type="button"
@@ -519,7 +519,7 @@ export const TradeForm: React.FC = () => {
                             type="text"
                             value={assetPair}
                             onChange={(e) => setAssetPair(e.target.value.toUpperCase())}
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         />
                     </div>
                     <div>
@@ -529,7 +529,7 @@ export const TradeForm: React.FC = () => {
                         <select
                             value={direction}
                             onChange={(e) => setDirection(e.target.value as TradeDirection)}
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         >
                             <option value="LONG">LONG</option>
                             <option value="SHORT">SHORT</option>
@@ -543,7 +543,7 @@ export const TradeForm: React.FC = () => {
                             value={entryPrice}
                             onChange={(e) => setEntryPrice(e.target.value)}
                             placeholder="Opzionale se c'è PnL"
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         />
                     </div>
                     <div>
@@ -554,7 +554,7 @@ export const TradeForm: React.FC = () => {
                             value={pnl}
                             onChange={(e) => setPnl(e.target.value)}
                             placeholder="Es. +500 o -200"
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm font-mono focus:border-emerald-500 outline-none w-full"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         />
                     </div>
                 </div>
@@ -567,7 +567,7 @@ export const TradeForm: React.FC = () => {
                             step="any"
                             value={exitPrice}
                             onChange={(e) => setExitPrice(e.target.value)}
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         />
                     </div>
                     <div>
@@ -577,7 +577,7 @@ export const TradeForm: React.FC = () => {
                             step="0.1"
                             value={positionSize}
                             onChange={(e) => setPositionSize(e.target.value)}
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         />
                     </div>
                     <div>
@@ -585,7 +585,7 @@ export const TradeForm: React.FC = () => {
                         <select
                             value={emotionalState}
                             onChange={(e) => setEmotionalState(e.target.value as EmotionalState)}
-                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                            className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                         >
                             <option value="Calm">Calm (Cool/Disciplined)</option>
                             <option value="Disciplined">Disciplined</option>
@@ -604,13 +604,13 @@ export const TradeForm: React.FC = () => {
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="Log psychological notes or setup triggers..."
-                        className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full font-mono"
+                        className="glass-subcard text-white rounded-xl h-11 px-3 text-sm focus:border-emerald-500 outline-none w-full"
                     />
                 </div>
 
                 <button
                     type="submit"
-                    className="w-full min-h-[48px] py-3 text-white font-mono font-bold rounded-2xl transition shadow-lg cursor-pointer bg-[#10B981] hover:bg-[#059669] shadow-[#10B981]/20 active:scale-[0.99]"
+                    className="w-full min-h-[48px] py-3 text-white font-bold rounded-2xl transition shadow-lg cursor-pointer bg-[#10B981] hover:bg-[#059669] shadow-[#10B981]/20 active:scale-[0.99]"
                 >
                     COMMIT SESSION LOG
                 </button>

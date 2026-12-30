@@ -80,7 +80,7 @@ export const BacktestStudio: React.FC = () => {
                         <Sliders className="w-5 h-5 text-cyan-400 shrink-0" />
                         <span>Quantitative Backtest Parameters</span>
                     </h3>
-                    <span className="text-[11px] text-slate-500 font-mono">150 Historical Candles • Vectorized Engine</span>
+                    <span className="text-xs text-slate-500">150 Historical Candles • Vectorized Engine</span>
                 </div>
 
                 <form onSubmit={(e) => { e.preventDefault(); handleRunBacktest(); }} className="space-y-4">
@@ -102,7 +102,7 @@ export const BacktestStudio: React.FC = () => {
                                 type="number"
                                 value={config.initialCapital}
                                 onChange={(e) => setConfig({ ...config, initialCapital: Number(e.target.value) })}
-                                className="bg-slate-900 border border-slate-700 text-white rounded-xl h-11 px-3 text-sm font-mono focus:border-cyan-500 outline-none w-full"
+                                className="bg-slate-900 border border-slate-700 text-white rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
                                 required
                             />
                         </div>
@@ -146,7 +146,7 @@ export const BacktestStudio: React.FC = () => {
                                     step="0.1"
                                     value={config.buyDipPercentage}
                                     onChange={(e) => setConfig({ ...config, buyDipPercentage: Number(e.target.value) })}
-                                    className="bg-slate-900 border border-slate-700 text-cyan-400 font-mono rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
+                                    className="bg-slate-900 border border-slate-700 text-cyan-400 rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
                                     required
                                 />
                                 <span className="absolute right-3 top-3 text-xs text-slate-500">%</span>
@@ -163,7 +163,7 @@ export const BacktestStudio: React.FC = () => {
                                     step="0.1"
                                     value={config.takeProfitPercentage}
                                     onChange={(e) => setConfig({ ...config, takeProfitPercentage: Number(e.target.value) })}
-                                    className="bg-slate-900 border border-slate-700 text-emerald-400 font-mono rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
+                                    className="bg-slate-900 border border-slate-700 text-emerald-400 rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
                                     required
                                 />
                                 <span className="absolute right-3 top-3 text-xs text-slate-500">%</span>
@@ -180,7 +180,7 @@ export const BacktestStudio: React.FC = () => {
                                     step="0.1"
                                     value={config.stopLossPercentage}
                                     onChange={(e) => setConfig({ ...config, stopLossPercentage: Number(e.target.value) })}
-                                    className="bg-slate-900 border border-slate-700 text-rose-400 font-mono rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
+                                    className="bg-slate-900 border border-slate-700 text-rose-400 rounded-xl h-11 px-3 text-sm focus:border-cyan-500 outline-none w-full"
                                     required
                                 />
                                 <span className="absolute right-3 top-3 text-xs text-slate-500">%</span>
@@ -227,67 +227,67 @@ export const BacktestStudio: React.FC = () => {
                         
                         {/* Net Profit & ROI */}
                         <div className="bg-slate-900/80 border border-slate-800 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between shadow-lg min-w-0 break-words">
-                            <div className="text-[10px] font-extrabold uppercase font-mono text-slate-400 tracking-wider">Net Profit</div>
-                            <div className={`text-base sm:text-lg font-bold font-mono tracking-tight mt-1 min-w-0 break-words ${results.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                            <div className="text-xs font-semibold text-slate-400">Net Profit</div>
+                            <div className={`text-base sm:text-lg font-bold tracking-tight mt-1 min-w-0 break-words ${results.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                                 {results.netProfit >= 0 ? `+$${results.netProfit.toLocaleString()}` : `-$${Math.abs(results.netProfit).toLocaleString()}`}
                             </div>
-                            <div className={`text-xs font-mono font-bold mt-1 ${results.roiPercentage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                            <div className={`text-xs font-bold mt-1 ${results.roiPercentage >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                                 {results.roiPercentage >= 0 ? `+${results.roiPercentage}% ROI` : `${results.roiPercentage}% ROI`}
                             </div>
                         </div>
 
                         {/* Final Capital */}
                         <div className="bg-slate-900/80 border border-slate-800 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between shadow-lg min-w-0 break-words">
-                            <div className="text-[10px] font-extrabold uppercase font-mono text-slate-400 tracking-wider">Final Equity</div>
-                            <div className="text-base sm:text-lg font-bold font-mono tracking-tight text-white mt-1 min-w-0 break-words">
+                            <div className="text-xs font-semibold text-slate-400">Final Equity</div>
+                            <div className="text-base sm:text-lg font-bold tracking-tight text-white mt-1 min-w-0 break-words">
                                 ${results.finalCapital.toLocaleString()}
                             </div>
-                            <div className="text-xs text-slate-400 font-mono mt-1 truncate">
+                            <div className="text-xs text-slate-400 mt-1 truncate">
                                 Start: ${results.initialCapital.toLocaleString()}
                             </div>
                         </div>
 
                         {/* Win Rate */}
                         <div className="bg-slate-900/80 border border-slate-800 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between shadow-lg min-w-0 break-words">
-                            <div className="text-[10px] font-extrabold uppercase font-mono text-slate-400 tracking-wider">Win Rate</div>
-                            <div className="text-base sm:text-lg font-bold font-mono tracking-tight text-cyan-400 mt-1">
+                            <div className="text-xs font-semibold text-slate-400">Win Rate</div>
+                            <div className="text-base sm:text-lg font-bold tracking-tight text-cyan-400 mt-1">
                                 {results.winRate}%
                             </div>
-                            <div className="text-xs text-slate-400 font-mono mt-1 truncate">
+                            <div className="text-xs text-slate-400 mt-1 truncate">
                                 {results.winningTrades}W / {results.losingTrades}L ({results.totalTrades})
                             </div>
                         </div>
 
                         {/* Profit Factor */}
                         <div className="bg-slate-900/80 border border-slate-800 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between shadow-lg min-w-0 break-words">
-                            <div className="text-[10px] font-extrabold uppercase font-mono text-slate-400 tracking-wider">Profit Factor</div>
-                            <div className="text-base sm:text-lg font-bold font-mono tracking-tight text-amber-400 mt-1">
+                            <div className="text-xs font-semibold text-slate-400">Profit Factor</div>
+                            <div className="text-base sm:text-lg font-bold tracking-tight text-amber-400 mt-1">
                                 {results.profitFactor}
                             </div>
-                            <div className="text-xs text-slate-400 font-mono mt-1">
+                            <div className="text-xs text-slate-400 mt-1">
                                 Gross Profit / Loss
                             </div>
                         </div>
 
                         {/* Max Drawdown % */}
                         <div className="bg-slate-900/80 border border-slate-800 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between shadow-lg min-w-0 break-words">
-                            <div className="text-[10px] font-extrabold uppercase font-mono text-slate-400 tracking-wider">Max Drawdown</div>
-                            <div className="text-base sm:text-lg font-bold font-mono tracking-tight text-rose-400 mt-1 flex items-center gap-1">
+                            <div className="text-xs font-semibold text-slate-400">Max Drawdown</div>
+                            <div className="text-base sm:text-lg font-bold tracking-tight text-rose-400 mt-1 flex items-center gap-1">
                                 <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
                                 <span>-{results.maxDrawdown}%</span>
                             </div>
-                            <div className="text-xs text-slate-400 font-mono mt-1 truncate">
+                            <div className="text-xs text-slate-400 mt-1 truncate">
                                 -${results.maxDrawdownAmount.toLocaleString()} Peak
                             </div>
                         </div>
 
                         {/* Total Trades */}
                         <div className="bg-slate-900/80 border border-slate-800 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between shadow-lg min-w-0 break-words">
-                            <div className="text-[10px] font-extrabold uppercase font-mono text-slate-400 tracking-wider">Simulated Trades</div>
-                            <div className="text-base sm:text-lg font-bold font-mono tracking-tight text-purple-400 mt-1">
+                            <div className="text-xs font-semibold text-slate-400">Simulated Trades</div>
+                            <div className="text-base sm:text-lg font-bold tracking-tight text-purple-400 mt-1">
                                 {results.totalTrades}
                             </div>
-                            <div className="text-xs text-slate-400 font-mono mt-1">
+                            <div className="text-xs text-slate-400 mt-1">
                                 Trades Executed
                             </div>
                         </div>
@@ -301,11 +301,11 @@ export const BacktestStudio: React.FC = () => {
                                     <Activity className="w-5 h-5" />
                                 </div>
                                 <div>
-                                    <h4 className="text-sm sm:text-base font-extrabold text-white">Backtesting Equity Curve & Peak-to-Trough Drawdown</h4>
-                                    <p className="text-xs text-slate-400 font-mono">Curva azionaria dinamica calcolata sui trade simulati</p>
+                                    <h4 className="text-sm sm:text-base font-semibold text-white">Backtesting Equity Curve & Peak-to-Trough Drawdown</h4>
+                                    <p className="text-xs text-slate-400">Curva azionaria dinamica calcolata sui trade simulati</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-4 text-xs font-mono">
+                            <div className="flex items-center gap-4 text-xs">
                                 <div className="flex items-center gap-1.5 text-cyan-400">
                                     <span className="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
                                     <span>Equity ($)</span>
@@ -402,9 +402,9 @@ export const BacktestStudio: React.FC = () => {
                         </div>
 
                         <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 scrollbar-thin">
-                            <table className="w-full min-w-[540px] text-left text-xs font-mono">
+                            <table className="w-full min-w-[540px] text-left text-xs">
                                 <thead>
-                                    <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                                    <tr className="border-b border-slate-800 text-slate-400 text-xs">
                                         <th className="py-2.5 px-3">Trade ID</th>
                                         <th className="py-2.5 px-3">Entry Price</th>
                                         <th className="py-2.5 px-3">Exit Price</th>
@@ -421,14 +421,14 @@ export const BacktestStudio: React.FC = () => {
                                                 <td className="py-2.5 px-3 text-slate-300 font-bold">{tr.id}</td>
                                                 <td className="py-2.5 px-3 text-slate-200">${tr.entryPrice.toLocaleString()}</td>
                                                 <td className="py-2.5 px-3 text-slate-200">${tr.exitPrice.toLocaleString()}</td>
-                                                <td className={`py-2.5 px-3 font-extrabold ${isWin ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                                <td className={`py-2.5 px-3 font-semibold ${isWin ? 'text-emerald-400' : 'text-rose-400'}`}>
                                                     {isWin ? `+$${tr.pnl.toLocaleString()}` : `-$${Math.abs(tr.pnl).toLocaleString()}`}
                                                 </td>
                                                 <td className={`py-2.5 px-3 font-bold ${isWin ? 'text-emerald-400' : 'text-rose-400'}`}>
                                                     {isWin ? `+${tr.pnlPercentage}%` : `${tr.pnlPercentage}%`}
                                                 </td>
                                                 <td className="py-2.5 px-3">
-                                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
                                                         tr.reason === 'TAKE_PROFIT' 
                                                             ? 'bg-emerald-950 text-emerald-400 border-emerald-800' 
                                                             : tr.reason === 'STOP_LOSS' 

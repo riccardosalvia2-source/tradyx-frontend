@@ -112,7 +112,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                 }`}
                             />
                             <span
-                                className={`text-[10px] font-black tracking-wider ${
+                                className={`text-xs font-semibold ${
                                     !isPlaying
                                         ? 'text-muted'
                                         : 'text-text'
@@ -156,13 +156,13 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                         key={`${asset.symbol}-${idx}`}
                                         type="button"
                                         onClick={() => onSelectAsset(asset)}
-                                        className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-line hover:bg-raised transition cursor-pointer text-[11px] shrink-0"
+                                        className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-line hover:bg-raised transition cursor-pointer text-xs shrink-0"
                                     >
                                         <span className="font-bold text-muted">{display}</span>
                                         {hasPrice ? (
                                             <>
                                                 <span
-                                                    className={`font-black tabular-nums transition-colors duration-200 ${
+                                                    className={`font-semibold tabular-nums transition-colors duration-200 ${
                                                         asset.flash === 'up'
                                                             ? 'text-positive'
                                                             : asset.flash === 'down'
@@ -177,7 +177,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                                     })}
                                                 </span>
                                                 <span
-                                                    className={`inline-flex items-center gap-0.5 text-[10px] font-bold tabular-nums ${
+                                                    className={`inline-flex items-center gap-0.5 text-xs font-bold tabular-nums ${
                                                         isPos ? 'text-positive' : 'text-negative'
                                                     }`}
                                                 >
@@ -190,13 +190,13 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                                     {asset.changePct.toFixed(2).replace('.', ',').replace('-', '−')}%
                                                 </span>
                                                 {asset.marketStatus === 'closed' && (
-                                                    <span className="px-1 py-0.2 rounded bg-raised text-muted text-[8px] font-bold">
+                                                    <span className="px-1 py-0.2 rounded bg-raised text-muted text-xs font-bold">
                                                         CHIUSO
                                                     </span>
                                                 )}
                                             </>
                                         ) : (
-                                            <span className="text-[10px] text-muted">—</span>
+                                            <span className="text-xs text-muted">—</span>
                                         )}
                                     </button>
                                 );

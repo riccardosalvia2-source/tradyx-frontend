@@ -71,16 +71,16 @@ export const GuidedBreathingModal: React.FC<GuidedBreathingModalProps> = ({
             <div className="relative w-full max-w-sm bg-[#08090C]/95 border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center space-y-5">
                 
                 {/* Header Tag */}
-                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800 text-[10px] font-mono font-bold text-emerald-300">
+                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800 text-xs font-bold text-emerald-300">
                     <Wind className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
                     <span>BOX BREATHING 4-4-4-4 • RESET SISTEMA AUTONOMO</span>
                 </div>
 
                 <div className="space-y-1">
-                    <h3 className="text-base font-black text-white font-mono">
+                    <h3 className="text-base font-semibold text-white">
                         Respiro Quadrato Quasar
                     </h3>
-                    <p className="text-xs text-slate-400 font-mono leading-relaxed">
+                    <p className="text-xs text-slate-400 leading-relaxed">
                         {reason}
                     </p>
                 </div>
@@ -106,17 +106,17 @@ export const GuidedBreathingModal: React.FC<GuidedBreathingModalProps> = ({
                             'w-30 h-30 bg-gradient-to-br from-slate-800 via-slate-900 to-black scale-90'
                         }`}
                     >
-                        <span className="text-3xl font-black font-mono text-white tabular-nums drop-shadow">
+                        <span className="text-3xl font-semibold text-white tabular-nums drop-shadow">
                             0{secondsLeftInPhase}s
                         </span>
-                        <span className="text-[9px] font-mono uppercase tracking-widest text-white/90 font-black">
+                        <span className="text-xs text-white/90 font-semibold">
                             {phase === 'HOLD_FULL' ? 'HOLD PIENO' : phase === 'HOLD_EMPTY' ? 'HOLD VUOTO' : phase}
                         </span>
                     </div>
                 </div>
 
                 {/* Phase Instruction Text */}
-                <div className="px-3.5 py-1.5 rounded-xl glass-subcard text-xs font-mono font-bold text-emerald-300 border border-emerald-500/30 animate-pulse">
+                <div className="px-3.5 py-1.5 rounded-xl glass-subcard text-xs font-bold text-emerald-300 border border-emerald-500/30 animate-pulse">
                     {phaseLabel}
                 </div>
 
@@ -125,7 +125,7 @@ export const GuidedBreathingModal: React.FC<GuidedBreathingModalProps> = ({
                     <button
                         type="button"
                         onClick={onComplete}
-                        className="w-full h-12 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-mono text-xs font-black uppercase tracking-wider transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#10B981]/25"
+                        className="w-full h-12 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#10B981]/25"
                     >
                         <CheckCircle2 className="w-4 h-4 text-white" />
                         <span>Conferma & Procedi ({completedCycles} cicli completati)</span>
@@ -134,7 +134,7 @@ export const GuidedBreathingModal: React.FC<GuidedBreathingModalProps> = ({
                     <button
                         type="button"
                         onClick={onSkip}
-                        className="w-full py-2 text-slate-500 hover:text-slate-300 font-mono text-[11px] transition cursor-pointer"
+                        className="w-full py-2 text-slate-500 hover:text-slate-300 text-xs transition cursor-pointer"
                     >
                         Salta controllo emotivo
                     </button>

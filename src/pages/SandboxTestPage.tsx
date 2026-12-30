@@ -224,7 +224,7 @@ export const SandboxTestPage: React.FC = () => {
             
             {/* TOAST CONFIRMATION NOTIFICATION */}
             {feedbackToast && (
-                <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-raised/50 border border-primary flex items-center gap-2 text-xs font-mono font-bold text-text animate-in slide-in-from-top-3">
+                <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-raised/50 border border-primary flex items-center gap-2 text-xs font-bold text-text animate-in slide-in-from-top-3">
                     <CheckCircle2 className="w-4 h-4 text-text shrink-0" />
                     <span>{feedbackToast}</span>
                 </div>
@@ -235,19 +235,19 @@ export const SandboxTestPage: React.FC = () => {
                 {/* 1. TOP BAR & BACK NAVIGATION */}
                 <div className="w-full flex items-center justify-between border-b border-line pb-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-surface border border-line flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-xl bg-surface border border-transparent flex items-center justify-center">
                             <Terminal className="w-5 h-5 text-text" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-text bg-raised px-2 py-0.5 rounded-full border border-line">
+                                <span className="text-xs font-semibold text-text bg-raised px-2 py-0.5 rounded-full border border-transparent">
                                     DEV PRIVATE SANDBOX
                                 </span>
-                                <span className="text-[10px] font-mono text-muted">
+                                <span className="text-xs text-muted">
                                     ROUTE: /sandbox-test
                                 </span>
                             </div>
-                            <h1 className="text-base sm:text-xl font-black text-text tracking-tight font-mono mt-0.5">
+                            <h1 className="text-base sm:text-xl font-semibold text-text tracking-tight mt-0.5">
                                 Tradyx Sandbox & Stress Test Utility
                             </h1>
                         </div>
@@ -256,7 +256,7 @@ export const SandboxTestPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <a 
                             href="/"
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-mono font-bold text-muted hover:text-text transition active:scale-95"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-bold text-muted hover:text-text transition active:scale-95"
                         >
                             <ArrowLeft className="w-4 h-4 text-text" />
                             <span className="hidden sm:inline">Torna all'App</span>
@@ -268,75 +268,75 @@ export const SandboxTestPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     
                     {/* Telemetry Card: Rendering Latency */}
-                    <div className="p-3.5 rounded-2xl bg-surface border border-line flex flex-col justify-between">
-                        <div className="flex items-center justify-between text-muted font-mono text-[10px]">
+                    <div className="p-3.5 rounded-2xl bg-surface border border-transparent flex flex-col justify-between">
+                        <div className="flex items-center justify-between text-muted text-xs">
                             <span>RENDER BENCHMARK</span>
                             <Gauge className="w-3.5 h-3.5 text-text" />
                         </div>
                         <div className="mt-2 flex items-baseline gap-1">
-                            <span className="text-2xl font-black font-mono text-text">
+                            <span className="text-2xl font-semibold text-text">
                                 {renderLatencyMs > 0 ? `${renderLatencyMs}ms` : `${metrics.computeDuration}ms`}
                             </span>
                         </div>
-                        <span className="text-[10px] font-mono text-muted mt-1">Tempo ricalcolo grafici</span>
+                        <span className="text-xs text-muted mt-1">Tempo ricalcolo grafici</span>
                     </div>
 
                     {/* Telemetry Card: Frame Rate (FPS) */}
-                    <div className="p-3.5 rounded-2xl bg-surface border border-line flex flex-col justify-between">
-                        <div className="flex items-center justify-between text-muted font-mono text-[10px]">
+                    <div className="p-3.5 rounded-2xl bg-surface border border-transparent flex flex-col justify-between">
+                        <div className="flex items-center justify-between text-muted text-xs">
                             <span>FRAME RATE</span>
                             <Activity className="w-3.5 h-3.5 text-text" />
                         </div>
                         <div className="mt-2 flex items-baseline gap-1">
-                            <span className="text-2xl font-black font-mono text-text">
+                            <span className="text-2xl font-semibold text-text">
                                 {fps} FPS
                             </span>
                         </div>
-                        <span className="text-[10px] font-mono text-muted mt-1">Stabilità animazioni 60fps</span>
+                        <span className="text-xs text-muted mt-1">Stabilità animazioni 60fps</span>
                     </div>
 
                     {/* Telemetry Card: Memory Usage */}
-                    <div className="p-3.5 rounded-2xl bg-surface border border-line flex flex-col justify-between">
-                        <div className="flex items-center justify-between text-muted font-mono text-[10px]">
+                    <div className="p-3.5 rounded-2xl bg-surface border border-transparent flex flex-col justify-between">
+                        <div className="flex items-center justify-between text-muted text-xs">
                             <span>CONSUMO MEMORIA</span>
                             <Cpu className="w-3.5 h-3.5 text-text" />
                         </div>
                         <div className="mt-2 flex items-baseline gap-1">
-                            <span className="text-2xl font-black font-mono text-text">
+                            <span className="text-2xl font-semibold text-text">
                                 {memoryMb}
                             </span>
                         </div>
-                        <span className="text-[10px] font-mono text-muted mt-1">Heap memory allocata</span>
+                        <span className="text-xs text-muted mt-1">Heap memory allocata</span>
                     </div>
 
                     {/* Telemetry Card: Operazioni in Memoria */}
-                    <div className="p-3.5 rounded-2xl bg-surface border border-line flex flex-col justify-between">
-                        <div className="flex items-center justify-between text-muted font-mono text-[10px]">
+                    <div className="p-3.5 rounded-2xl bg-surface border border-transparent flex flex-col justify-between">
+                        <div className="flex items-center justify-between text-muted text-xs">
                             <span>TRADE ATTIVI</span>
                             <Layers className="w-3.5 h-3.5 text-text" />
                         </div>
                         <div className="mt-2 flex items-baseline gap-1">
-                            <span className="text-2xl font-black font-mono text-text">
+                            <span className="text-2xl font-semibold text-text">
                                 {metrics.totalTrades}
                             </span>
-                            <span className="text-[11px] font-mono text-muted">record</span>
+                            <span className="text-xs text-muted">record</span>
                         </div>
-                        <span className="text-[10px] font-mono text-muted mt-1">Nello store / database</span>
+                        <span className="text-xs text-muted mt-1">Nello store / database</span>
                     </div>
 
                 </div>
 
                 {/* 3. CONTROL PANEL: INIEZIONE MOCK DATA & RESET DATABASE */}
-                <div className="w-full p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-4">
+                <div className="w-full p-4 sm:p-5 rounded-2xl bg-surface border border-transparent space-y-4">
                     
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Sliders className="w-4 h-4 text-text" />
-                            <h2 className="text-sm font-black font-mono uppercase text-text tracking-wide">
+                            <h2 className="text-sm font-semibold text-text">
                                 CONTROLLO INIEZIONE DATI & STRESS TEST
                             </h2>
                         </div>
-                        <span className="text-[10px] font-mono text-muted">
+                        <span className="text-xs text-muted">
                             Ultima esecuzione: <strong className="text-text">{lastActionTime}</strong>
                         </span>
                     </div>
@@ -361,7 +361,7 @@ export const SandboxTestPage: React.FC = () => {
                                 setTimeout(() => setFeedbackToast(null), 3500);
                             }}
                             disabled={isInjecting}
-                            className="h-13 rounded-xl bg-primary hover:brightness-110 text-on-primary font-mono text-xs font-black uppercase tracking-wider transition cursor-pointer active:scale-98 flex items-center justify-center gap-2 p-2 text-center"
+                            className="h-13 rounded-xl bg-primary hover:brightness-110 text-on-primary text-xs font-semibold transition cursor-pointer active:scale-98 flex items-center justify-center gap-2 p-2 text-center"
                         >
                             <Zap className="w-4 h-4 text-text shrink-0" />
                             <span>Inietta 50 Trade di Test</span>
@@ -384,7 +384,7 @@ export const SandboxTestPage: React.FC = () => {
                                 setTimeout(() => setFeedbackToast(null), 3500);
                             }}
                             disabled={isInjecting}
-                            className="h-13 rounded-xl bg-primary hover:brightness-110 text-on-primary font-mono text-xs font-black uppercase tracking-wider transition cursor-pointer active:scale-98 flex items-center justify-center gap-2 p-2 text-center"
+                            className="h-13 rounded-xl bg-primary hover:brightness-110 text-on-primary text-xs font-semibold transition cursor-pointer active:scale-98 flex items-center justify-center gap-2 p-2 text-center"
                         >
                             <Zap className="w-4 h-4 text-text shrink-0" />
                             <span>Inietta 300 Trade di Test</span>
@@ -394,7 +394,7 @@ export const SandboxTestPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={handleClearData}
-                            className="h-13 rounded-xl bg-negative/[0.06] hover:bg-raised border border-negative/30 text-negative hover:text-text font-mono text-xs font-black uppercase tracking-wider transition cursor-pointer active:scale-98 flex items-center justify-center gap-2 p-2 text-center"
+                            className="h-13 rounded-xl bg-negative/[0.06] hover:bg-raised border border-negative/30 text-negative hover:text-text text-xs font-semibold transition cursor-pointer active:scale-98 flex items-center justify-center gap-2 p-2 text-center"
                         >
                             <Trash2 className="w-4 h-4 text-negative shrink-0" />
                             <span>Resetta Database Test</span>
@@ -402,7 +402,7 @@ export const SandboxTestPage: React.FC = () => {
 
                     </div>
 
-                    <div className="p-3 rounded-xl bg-bg/50 border border-line text-[11px] font-mono text-muted flex items-center gap-2">
+                    <div className="p-3 rounded-xl bg-bg/50 border border-transparent text-xs text-muted flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-text shrink-0" />
                         <span>I trade casuali ma realistici popolano Heatmap, Equity Line, Drawdown, Hourly Distribution ed Error Tracker con dati distribuiti nell'ultimo mese.</span>
                     </div>
@@ -410,44 +410,44 @@ export const SandboxTestPage: React.FC = () => {
                 </div>
 
                 {/* 4. PERFORMANCE VERIFICATION: TEST REPORT & CAPACITY */}
-                <div className="w-full p-4 sm:p-5 rounded-2xl bg-surface border border-line space-y-4">
+                <div className="w-full p-4 sm:p-5 rounded-2xl bg-surface border border-transparent space-y-4">
                     <div className="flex items-center justify-between border-b border-line pb-3">
                         <div className="flex items-center gap-2">
                             <BarChart3 className="w-4 h-4 text-text" />
-                            <h2 className="text-sm font-black font-mono uppercase text-text tracking-wide">
+                            <h2 className="text-sm font-semibold text-text">
                                 REPORT AGGREGATO & VERIFICA GRAFICI
                             </h2>
                         </div>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black bg-raised text-text border border-line">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-raised text-text border border-transparent">
                             CAPACITÀ: 500 TRADE TESTATA
                         </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div className="p-3 rounded-xl bg-surface border border-line font-mono">
-                            <span className="text-[10px] text-muted uppercase">P&L CUMULATIVO</span>
-                            <div className={`text-base font-black ${metrics.totalPnl >= 0 ? 'text-positive' : 'text-negative'}`}>
+                        <div className="p-3 rounded-xl bg-surface border border-transparent">
+                            <span className="text-xs text-muted">P&L CUMULATIVO</span>
+                            <div className={`text-base font-semibold ${metrics.totalPnl >= 0 ? 'text-positive' : 'text-negative'}`}>
                                 {formatMoney(metrics.totalPnl, true)}
                             </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-surface border border-line font-mono">
-                            <span className="text-[10px] text-muted uppercase">WIN RATE</span>
-                            <div className="text-base font-black text-text">
+                        <div className="p-3 rounded-xl bg-surface border border-transparent">
+                            <span className="text-xs text-muted">WIN RATE</span>
+                            <div className="text-base font-semibold text-text">
                                 {metrics.winRate.toFixed(1)}%
                             </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-surface border border-line font-mono">
-                            <span className="text-[10px] text-muted uppercase">PROFIT FACTOR</span>
-                            <div className="text-base font-black text-text">
+                        <div className="p-3 rounded-xl bg-surface border border-transparent">
+                            <span className="text-xs text-muted">PROFIT FACTOR</span>
+                            <div className="text-base font-semibold text-text">
                                 {metrics.profitFactor}
                             </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-surface border border-line font-mono">
-                            <span className="text-[10px] text-muted uppercase">MAX DRAWDOWN</span>
-                            <div className="text-base font-black text-negative">
+                        <div className="p-3 rounded-xl bg-surface border border-transparent">
+                            <span className="text-xs text-muted">MAX DRAWDOWN</span>
+                            <div className="text-base font-semibold text-negative">
                                 -{metrics.maxDrawdown}%
                             </div>
                         </div>
@@ -455,11 +455,11 @@ export const SandboxTestPage: React.FC = () => {
 
                     {/* LIVE SIMULATED EQUITY CURVE SVG PREVIEW */}
                     <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-muted">
+                        <div className="flex items-center justify-between text-xs text-muted">
                             <span>EQUITY CURVE IN TEMPO REALE ({metrics.totalTrades} OPERAZIONI)</span>
                             <span className="text-text font-bold">Rendering a 60 FPS</span>
                         </div>
-                        <div className="w-full h-32 rounded-xl bg-bg border border-line p-2 flex items-center justify-center relative overflow-hidden">
+                        <div className="w-full h-32 rounded-xl bg-bg border border-transparent p-2 flex items-center justify-center relative overflow-hidden">
                             {metrics.equityPoints.length > 1 ? (
                                 <svg className="w-full h-full overflow-visible" viewBox="0 0 400 100" preserveAspectRatio="none">
                                     <defs>
@@ -490,7 +490,7 @@ export const SandboxTestPage: React.FC = () => {
                                     })()}
                                 </svg>
                             ) : (
-                                <span className="text-xs font-mono text-muted">
+                                <span className="text-xs text-muted">
                                     Nessun trade iniettato. Clicca su "Inietta Mock Data" per iniziare lo stress test.
                                 </span>
                             )}

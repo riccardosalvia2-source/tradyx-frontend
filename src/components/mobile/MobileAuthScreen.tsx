@@ -154,7 +154,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                         <button
                             type="button"
                             onClick={handleBack}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-muted transition cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-semibold text-muted transition cursor-pointer active:scale-95"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" />
                             <span>
@@ -171,7 +171,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                         <button
                             type="button"
                             onClick={onStartDiagnostic}
-                            className="text-[11px] font-mono font-bold text-text hover:text-text transition cursor-pointer"
+                            className="text-xs font-bold text-text hover:text-text transition cursor-pointer"
                         >
                             Fai il Test 60s →
                         </button>
@@ -180,15 +180,15 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
 
                 {/* LOGO & BRANDING */}
                 <div className="pt-4 pb-2 flex flex-col items-center text-center space-y-2">
-                    <div className="w-13 h-13 p-3 rounded-2xl bg-raised border border-line flex items-center justify-center">
+                    <div className="w-13 h-13 p-3 rounded-2xl bg-raised border border-transparent flex items-center justify-center">
                         <BrainCircuit className="w-7 h-7 text-text" />
                     </div>
 
                     <div className="space-y-0.5">
-                        <h1 className="text-2xl font-black tracking-tight text-text">
+                        <h1 className="text-2xl font-semibold tracking-tight text-text">
                             TRADYX
                         </h1>
-                        <p className="text-[10px] text-text font-mono tracking-[0.2em] uppercase font-bold">
+                        <p className="text-xs text-text font-bold">
                             NEURO-BEHAVIORAL TRADING OS
                         </p>
                     </div>
@@ -198,17 +198,17 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                 <div className="my-auto py-3 space-y-4">
                     {/* Calibrated Protocol Pre-Configuration Banner (shown when coming from diagnostic funnel) */}
                     {diagnosticResult && (
-                        <div className="p-3.5 rounded-2xl bg-raised border border-line space-y-1.5">
+                        <div className="p-3.5 rounded-2xl bg-raised border border-transparent space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider text-text">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
                                     <ShieldCheck className="w-3.5 h-3.5" />
                                     <span>Protocollo Calibrato Pronto</span>
                                 </span>
-                                <span className="text-[10px] font-mono font-bold text-muted">
+                                <span className="text-xs font-bold text-muted">
                                     Rischio {diagnosticResult.riskLevel}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-muted leading-snug">
+                            <p className="text-xs text-muted leading-snug">
                                 {diagnosticResult.derivedPreferences.propFirmShieldEnabled
                                     ? 'Prop Firm Shield 5% e Protocollo Ulysses verranno pre-attivati automaticamente nel tuo account.'
                                     : 'Protocollo Ulysses e AI Risk Manager verranno pre-configurati automaticamente al primo accesso.'}
@@ -217,7 +217,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                     )}
 
                     {/* Mode Selector Tabs */}
-                    <div className="flex bg-raised/50 p-1 rounded-2xl border border-line">
+                    <div className="flex bg-raised/50 p-1 rounded-2xl border border-transparent">
                         <button
                             type="button"
                             onClick={() => {
@@ -227,7 +227,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                             }}
                             className={`flex-1 h-10 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                                 mode === 'LOGIN'
-                                    ? 'bg-primary text-on-primary font-black'
+                                    ? 'bg-primary text-on-primary font-semibold'
                                     : 'text-muted hover:text-text'
                             }`}
                         >
@@ -242,7 +242,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                             }}
                             className={`flex-1 h-10 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                                 mode === 'SIGNUP'
-                                    ? 'bg-primary text-on-primary font-black'
+                                    ? 'bg-primary text-on-primary font-semibold'
                                     : 'text-muted hover:text-text'
                             }`}
                         >
@@ -255,7 +255,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                         type="button"
                         disabled={isGoogleLoading || isLoading}
                         onClick={handleGoogleAuth}
-                        className="w-full h-12 rounded-2xl bg-raised/50 hover:bg-raised border border-line text-text font-bold text-xs transition flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.985] disabled:opacity-60"
+                        className="w-full h-12 rounded-2xl bg-raised/50 hover:bg-raised border border-transparent text-text font-bold text-xs transition flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.985] disabled:opacity-60"
                     >
                         <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                             <path
@@ -287,7 +287,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                     {/* Divider */}
                     <div className="flex items-center gap-3">
                         <div className="flex-1 h-px bg-raised" />
-                        <span className="text-[10px] text-muted font-mono uppercase">
+                        <span className="text-xs text-muted">
                             oppure con email
                         </span>
                         <div className="flex-1 h-px bg-raised" />
@@ -295,14 +295,14 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
 
                     {/* Notifications & Error messages */}
                     {errorMessage && (
-                        <div className="p-3 bg-negative/[0.06] border border-negative/30 rounded-xl text-xs text-negative flex items-center gap-2 font-mono">
+                        <div className="p-3 bg-negative/[0.06] border border-negative/30 rounded-xl text-xs text-negative flex items-center gap-2">
                             <AlertCircle className="w-4 h-4 text-negative shrink-0" />
                             <span>{errorMessage}</span>
                         </div>
                     )}
 
                     {infoMessage && (
-                        <div className="p-3 bg-raised/50 border border-line rounded-xl text-xs text-text flex items-center gap-2 font-mono">
+                        <div className="p-3 bg-raised/50 border border-transparent rounded-xl text-xs text-text flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4 text-text shrink-0" />
                             <span>{infoMessage}</span>
                         </div>
@@ -313,7 +313,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                         {mode === 'SIGNUP' && (
                             <div className="grid grid-cols-2 gap-2.5">
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-medium text-muted">
+                                    <label className="text-xs font-medium text-muted">
                                         Nome
                                     </label>
                                     <div className="relative">
@@ -323,13 +323,13 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                                             value={firstName}
                                             onChange={(e) => setFirstName(e.target.value)}
                                             placeholder="Nome"
-                                            className="w-full h-11 pl-9 pr-3 bg-raised/50 border border-line rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none"
+                                            className="w-full h-11 pl-9 pr-3 bg-raised/50 border border-transparent rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none"
                                             required
                                         />
                                     </div>
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-medium text-muted">
+                                    <label className="text-xs font-medium text-muted">
                                         Cognome
                                     </label>
                                     <input
@@ -337,14 +337,14 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                                         value={lastName}
                                         onChange={(e) => setLastName(e.target.value)}
                                         placeholder="Cognome"
-                                        className="w-full h-11 px-3 bg-raised/50 border border-line rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none"
+                                        className="w-full h-11 px-3 bg-raised/50 border border-transparent rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none"
                                     />
                                 </div>
                             </div>
                         )}
 
                         <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-muted">
+                            <label className="text-xs font-medium text-muted">
                                 Indirizzo Email
                             </label>
                             <div className="relative">
@@ -354,14 +354,14 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="tuonome@email.com"
-                                    className="w-full h-12 pl-9 pr-3 bg-raised/50 border border-line rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none font-mono"
+                                    className="w-full h-12 pl-9 pr-3 bg-raised/50 border border-transparent rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none"
                                     required
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-[11px] font-medium text-muted">
+                            <label className="text-xs font-medium text-muted">
                                 Password
                             </label>
                             <div className="relative">
@@ -372,7 +372,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
                                     minLength={6}
-                                    className="w-full h-12 pl-9 pr-10 bg-raised/50 border border-line rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none font-mono"
+                                    className="w-full h-12 pl-9 pr-10 bg-raised/50 border border-transparent rounded-xl text-xs text-text placeholder:text-muted focus:border-primary outline-none"
                                     required
                                 />
                                 <button
@@ -394,7 +394,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                         <button
                             type="submit"
                             disabled={isLoading || isGoogleLoading}
-                            className="w-full min-h-[52px] bg-primary hover:bg-primary/90 text-on-primary font-black text-sm rounded-2xl active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer mt-2 disabled:opacity-60"
+                            className="w-full min-h-[52px] bg-primary hover:bg-primary/90 text-on-primary font-semibold text-sm rounded-2xl active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer mt-2 disabled:opacity-60"
                         >
                             {isLoading ? (
                                 <span className="animate-pulse">Autenticazione in corso...</span>
@@ -417,7 +417,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                     <button
                         type="button"
                         onClick={onContinueAsDemo}
-                        className="w-full h-11 rounded-2xl bg-raised/50 hover:bg-raised border border-line hover:border-muted/50 text-muted hover:text-text font-semibold text-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.985]"
+                        className="w-full h-11 rounded-2xl bg-raised/50 hover:bg-raised border border-transparent hover:border-muted/50 text-muted hover:text-text font-semibold text-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.985]"
                     >
                         <Play className="w-3.5 h-3.5 text-text" />
                         <span>Esplora in Modalità Demo</span>
@@ -429,7 +429,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
                             <button
                                 type="button"
                                 onClick={onStartDiagnostic}
-                                className="inline-flex items-center gap-1.5 text-[11px] text-muted hover:text-text transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-text transition cursor-pointer"
                             >
                                 <Sparkles className="w-3 h-3 text-text" />
                                 <span>
@@ -444,7 +444,7 @@ export const MobileAuthScreen: React.FC<MobileAuthScreenProps> = ({
 
                 {/* FOOTER */}
                 <div className="text-center pt-2 pb-1">
-                    <span className="text-[10px] text-muted font-mono">
+                    <span className="text-xs text-muted">
                         Tradyx Neuro-Behavioral OS • Crittografia AES-256
                     </span>
                 </div>

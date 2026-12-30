@@ -362,10 +362,10 @@ export const App: React.FC = () => {
                         <div className="w-12 h-12 rounded-full border-2 border-primary border-t-transparent animate-spin" />
                     </div>
                     <div className="space-y-1">
-                        <span className="text-xs font-black tracking-widest text-text uppercase block font-mono">
+                        <span className="text-xs font-semibold text-text block">
                             TRADYX TERMINAL
                         </span>
-                        <span className="text-[11px] font-semibold text-muted tracking-wider uppercase animate-pulse block font-mono">
+                        <span className="text-xs font-semibold text-muted animate-pulse block">
                             Verifica sessione...
                         </span>
                     </div>

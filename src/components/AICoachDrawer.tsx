@@ -135,11 +135,11 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                                 <BrainCircuit className="w-5 h-5 font-bold" />
                             </div>
                             <div>
-                                <h4 className="text-sm font-extrabold text-slate-100 flex items-center gap-1.5">
+                                <h4 className="text-sm font-semibold text-slate-100 flex items-center gap-1.5">
                                     Tradyx AI Coach
                                     <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
                                 </h4>
-                                <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
+                                <div className="text-xs text-emerald-400 flex items-center gap-1">
                                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                                     Psicologia del Trading & Bias
                                 </div>
@@ -160,42 +160,42 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                         <button
                             type="button"
                             onClick={() => handleSendMessage('⚖️ Analizza il mio Disposition Effect (taglio prematuro dei profitti)')}
-                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-cyan-300 rounded-full whitespace-nowrap transition"
+                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-cyan-300 rounded-full whitespace-nowrap transition"
                         >
                             ⚖️ Disposition Effect
                         </button>
                         <button
                             type="button"
                             onClick={() => handleSendMessage('⏳ Verifica se soffro di Delay Discounting (raddoppio della size post-perdita)')}
-                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-amber-300 rounded-full whitespace-nowrap transition"
+                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-amber-300 rounded-full whitespace-nowrap transition"
                         >
                             ⏳ Delay Discounting
                         </button>
                         <button
                             type="button"
                             onClick={() => handleSendMessage('🧪 Qual è lo stato della mia Cortisol Clearing Window?')}
-                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-rose-300 rounded-full whitespace-nowrap transition"
+                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-rose-300 rounded-full whitespace-nowrap transition"
                         >
                             🧪 Cortisol Window
                         </button>
                         <button
                             type="button"
                             onClick={() => handleSendMessage('🧠 Ho appena fatto Revenge Trading, come mi calmo?')}
-                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-cyan-300 rounded-full whitespace-nowrap transition"
+                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-cyan-300 rounded-full whitespace-nowrap transition"
                         >
                             🧠 Revenge Trading
                         </button>
                         <button
                             type="button"
                             onClick={() => handleSendMessage('🔥 Sento troppa FOMO prima dell apertura delle borse')}
-                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-rose-300 rounded-full whitespace-nowrap transition"
+                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-rose-300 rounded-full whitespace-nowrap transition"
                         >
                             🔥 Sento FOMO
                         </button>
                         <button
                             type="button"
                             onClick={() => handleSendMessage('📊 Analizza il mio stato emotivo dagli ultimi trade')}
-                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-emerald-300 rounded-full whitespace-nowrap transition"
+                            className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-emerald-300 rounded-full whitespace-nowrap transition"
                         >
                             📊 Analisi Emotiva
                         </button>
@@ -227,10 +227,10 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                                         {!isUser && msg.structured ? (
                                             <div className="space-y-2.5">
                                                 <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800">
-                                                    <span className="text-[10px] font-mono font-bold text-cyan-300">
+                                                    <span className="text-xs font-bold text-cyan-300">
                                                         {msg.structured.cognitive_bias_detected}
                                                     </span>
-                                                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-black ${
+                                                    <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                                                         msg.structured.risk_score >= 70
                                                             ? 'bg-rose-500/20 text-rose-300'
                                                             : msg.structured.risk_score >= 40
@@ -241,8 +241,8 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                                                     </span>
                                                 </div>
                                                 <div className="whitespace-pre-wrap">{msg.structured.diagnosis}</div>
-                                                <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-100">
-                                                    <div className="flex items-center gap-1 text-[9px] font-mono font-black uppercase text-emerald-300 mb-0.5">
+                                                <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-100">
+                                                    <div className="flex items-center gap-1 text-xs font-semibold text-emerald-300 mb-0.5">
                                                         <ShieldCheck className="w-3 h-3" />
                                                         <span>Regola Operativa (Prossima Ora)</span>
                                                     </div>
@@ -258,7 +258,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                                                                     [msg.id]: !p[msg.id]
                                                                 }))
                                                             }
-                                                            className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-400 hover:text-cyan-300 transition cursor-pointer"
+                                                            className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-cyan-300 transition cursor-pointer"
                                                         >
                                                             <Cpu className="w-3 h-3 text-cyan-400" />
                                                             <span>
@@ -273,7 +273,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                                                             )}
                                                         </button>
                                                         {expandedReasoningIds[msg.id] && (
-                                                            <div className="mt-1.5 p-2 rounded-lg bg-slate-950/90 border border-slate-800 space-y-1 text-[10px] font-mono text-slate-300">
+                                                            <div className="mt-1.5 p-2 rounded-lg bg-slate-950/90 border border-slate-800 space-y-1 text-xs text-slate-300">
                                                                 {msg.structured.internal_reasoning.map((s, i) => (
                                                                     <div key={i}>
                                                                         <span className="text-cyan-400 font-bold mr-1">
@@ -290,7 +290,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                                         ) : (
                                             <div className="whitespace-pre-wrap">{msg.content}</div>
                                         )}
-                                        <div className={`text-[9px] font-mono text-right ${isUser ? 'text-slate-900/70' : 'text-slate-500'}`}>
+                                        <div className={`text-xs text-right ${isUser ? 'text-slate-900/70' : 'text-slate-500'}`}>
                                             {msg.timestamp}
                                         </div>
                                     </div>
@@ -300,7 +300,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
 
                         {/* Typing Indicator */}
                         {isTyping && (
-                            <div className="flex items-center gap-2 text-slate-400 text-xs font-mono py-2 px-3 bg-slate-900/60 rounded-xl border border-slate-800/60 w-max animate-pulse">
+                            <div className="flex items-center gap-2 text-slate-400 text-xs py-2 px-3 bg-slate-900/60 rounded-xl border border-slate-800/60 w-max animate-pulse">
                                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-cyan-400" />
                                 Tradyx Coach sta elaborando...
                             </div>
@@ -331,7 +331,7 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
                     </form>
 
                     {/* Disclaimer Footer */}
-                    <div className="bg-slate-950 px-3 py-1.5 text-center text-[9px] text-slate-500 font-mono border-t border-slate-900">
+                    <div className="bg-slate-950 px-3 py-1.5 text-center text-xs text-slate-500 border-t border-slate-900">
                         ⚖️ Non fornisce consigli finanziari. Supporto psicologico e comportamentale.
                     </div>
                 </div>

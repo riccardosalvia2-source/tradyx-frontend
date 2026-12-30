@@ -45,7 +45,7 @@ export const MacroCalendar: React.FC = () => {
                         <h3 className="text-base font-bold text-slate-100">
                             Calendario Macro Economico
                         </h3>
-                        <div className="text-[11px] text-slate-400 font-mono">
+                        <div className="text-xs text-slate-400">
                             Eventi Imminenti • Impatto di Mercato
                         </div>
                     </div>
@@ -77,7 +77,7 @@ export const MacroCalendar: React.FC = () => {
                         <div key={i} className="h-16 bg-slate-950/60 border border-slate-800/80 rounded-2xl animate-pulse" />
                     ))
                 ) : filteredEvents.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500 text-xs font-mono">
+                    <div className="text-center py-8 text-slate-500 text-xs">
                         Nessun evento macroeconomico trovato per il filtro selezionato.
                     </div>
                 ) : (
@@ -110,8 +110,8 @@ export const MacroCalendar: React.FC = () => {
                                 <div className="flex items-center gap-3 min-w-0">
                                     <div className="flex flex-col items-center justify-center min-w-[50px] px-2 py-1 bg-slate-900 border border-slate-800 rounded-xl text-center shrink-0">
                                         <Clock className="w-3 h-3 text-cyan-400 mb-0.5 shrink-0" />
-                                        <span className="text-[11px] font-mono font-bold text-slate-200">{timeString}</span>
-                                        <span className="text-[9px] text-slate-500 font-mono uppercase">{dateString}</span>
+                                        <span className="text-xs font-bold text-slate-200">{timeString}</span>
+                                        <span className="text-xs text-slate-500">{dateString}</span>
                                     </div>
 
                                     <div className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export const MacroCalendar: React.FC = () => {
                                         </div>
 
                                         <div className="flex items-center gap-2 mt-1">
-                                            <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${impactBadge.color}`}>
+                                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${impactBadge.color}`}>
                                                 {evt.impact === 'HIGH' && <AlertCircle className="w-3 h-3 inline mr-1 shrink-0" />}
                                                 {impactBadge.label}
                                             </span>
@@ -132,17 +132,17 @@ export const MacroCalendar: React.FC = () => {
                                 </div>
 
                                 {/* Macro Values Comparison */}
-                                <div className="flex items-center gap-3 sm:gap-4 text-xs font-mono self-start sm:self-center bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800/60 shrink-0">
+                                <div className="flex items-center gap-3 sm:gap-4 text-xs self-start sm:self-center bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800/60 shrink-0">
                                     <div>
-                                        <div className="text-[9px] uppercase text-slate-500 font-sans">Attuale</div>
-                                        <div className="font-extrabold text-cyan-400 tracking-tight">{evt.actual || '-'}</div>
+                                        <div className="text-xs text-slate-500 font-sans">Attuale</div>
+                                        <div className="font-semibold text-cyan-400 tracking-tight">{evt.actual || '-'}</div>
                                     </div>
                                     <div>
-                                        <div className="text-[9px] uppercase text-slate-500 font-sans">Previsto</div>
+                                        <div className="text-xs text-slate-500 font-sans">Previsto</div>
                                         <div className="font-bold text-slate-300 tracking-tight">{evt.forecast || '-'}</div>
                                     </div>
                                     <div>
-                                        <div className="text-[9px] uppercase text-slate-500 font-sans">Precedente</div>
+                                        <div className="text-xs text-slate-500 font-sans">Precedente</div>
                                         <div className="text-slate-400 tracking-tight">{evt.previous || '-'}</div>
                                     </div>
                                 </div>
