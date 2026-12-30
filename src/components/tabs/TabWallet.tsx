@@ -1,30 +1,62 @@
 // ============================================================================
-// TRADYX TAB 5: WALLET — WALLET & ALLOCATION (Obsidian Glass Redesign)
-// (src/components/tabs/TabWallet.tsx)
-// Dynamic Capital & Treasury dashboard calculated from real trades, settings,
-// and user deposit/withdrawal cash flows:
-// - Compact Header (Ribilancia + Deposito / Prelievo modals)
-// - 4 Slim KPI Cards: Capitale Totale, Liquidità Disponibile, Margine Allocato, Rischio Max / Trade
-// - 2-Column Middle Grid: Allocazione Capitale Donut + Esposizione Attiva Bars
-// - Full-Width Movimenti & Cash Flow Ledger Table with running balance & pagination
+// TRADYX TAB 5: WALLET (src/components/tabs/TabWallet.tsx)
+// Capital, liquidity, margin and risk; budget by sector; where the money is;
+// deposits, withdrawals and closed trades with the running balance.
 // ============================================================================
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { UserAccount } from '../../types/auth';
 import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import {
-    RefreshCw,
-    Plus,
-    X,
+    ArrowDownToLine,
+    ArrowDownUp,
+    ArrowUpFromLine,
+    Banknote,
+    BarChart3,
+    Bitcoin,
+    Building2,
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
-    ArrowDownLeft,
-    ArrowUpRight
+    Clock,
+    Coins,
+    Euro,
+    Fuel,
+    Lock,
+    LucideIcon,
+    RefreshCw,
+    Shield,
+    TriangleAlert
 } from 'lucide-react';
+import {
+    AssetIcon,
+    Card,
+    CARD_BUTTON,
+    CardTitle,
+    Dialog,
+    FIELD,
+    FIELD_LABEL,
+    fitText,
+    formatPct,
+    HeroCard,
+    HeroChip,
+    Note,
+    Page,
+    PageHeader,
+    pillClass,
+    PRIMARY_BUTTON,
+    SECONDARY_BUTTON,
+    Segmented,
+    signTone,
+    SplitBar,
+    StatTile,
+    Swatch,
+    TEXT_LINK,
+    Tone,
+    ToneCircle
+} from '../ui/kit';
 
 interface TabWalletProps {
     authUser: UserAccount | null;
@@ -52,6 +84,8 @@ interface LedgerMovement {
     createdAt: string;
     type: 'PNL TRADE' | 'DEPOSITO' | 'PRELIEVO';
     description: string;
+    /** Set on trades only: picks the asset circle */
+    asset?: string;
     status: string;
     amount: number;
     runningBalance: number;
@@ -74,21 +108,29 @@ const CRYPTO_TOKENS = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'LINK', 'ADA', 'DOGE',
 const COMMODITY_TOKENS = ['GOLD', 'XAU', 'SILVER', 'XAG', 'WTI', 'OIL', 'BRENT', 'GC=F', 'CL=F'];
 const INDEX_TOKENS = ['SPX', 'S&P', 'US500', 'NDX', 'NASDAQ', 'US100', 'DJI', 'US30', 'DAX', 'FTSEMIB', 'FTSE', 'UKX', 'CAC', 'N225', 'NIKKEI', 'HSI', '^'];
 
-function detectExposureBucket(symbol: string): { key: string; label: string; color: string } {
+interface ExposureBucket {
+    key: string;
+    label: string;
+    color: string;
+    tone: Tone;
+    icon: LucideIcon;
+}
+
+function detectExposureBucket(symbol: string): ExposureBucket {
     const upper = (symbol || '').trim().toUpperCase();
     if (CRYPTO_TOKENS.some((t) => upper.includes(t))) {
-        return { key: 'crypto', label: 'Crypto', color: 'rgb(var(--cat-1))' };
+        return { key: 'crypto', label: 'Crypto', color: 'rgb(var(--amber))', tone: 'amber', icon: Bitcoin };
     }
     if (COMMODITY_TOKENS.some((t) => upper.includes(t))) {
-        return { key: 'commodities', label: 'Materie Prime', color: 'rgb(var(--cat-4))' };
+        return { key: 'commodities', label: 'Materie prime', color: 'rgb(var(--rose))', tone: 'rose', icon: Fuel };
     }
     if (INDEX_TOKENS.some((t) => upper.includes(t))) {
-        return { key: 'indices', label: 'Indici', color: 'rgb(var(--cat-2))' };
+        return { key: 'indices', label: 'Indici', color: 'rgb(var(--violet))', tone: 'violet', icon: BarChart3 };
     }
     if (/^(EUR|GBP|USD|JPY|CHF|AUD|CAD|NZD)\/(EUR|GBP|USD|JPY|CHF|AUD|CAD|NZD)$/.test(upper)) {
-        return { key: 'forex', label: 'Forex', color: 'rgb(var(--cat-3))' };
+        return { key: 'forex', label: 'Forex', color: 'rgb(var(--cat-6))', tone: 'violet', icon: Coins };
     }
-    return { key: 'equities', label: 'Azioni', color: 'rgb(var(--cat-5))' };
+    return { key: 'equities', label: 'Azioni', color: 'rgb(var(--blue))', tone: 'blue', icon: Building2 };
 }
 
 function shortTickerTag(symbol: string): string {
@@ -99,20 +141,35 @@ function shortTickerTag(symbol: string): string {
         .replace('USDT', '');
 }
 
-function formatItalianPercent(val: number, decimals = 2, showSign = false): string {
-    const safe = Number.isFinite(val) ? val : 0;
-    const sign = safe < 0 ? '-' : showSign && safe > 0 ? '+' : '';
-    return `${sign}${Math.abs(safe).toLocaleString('it-IT', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-    })}%`;
+/** One slice of the budget ring, between two fractions of the circle */
+function ringSlice(from: number, to: number, isFocused: boolean): string {
+    const center = 120;
+    const outer = isFocused ? 118 : 114;
+    const inner = 82;
+    const gap = 1.8;
+    const at = (radius: number, fraction: number, shift: number) => {
+        const angle = fraction * 2 * Math.PI - Math.PI / 2 + shift / radius;
+        return `${(center + radius * Math.cos(angle)).toFixed(2)} ${(center + radius * Math.sin(angle)).toFixed(2)}`;
+    };
+    // A lone sector would start and end on the same point: stop just short of it
+    const end = Math.min(to, from + 0.9999);
+    const large = end - from > 0.5 ? 1 : 0;
+    return `M${at(outer, from, gap)}A${outer} ${outer} 0 ${large} 1 ${at(outer, end, -gap)}L${at(inner, end, -gap)}A${inner} ${inner} 0 ${large} 0 ${at(inner, from, gap)}Z`;
 }
+
+const CURRENCY_NAMES: Record<string, string> = {
+    EUR: 'euro',
+    USD: 'dollari',
+    GBP: 'sterline',
+    CHF: 'franchi',
+    JPY: 'yen'
+};
 
 function formatMovementDate(iso: string): string {
     try {
         const d = new Date(iso);
         if (Number.isNaN(d.getTime())) return '—';
-        const dateStr = d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+        const dateStr = d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
         const timeStr = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
         return `${dateStr}, ${timeStr}`;
     } catch {
@@ -184,6 +241,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
     const [transferType, setTransferType] = useState<'DEPOSITO' | 'PRELIEVO'>('DEPOSITO');
     const [transferAmountInput, setTransferAmountInput] = useState<string>('1000');
     const [transferDescInput, setTransferDescInput] = useState<string>('');
+    const [transferError, setTransferError] = useState<string | null>(null);
 
     const [isRebalanceModalOpen, setIsRebalanceModalOpen] = useState<boolean>(false);
     const [draftSectors, setDraftSectors] = useState<SectorSlice[]>(sectors);
@@ -213,19 +271,6 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         }
     }, [transfers]);
 
-    // Close modals on Escape
-    useEffect(() => {
-        if (!isTransferModalOpen && !isRebalanceModalOpen) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setIsTransferModalOpen(false);
-                setIsRebalanceModalOpen(false);
-            }
-        };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [isTransferModalOpen, isRebalanceModalOpen]);
-
     // Core Financial & Exposure Computations (100% Dynamic)
     const walletData = useMemo(() => {
         const baseBudget = monthlyBudget > 0 ? monthlyBudget : 10000;
@@ -240,14 +285,13 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         const exposureSource = openTrades.length > 0 ? openTrades : safeTrades;
         const bucketMap = new Map<
             string,
-            { label: string; color: string; weight: number; tickers: Set<string> }
+            ExposureBucket & { weight: number; tickers: Set<string> }
         >();
 
         for (const t of exposureSource) {
             const bucket = detectExposureBucket(t.asset_pair);
             const cur = bucketMap.get(bucket.key) || {
-                label: bucket.label,
-                color: bucket.color,
+                ...bucket,
                 weight: 0,
                 tickers: new Set<string>()
             };
@@ -288,18 +332,23 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         type ExposureRow = {
             id: string;
             label: string;
+            detail?: string;
             amount: number;
             pct: number;
             color: string;
+            tone: Tone;
+            icon: LucideIcon;
         };
 
         const exposureRows: ExposureRow[] = [
             {
                 id: 'liquidity',
-                label: `${baseCurrency.code} Liquidità`,
+                label: `Liquidità in ${CURRENCY_NAMES[baseCurrency.code] ?? baseCurrency.code}`,
                 amount: availableCash,
                 pct: totalCapital > 0 ? Math.round((availableCash / totalCapital) * 100) : 100,
-                color: 'rgb(var(--cat-6))'
+                color: 'rgb(var(--teal))',
+                tone: 'teal',
+                icon: baseCurrency.code === 'EUR' ? Euro : Banknote
             }
         ];
 
@@ -311,13 +360,15 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         for (const [key, info] of bucketEntries) {
             const amount = allocatedMargin * (info.weight / topWeightSum);
             const pct = totalCapital > 0 ? Math.max(1, Math.round((amount / totalCapital) * 100)) : 0;
-            const tickerList = Array.from(info.tickers).slice(0, 2).join('/');
             exposureRows.push({
                 id: key,
-                label: tickerList ? `${info.label} (${tickerList})` : info.label,
+                label: info.label,
+                detail: Array.from(info.tickers).slice(0, 3).join(', '),
                 amount,
                 pct,
-                color: info.color
+                color: info.color,
+                tone: info.tone,
+                icon: info.icon
             });
         }
 
@@ -341,6 +392,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
             createdAt: string;
             type: 'PNL TRADE' | 'DEPOSITO' | 'PRELIEVO';
             description: string;
+            asset?: string;
             status: string;
             amount: number;
         };
@@ -352,7 +404,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 id: 'initial-capital-deposit',
                 createdAt: initialDepositIso,
                 type: 'DEPOSITO',
-                description: 'Ricarica Capitale Iniziale',
+                description: 'Deposito iniziale',
                 status: 'Completato',
                 amount: initialCapitalAmount
             });
@@ -375,7 +427,10 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 id: `trade-${t.id}`,
                 createdAt: t.closed_at || t.created_at,
                 type: 'PNL TRADE',
-                description: `${isOpen ? 'Posizione' : 'Chiusura'} ${t.asset_pair} ${t.direction}`,
+                description: `${isOpen ? 'Posizione aperta' : 'Chiusura'} ${t.asset_pair}, ${
+                    t.direction === 'SHORT' ? 'short' : 'long'
+                }`,
+                asset: t.asset_pair,
                 status: isOpen ? 'Aperto' : 'Regolato',
                 amount: Number(t.pnl) || 0
             });
@@ -420,37 +475,26 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         baseCurrency.code
     ]);
 
-    // Donut SVG geometry (normalized to sum of sector percentages)
-    // viewBox 200x200, r=82, strokeWidth=15 -> innerRadius ~74% (wide 154-166px hole, zero text overlap)
-    const donutGeometry = useMemo(() => {
-        const radius = 82;
-        const circumference = 2 * Math.PI * radius;
+    // Budget ring, normalised to the sum of the sector weights
+    const budgetSlices = useMemo(() => {
         const totalPct = sectors.reduce((s, sec) => s + sec.pct, 0) || 100;
         let accumulated = 0;
-
         return sectors.map((sec) => {
-            const normalizedPct = (sec.pct / totalPct) * 100;
-            const segLen = (normalizedPct / 100) * circumference;
-            const gap = 3.5;
-            const dashLength = Math.max(2, segLen - gap);
-            const dashOffset = -accumulated;
-            accumulated += segLen;
-            const amount = (walletData.baseBudget * normalizedPct) / 100;
+            const share = sec.pct / totalPct;
+            const from = accumulated;
+            accumulated += share;
             return {
                 ...sec,
-                normalizedPct: Math.round(normalizedPct),
-                amount,
-                dashArray: `${dashLength.toFixed(2)} ${circumference.toFixed(2)}`,
-                dashOffset: dashOffset.toFixed(2)
+                from,
+                to: accumulated,
+                normalizedPct: Math.round(share * 100),
+                amount: walletData.baseBudget * share
             };
         });
     }, [sectors, walletData.baseBudget]);
 
     const activeSectorId = hoveredSectorId ?? selectedSectorId;
-    const activeDonutSector = useMemo(
-        () => donutGeometry.find((s) => s.id === activeSectorId) ?? null,
-        [donutGeometry, activeSectorId]
-    );
+    const activeSector = budgetSlices.find((s) => s.id === activeSectorId) ?? null;
 
     // Pagination for Movimenti & Cash Flow
     const totalPages = Math.max(1, Math.ceil(walletData.ledger.length / PAGE_SIZE));
@@ -465,12 +509,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
         e.preventDefault();
         const parsed = parseFloat(transferAmountInput.replace(',', '.'));
         if (!Number.isFinite(parsed) || parsed <= 0) {
-            showToast('Inserisci un importo valido maggiore di zero');
+            setTransferError('Scrivi un importo maggiore di zero.');
             return;
         }
 
         if (transferType === 'PRELIEVO' && parsed > walletData.totalCapital) {
-            showToast('Importo superiore al capitale disponibile');
+            setTransferError('L’importo supera il capitale totale.');
             return;
         }
 
@@ -486,7 +530,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
             amount: parsed,
             description:
                 transferDescInput.trim() ||
-                (transferType === 'DEPOSITO' ? 'Deposito Capitale Operativo' : 'Prelievo Liquidità'),
+                (transferType === 'DEPOSITO' ? 'Deposito' : 'Prelievo'),
             createdAt: new Date().toISOString(),
             status: 'Completato'
         };
@@ -528,686 +572,508 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
 
         setSectors(normalized);
         setIsRebalanceModalOpen(false);
-        showToast('Allocazione capitale ribilanciata con successo');
+        showToast('Allocazione del budget aggiornata');
     };
 
-    const isPositivePerformance = walletData.realizedPnl >= 0;
+    const openTransfer = () => {
+        setTransferType('DEPOSITO');
+        setTransferAmountInput('1000');
+        setTransferError(null);
+        setIsTransferModalOpen(true);
+    };
+
+    const totalText = formatMoney(walletData.totalCapital, false);
+
+    const statusLabel = (status: string) => (
+        <span className="inline-flex items-center gap-1.5 text-sm">
+            {status === 'Aperto' ? (
+                <Clock className="w-4 h-4 text-muted" aria-hidden="true" />
+            ) : (
+                <CheckCircle2 className="w-4 h-4 text-positive" aria-hidden="true" />
+            )}
+            {status}
+        </span>
+    );
+
+    const movementIcon = (mov: LedgerMovement) =>
+        mov.asset ? (
+            <AssetIcon symbol={mov.asset} />
+        ) : (
+            <ToneCircle tone={mov.type === 'DEPOSITO' ? 'blue' : 'violet'}>
+                {mov.type === 'DEPOSITO' ? (
+                    <ArrowDownToLine className="w-[18px] h-[18px]" />
+                ) : (
+                    <ArrowUpFromLine className="w-[18px] h-[18px]" />
+                )}
+            </ToneCircle>
+        );
+
+    /** The type, only where the user's own text does not already say it */
+    const movementType = (mov: LedgerMovement) => {
+        if (mov.asset) return null;
+        const type = mov.type === 'DEPOSITO' ? 'Deposito' : 'Prelievo';
+        return mov.description.toLowerCase().includes(type.toLowerCase()) ? null : type;
+    };
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
-            {/* ======================================================================== */}
-            {/* 1. COMPACT PAGE HEADER                                                   */}
-            {/* ======================================================================== */}
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                <div className="min-w-0">
-                    <span className="text-xs text-muted font-semibold block">
-                        CAPITAL &amp; TREASURY
-                    </span>
-                    <h1 className="text-xl sm:text-2xl font-semibold text-text tracking-tight mt-0.5 truncate">
-                        WALLET &amp; ALLOCATION
-                    </h1>
-                </div>
+        <Page>
+            <PageHeader title="Wallet" subtitle="Capitale, allocazione e movimenti">
+                <button type="button" onClick={handleOpenRebalance} className={SECONDARY_BUTTON}>
+                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                    Ribilancia
+                </button>
+                <button type="button" onClick={openTransfer} className={PRIMARY_BUTTON}>
+                    <ArrowDownUp className="w-[18px] h-[18px]" aria-hidden="true" />
+                    Deposito o prelievo
+                </button>
+            </PageHeader>
 
-                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-                    <button
-                        type="button"
-                        onClick={handleOpenRebalance}
-                        className="h-[38px] px-4 rounded-xl bg-bg hover:bg-raised border border-transparent text-xs font-semibold text-text hover:text-text inline-flex items-center gap-2 transition cursor-pointer active:scale-[0.98]"
-                    >
-                        <RefreshCw className="w-3.5 h-3.5 text-muted" />
-                        <span>Ribilancia</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setTransferType('DEPOSITO');
-                            setTransferAmountInput('1000');
-                            setIsTransferModalOpen(true);
-                        }}
-                        className="h-[38px] px-4 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
-                    >
-                        <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                        <span>Deposito / Prelievo</span>
-                    </button>
-                </div>
-            </header>
-
-            {/* Feedback Toast */}
             {toastMessage && (
-                <div className="w-full px-3.5 py-2.5 rounded-xl bg-raised border border-transparent text-text text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{toastMessage}</span>
-                </div>
+                <Note tone="positive" icon={CheckCircle2} role="status">
+                    {toastMessage}
+                </Note>
             )}
 
-            {/* ======================================================================== */}
-            {/* 2. 4-CARD SLIM KPI GRID                                                  */}
-            {/* ======================================================================== */}
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* KPI 1: CAPITALE TOTALE */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        CAPITALE TOTALE
-                    </span>
-
-                    <div
-                        className={`relative z-10 text-2xl sm:text-[28px] font-semibold tracking-tight tabular-nums my-1 ${
-                            isPositivePerformance ? 'text-positive' : 'text-negative'
-                        }`}
-                    >
-                        <AnimatedNumber
-                            value={convertFromLedger(walletData.totalCapital)}
-                            format="currency"
-                        />
-                    </div>
-
-                    <div
-                        className={`relative z-10 text-xs font-semibold tabular-nums ${
-                            isPositivePerformance ? 'text-positive' : 'text-negative'
-                        }`}
-                    >
-                        {formatMoney(walletData.realizedPnl, true)} (
-                        {formatItalianPercent(walletData.returnPct, 2, true)})
-                    </div>
-                </div>
-
-                {/* KPI 2: LIQUIDITÀ DISPONIBILE */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        LIQUIDITÀ DISPONIBILE
-                    </span>
-
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                        <AnimatedNumber
-                            value={convertFromLedger(walletData.availableCash)}
-                            format="currency"
-                        />
-                    </div>
-
-                    <div className="relative z-10 text-xs text-muted tabular-nums">
-                        {formatItalianPercent(walletData.freePct, 1, false)} libero
-                    </div>
-                </div>
-
-                {/* KPI 3: MARGINE ALLOCATO */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        MARGINE ALLOCATO
-                    </span>
-
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                        <AnimatedNumber
-                            value={convertFromLedger(walletData.allocatedMargin)}
-                            format="currency"
-                        />
-                    </div>
-
-                    <div className="relative z-10 text-xs text-text tabular-nums">
-                        {formatItalianPercent(walletData.usedPct, 1, false)} utilizzato
-                    </div>
-                </div>
-
-                {/* KPI 4: RISCHIO MAX / TRADE */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        RISCHIO MAX / TRADE
-                    </span>
-
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                        <AnimatedNumber
-                            value={convertFromLedger(walletData.maxRiskAmount)}
-                            format="currency"
-                        />
-                    </div>
-
-                    <div className="relative z-10 text-xs text-muted tabular-nums">
-                        {formatItalianPercent(walletData.maxRiskPct, 2, false)} •{' '}
-                        {maxRiskType === 'FIXED' ? 'Tetto Fisso' : 'Rischio %'}
-                    </div>
-                </div>
-            </section>
-
-            {/* ======================================================================== */}
-            {/* 3. MIDDLE 2-COLUMN GRID (ALLOCAZIONE CAPITALE + ESPOSIZIONE ATTIVA)      */}
-            {/* ======================================================================== */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-                {/* LEFT: ALLOCAZIONE CAPITALE (DONUT + LEGEND) */}
-                <div className="rounded-xl bg-surface border border-transparent p-5 sm:p-6 flex flex-col justify-between gap-5">
-                    <div>
-                        <h2 className="text-xs font-bold text-text">
-                            ALLOCAZIONE CAPITALE
-                        </h2>
-                        <p className="text-xs text-muted mt-0.5">
-                            Budget allocato per settore macro
+            {/* 1. Capital and figures */}
+            <div className="grid grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-3 md:gap-5">
+                <HeroCard
+                    aria-label="Capitale totale"
+                    className="col-span-2 lg:col-span-1 md:!px-[26px] md:!py-[22px]"
+                >
+                    <div className="[container-type:inline-size]">
+                        <h2 className="text-sm hero-muted">Capitale totale</h2>
+                        <div
+                            className="mt-1 font-semibold tracking-[-0.04em] leading-[1.12] whitespace-nowrap"
+                            style={fitText(totalText, 40)}
+                        >
+                            <AnimatedNumber
+                                value={convertFromLedger(walletData.totalCapital)}
+                                format="currency"
+                            />
+                        </div>
+                        <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[14.5px] hero-muted tabular-nums">
+                            <HeroChip>{formatPct(walletData.returnPct, 2)}</HeroChip>
+                            {formatMoney(walletData.realizedPnl, true)}
                         </p>
                     </div>
+                </HeroCard>
+                <StatTile
+                    label="Liquidità"
+                    value={formatMoney(walletData.availableCash, false)}
+                    note={`${formatPct(walletData.freePct, 0, false)} libero`}
+                    icon={Banknote}
+                    tone="teal"
+                />
+                <StatTile
+                    label="Margine allocato"
+                    value={formatMoney(walletData.allocatedMargin, false)}
+                    note={`${formatPct(walletData.usedPct, 0, false)} utilizzato`}
+                    icon={Lock}
+                    tone="violet"
+                />
+                <div className="col-span-2 md:col-span-2 lg:col-span-1 grid">
+                    <StatTile
+                        label="Rischio massimo"
+                        value={formatMoney(walletData.maxRiskAmount, false)}
+                        note={`A trade, ${walletData.maxRiskPct.toLocaleString('it-IT', {
+                            maximumFractionDigits: 2
+                        })}% del capitale${maxRiskType === 'FIXED' ? ', tetto fisso' : ''}`}
+                        icon={Shield}
+                        tone="amber"
+                    />
+                </div>
+            </div>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-6 my-auto">
-                        {/* Interactive SVG Donut Chart (wide inner hole, perfectly centered label) */}
-                        <div className="relative w-52 h-52 sm:w-56 sm:h-56 shrink-0 flex items-center justify-center">
-                            <svg
-                                viewBox="0 0 200 200"
-                                className="w-full h-full -rotate-90 block"
-                            >
-                                <circle
-                                    cx="100"
-                                    cy="100"
-                                    r="82"
-                                    fill="transparent"
-                                    stroke="rgb(var(--line))"
-                                    strokeWidth="15"
-                                />
-                                {donutGeometry.map((seg) => {
-                                    const isFocused = activeSectorId === seg.id;
-                                    const isDimmed =
-                                        activeSectorId !== null && activeSectorId !== seg.id;
-                                    return (
-                                        <circle
-                                            key={seg.id}
-                                            cx="100"
-                                            cy="100"
-                                            r="82"
-                                            fill="transparent"
-                                            stroke={seg.color}
-                                            strokeWidth={isFocused ? 17 : 15}
-                                            strokeDasharray={seg.dashArray}
-                                            strokeDashoffset={seg.dashOffset}
-                                            opacity={isDimmed ? 0.32 : 1}
-                                            className="transition-[stroke-width,opacity] duration-200 cursor-pointer"
-                                            onMouseEnter={() => setHoveredSectorId(seg.id)}
+            {/* 2. Budget by sector, and where the money is */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-5">
+                <Card>
+                    <CardTitle>Allocazione del budget</CardTitle>
+                    <div className="mt-5 flex flex-col sm:flex-row items-center gap-6 xl:gap-10">
+                        <div className="relative w-[220px] xl:w-60 shrink-0">
+                            <svg viewBox="0 0 240 240" className="w-full block" aria-hidden="true">
+                                {budgetSlices
+                                    .filter((sec) => sec.to - sec.from > 0.002)
+                                    .map((sec) => (
+                                        <path
+                                            key={sec.id}
+                                            d={ringSlice(sec.from, sec.to, activeSectorId === sec.id)}
+                                            fill={sec.color}
+                                            opacity={activeSectorId && activeSectorId !== sec.id ? 0.4 : 1}
+                                            className="transition-opacity cursor-pointer"
+                                            onMouseEnter={() => setHoveredSectorId(sec.id)}
                                             onMouseLeave={() => setHoveredSectorId(null)}
                                             onClick={() =>
                                                 setSelectedSectorId((prev) =>
-                                                    prev === seg.id ? null : seg.id
+                                                    prev === sec.id ? null : sec.id
                                                 )
                                             }
                                         />
-                                    );
-                                })}
+                                    ))}
                             </svg>
-
-                            {/* Donut Center Label (single clean block, always inside the dark hole) */}
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-5">
-                                <span className="text-base sm:text-lg font-bold text-text tabular-nums leading-tight whitespace-nowrap">
-                                    {activeDonutSector
-                                        ? formatMoney(activeDonutSector.amount, false)
-                                        : formatMoney(walletData.baseBudget, false)}
+                            <div className="absolute inset-[17%] flex flex-col items-center justify-center text-center pointer-events-none">
+                                <span className="w-full [container-type:inline-size]">
+                                    <span
+                                        className="block font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums"
+                                        style={fitText(
+                                            formatMoney(activeSector?.amount ?? walletData.baseBudget, false),
+                                            23
+                                        )}
+                                    >
+                                        {formatMoney(activeSector?.amount ?? walletData.baseBudget, false)}
+                                    </span>
                                 </span>
-                                <span className="text-xs text-muted mt-0.5 max-w-[125px] inline-flex items-center justify-center gap-1.5">
-                                    {activeDonutSector ? (
-                                        <>
-                                            <span
-                                                className="w-1.5 h-1.5 rounded-full shrink-0"
-                                                style={{ backgroundColor: activeDonutSector.color }}
-                                            />
-                                            <span className="truncate">
-                                                {activeDonutSector.label} ({activeDonutSector.normalizedPct}%)
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <span className="truncate">Budget Mensile</span>
-                                    )}
+                                <span className="mt-0.5 text-sm text-muted">
+                                    {activeSector ? activeSector.label : 'budget mensile'}
                                 </span>
                             </div>
                         </div>
 
-                        {/* Ordered Sector Legend */}
-                        <div className="flex-1 w-full space-y-2.5">
-                            {donutGeometry.map((seg) => {
-                                const isFocused = activeSectorId === seg.id;
-                                return (
-                                    <div
-                                        key={seg.id}
-                                        onMouseEnter={() => setHoveredSectorId(seg.id)}
+                        <ul className="w-full min-w-0 flex-1 divide-y divide-line">
+                            {budgetSlices.map((sec) => (
+                                <li key={sec.id}>
+                                    <button
+                                        type="button"
+                                        aria-pressed={selectedSectorId === sec.id}
+                                        onMouseEnter={() => setHoveredSectorId(sec.id)}
                                         onMouseLeave={() => setHoveredSectorId(null)}
                                         onClick={() =>
-                                            setSelectedSectorId((prev) =>
-                                                prev === seg.id ? null : seg.id
-                                            )
+                                            setSelectedSectorId((prev) => (prev === sec.id ? null : sec.id))
                                         }
-                                        className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
-                                            isFocused
-                                                ? 'bg-raised/50 ring-1 ring-primary/40'
-                                                : 'hover:bg-raised'
-                                        }`}
+                                        className="w-full h-11 md:h-[42px] flex items-center gap-2.5 text-left text-[15px] cursor-pointer"
                                     >
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                            <span
-                                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                                style={{ backgroundColor: seg.color }}
-                                            />
-                                            <span className="text-xs sm:text-[13px] text-text truncate">
-                                                {seg.label}
-                                            </span>
-                                        </div>
-
-                                        <div className="flex items-center gap-4 text-xs sm:text-[13px] tabular-nums shrink-0">
-                                            <span className="text-muted w-9 text-right">
-                                                {seg.normalizedPct}%
-                                            </span>
-                                            <span className="text-text font-bold w-24 text-right">
-                                                {formatMoney(seg.amount, false)}
-                                            </span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-
-                {/* RIGHT: ESPOSIZIONE ATTIVA (HORIZONTAL BARS) */}
-                <div className="rounded-xl bg-surface border border-transparent p-5 sm:p-6 flex flex-col justify-between gap-5">
-                    <div>
-                        <h2 className="text-xs font-bold text-text">
-                            ESPOSIZIONE ATTIVA
-                        </h2>
-                        <p className="text-xs text-muted mt-0.5">
-                            Ripartizione corrente del patrimonio
-                        </p>
-                    </div>
-
-                    <div className="flex-1 flex flex-col justify-center gap-5">
-                        {walletData.exposureRows.map((row) => (
-                            <div key={row.id} className="space-y-2">
-                                <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="font-semibold text-text truncate">
-                                            {row.label}
-                                        </span>
-                                        <span className="text-muted">•</span>
-                                        <span className=" font-bold text-text tabular-nums shrink-0">
-                                            {formatMoney(row.amount, false)}
-                                        </span>
-                                    </div>
-                                    <span
-                                        className=" font-bold text-text tabular-nums shrink-0"
-                                    >
-                                        {row.pct}%
-                                    </span>
-                                </div>
-
-                                <div className="h-2.5 w-full rounded-full bg-raised overflow-hidden">
-                                    <div
-                                        className="h-full rounded-full transition-all duration-500"
-                                        style={{
-                                            width: `${Math.max(4, Math.min(100, row.pct))}%`,
-                                            backgroundColor: row.color
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* ======================================================================== */}
-            {/* 4. FULL-WIDTH MOVIMENTI & CASH FLOW LEDGER TABLE                         */}
-            {/* ======================================================================== */}
-            <section className="w-full rounded-xl bg-surface border border-transparent overflow-hidden">
-                <div className="px-5 py-4 border-b border-line">
-                    <h2 className="text-xs font-bold text-text">
-                        MOVIMENTI &amp; CASH FLOW
-                    </h2>
-                    <p className="text-xs text-muted mt-0.5">
-                        Storico depositi, prelievi e regolamenti trade
-                    </p>
-                </div>
-
-                <div className="w-full overflow-x-auto">
-                    <table className="w-full min-w-[760px] border-collapse text-left">
-                        <thead>
-                            <tr className="border-b border-line bg-raised/50 text-xs text-muted font-semibold">
-                                <th className="py-3 pl-5 pr-3">DATA</th>
-                                <th className="py-3 px-3">TIPO</th>
-                                <th className="py-3 px-3">DESCRIZIONE</th>
-                                <th className="py-3 px-3">STATO</th>
-                                <th className="py-3 px-3 text-right">IMPORTO</th>
-                                <th className="py-3 pl-3 pr-5 text-right">SALDO</th>
-                            </tr>
-                        </thead>
-
-                        <tbody className="divide-y divide-line">
-                            {paginatedLedger.map((mov) => {
-                                const isPos = mov.amount >= 0;
-                                const badgeClass =
-                                    mov.type === 'DEPOSITO'
-                                        ? 'bg-raised border-muted/50 text-text'
-                                        : mov.type === 'PRELIEVO'
-                                        ? 'bg-raised border-muted/50 text-text'
-                                        : isPos
-                                        ? 'bg-positive/[0.06] border-positive/30 text-positive'
-                                        : 'bg-negative/[0.06] border-negative/30 text-negative';
-
-                                return (
-                                    <tr
-                                        key={mov.id}
-                                        className="hover:bg-raised transition-colors"
-                                    >
-                                        <td className="py-3.5 pl-5 pr-3 text-xs text-muted tabular-nums whitespace-nowrap">
-                                            {formatMovementDate(mov.createdAt)}
-                                        </td>
-
-                                        <td className="py-3.5 px-3 whitespace-nowrap">
-                                            <span
-                                                className={`inline-flex items-center px-2.5 py-0.5 rounded-md border text-xs font-bold ${badgeClass}`}
-                                            >
-                                                {mov.type}
-                                            </span>
-                                        </td>
-
-                                        <td className="py-3.5 px-3 text-[13px] text-text">
-                                            {mov.description}
-                                        </td>
-
-                                        <td className="py-3.5 px-3 text-xs text-muted whitespace-nowrap">
-                                            {mov.status}
-                                        </td>
-
-                                        <td
-                                            className={`py-3.5 px-3 text-right text-[13px] font-bold tabular-nums whitespace-nowrap ${
-                                                isPos ? 'text-positive' : 'text-negative'
+                                        <Swatch color={sec.color} />
+                                        <span
+                                            className={`min-w-0 flex-1 truncate ${
+                                                activeSectorId === sec.id ? 'font-semibold' : ''
                                             }`}
                                         >
-                                            {formatMoney(mov.amount, true)}
-                                        </td>
+                                            {sec.label}
+                                        </span>
+                                        <span className="text-sm text-muted tabular-nums">
+                                            {sec.normalizedPct}%
+                                        </span>
+                                        <span className="min-w-[92px] text-right font-medium tabular-nums">
+                                            {formatMoney(sec.amount, false)}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </Card>
 
-                                        <td className="py-3.5 pl-3 pr-5 text-right text-[13px] font-bold text-text tabular-nums whitespace-nowrap">
-                                            {formatMoney(mov.runningBalance, false)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+                <Card className="flex flex-col">
+                    <CardTitle>Dove sono i tuoi soldi</CardTitle>
+                    <SplitBar
+                        className="!h-7 !rounded-[9px] mt-6 mb-3"
+                        parts={walletData.exposureRows.map((row) => ({
+                            label: row.label,
+                            pct: row.pct,
+                            color: row.color
+                        }))}
+                    />
+                    <ul className="flex-1 flex flex-col divide-y divide-line">
+                        {walletData.exposureRows.map((row) => {
+                            const RowIcon = row.icon;
+                            return (
+                                <li key={row.id} className="flex-1 min-h-[64px] flex items-center gap-3.5">
+                                    <ToneCircle tone={row.tone}>
+                                        <RowIcon className="w-[18px] h-[18px]" />
+                                    </ToneCircle>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-[15px] font-medium truncate">{row.label}</div>
+                                        {row.detail && (
+                                            <div className="text-[13px] text-muted truncate">{row.detail}</div>
+                                        )}
+                                    </div>
+                                    <span className="text-sm text-muted tabular-nums">{row.pct}%</span>
+                                    <span className="min-w-[92px] md:min-w-[110px] text-right text-[15px] font-medium tabular-nums">
+                                        {formatMoney(row.amount, false)}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </Card>
+            </div>
 
-                {/* Footer */}
-                <div className="px-5 py-3 border-t border-line bg-raised/50 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                    <span>
-                        Mostrando {paginatedLedger.length} di {walletData.ledger.length} movimenti •
-                        Pagina {safePage} di {totalPages}
-                    </span>
+            {/* 3. Movements */}
+            <Card className="md:!pb-2">
+                <CardTitle>Movimenti</CardTitle>
 
-                    {totalPages > 1 && (
-                        <div className="flex items-center gap-1.5">
+                <ul className="md:hidden mt-2 divide-y divide-line">
+                    {paginatedLedger.map((mov) => (
+                        <li key={mov.id} className="py-3.5 flex items-center gap-3">
+                            {movementIcon(mov)}
+                            <div className="min-w-0 flex-1">
+                                <div className="text-[15px] font-medium leading-snug">{mov.description}</div>
+                                <div className="text-[13px] text-muted">
+                                    {formatMovementDate(mov.createdAt)}
+                                    {mov.status === 'Aperto' && ', aperto'}
+                                </div>
+                            </div>
+                            <div className="text-right tabular-nums whitespace-nowrap">
+                                <div className={`text-[15px] font-medium ${signTone(mov.amount)}`}>
+                                    {formatMoney(mov.amount, true)}
+                                </div>
+                                <div className="text-[13px] text-muted">
+                                    <span className="sr-only">Saldo </span>
+                                    {formatMoney(mov.runningBalance, false)}
+                                </div>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+
+                <table className="hidden md:table mt-2 w-full border-collapse text-left text-[15px]">
+                    <thead>
+                        <tr className="text-[13.5px] text-muted h-11">
+                            <th className="font-normal pr-3">Descrizione</th>
+                            <th className="font-normal px-3">Data</th>
+                            <th className="font-normal px-3">Stato</th>
+                            <th className="font-normal px-3 text-right">Importo</th>
+                            <th className="font-normal pl-3 text-right">Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {paginatedLedger.map((mov) => (
+                            <tr key={mov.id} className="h-[68px] border-t border-line">
+                                <td className="pr-3">
+                                    <div className="flex items-center gap-3.5">
+                                        {movementIcon(mov)}
+                                        <div>
+                                            <div className="font-medium">{mov.description}</div>
+                                            {movementType(mov) && (
+                                                <div className="text-[13px] text-muted">{movementType(mov)}</div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="px-3 text-sm text-muted tabular-nums whitespace-nowrap">
+                                    {formatMovementDate(mov.createdAt)}
+                                </td>
+                                <td className="px-3 whitespace-nowrap">{statusLabel(mov.status)}</td>
+                                <td
+                                    className={`px-3 text-right font-medium tabular-nums whitespace-nowrap ${signTone(mov.amount)}`}
+                                >
+                                    {formatMoney(mov.amount, true)}
+                                </td>
+                                <td className="pl-3 text-right tabular-nums whitespace-nowrap">
+                                    {formatMoney(mov.runningBalance, false)}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                {totalPages > 1 && (
+                    <div className="py-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+                        <span>
+                            Pagina {safePage} di {totalPages}, {walletData.ledger.length} movimenti
+                        </span>
+                        <div className="flex items-center gap-2">
                             <button
                                 type="button"
                                 disabled={safePage <= 1}
-                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-transparent text-text inline-flex items-center gap-1 transition cursor-pointer"
+                                onClick={() => setCurrentPage(safePage - 1)}
+                                className={CARD_BUTTON}
                             >
-                                <ChevronLeft className="w-3.5 h-3.5" />
-                                <span>Prec.</span>
+                                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                                Precedenti
                             </button>
                             <button
                                 type="button"
                                 disabled={safePage >= totalPages}
-                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-transparent text-text inline-flex items-center gap-1 transition cursor-pointer"
+                                onClick={() => setCurrentPage(safePage + 1)}
+                                className={CARD_BUTTON}
                             >
-                                <span>Succ.</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
+                                Successivi
+                                <ChevronRight className="w-4 h-4" aria-hidden="true" />
                             </button>
                         </div>
-                    )}
-                </div>
-            </section>
-
-            {/* ======================================================================== */}
-            {/* MODAL 1: DEPOSITO / PRELIEVO                                             */}
-            {/* ======================================================================== */}
-            {isTransferModalOpen &&
-                typeof document !== 'undefined' &&
-                createPortal(
-                    <div
-                        className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
-                        onClick={() => setIsTransferModalOpen(false)}
-                    >
-                        <div
-                            className="w-full max-w-md rounded-2xl bg-bg border border-transparent overflow-hidden text-text"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-                                <div>
-                                    <span className="text-xs text-muted block">
-                                        CAPITAL TREASURY
-                                    </span>
-                                    <h3 className="text-sm font-semibold text-text">
-                                        Deposito / Prelievo
-                                    </h3>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsTransferModalOpen(false)}
-                                    className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text cursor-pointer"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-
-                            <form onSubmit={handleConfirmTransfer} className="p-5 space-y-4">
-                                {/* Mode Switch */}
-                                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface border border-transparent">
-                                    <button
-                                        type="button"
-                                        onClick={() => setTransferType('DEPOSITO')}
-                                        className={`h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                                            transferType === 'DEPOSITO'
-                                                ? 'bg-primary text-on-primary'
-                                                : 'text-muted hover:text-text'
-                                        }`}
-                                    >
-                                        <ArrowDownLeft className="w-3.5 h-3.5" />
-                                        <span>Deposito</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setTransferType('PRELIEVO')}
-                                        className={`h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                                            transferType === 'PRELIEVO'
-                                                ? 'bg-primary text-on-primary'
-                                                : 'text-muted hover:text-text'
-                                        }`}
-                                    >
-                                        <ArrowUpRight className="w-3.5 h-3.5" />
-                                        <span>Prelievo</span>
-                                    </button>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-xs text-muted font-semibold block">
-                                        Importo ({baseCurrency.code} {baseCurrency.symbol})
-                                    </label>
-                                    <input
-                                        type="text"
-                                        inputMode="decimal"
-                                        value={transferAmountInput}
-                                        onChange={(e) => setTransferAmountInput(e.target.value)}
-                                        placeholder="1000"
-                                        className="w-full h-11 px-3.5 rounded-xl bg-surface border border-transparent text-text text-sm font-bold tabular-nums focus:border-primary focus:outline-none"
-                                        required
-                                    />
-                                    <div className="flex flex-wrap gap-1.5 pt-1">
-                                        {[500, 1000, 2500, 5000].map((preset) => (
-                                            <button
-                                                key={preset}
-                                                type="button"
-                                                onClick={() =>
-                                                    setTransferAmountInput(String(preset))
-                                                }
-                                                className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-xs text-muted hover:text-text cursor-pointer tabular-nums"
-                                            >
-                                                {preset.toLocaleString('it-IT')}{' '}
-                                                {baseCurrency.symbol}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-xs text-muted font-semibold block">
-                                        Causale / Descrizione (opzionale)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={transferDescInput}
-                                        onChange={(e) => setTransferDescInput(e.target.value)}
-                                        placeholder={
-                                            transferType === 'DEPOSITO'
-                                                ? 'Es. Ricarica Capitale Mensile'
-                                                : 'Es. Prelievo Profitti'
-                                        }
-                                        className="w-full h-11 px-3.5 rounded-xl bg-surface border border-transparent text-text text-xs focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsTransferModalOpen(false)}
-                                        className="h-10 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-semibold text-muted cursor-pointer"
-                                    >
-                                        Annulla
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        className="h-10 rounded-xl font-bold text-xs cursor-pointer transition bg-primary hover:bg-primary/90 text-on-primary"
-                                    >
-                                        Conferma {transferType === 'DEPOSITO' ? 'Deposito' : 'Prelievo'}
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>,
-                    document.body
+                    </div>
                 )}
+            </Card>
 
-            {/* ======================================================================== */}
-            {/* MODAL 2: RIBILANCIA ALLOCAZIONE CAPITALE                                 */}
-            {/* ======================================================================== */}
-            {isRebalanceModalOpen &&
-                typeof document !== 'undefined' &&
-                createPortal(
-                    <div
-                        className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
-                        onClick={() => setIsRebalanceModalOpen(false)}
-                    >
-                        <div
-                            className="w-full max-w-lg rounded-2xl bg-bg border border-transparent overflow-hidden text-text"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-                                <div>
-                                    <span className="text-xs text-muted block">
-                                        PORTFOLIO GOVERNANCE
+            {isTransferModalOpen && (
+                <Dialog
+                    title="Deposito o prelievo"
+                    width="max-w-md"
+                    onClose={() => setIsTransferModalOpen(false)}
+                >
+                    <form onSubmit={handleConfirmTransfer} className="space-y-5" noValidate>
+                        <Segmented<'DEPOSITO' | 'PRELIEVO'>
+                            label="Tipo di movimento"
+                            on="card"
+                            stretch
+                            options={[
+                                { id: 'DEPOSITO', label: 'Deposito' },
+                                { id: 'PRELIEVO', label: 'Prelievo' }
+                            ]}
+                            value={transferType}
+                            onChange={(type) => {
+                                setTransferType(type);
+                                setTransferError(null);
+                            }}
+                        />
+
+                        <div>
+                            <label htmlFor="wallet-amount" className={FIELD_LABEL}>
+                                Importo in {baseCurrency.code}
+                            </label>
+                            <input
+                                id="wallet-amount"
+                                type="text"
+                                inputMode="decimal"
+                                value={transferAmountInput}
+                                onChange={(e) => {
+                                    setTransferAmountInput(e.target.value);
+                                    setTransferError(null);
+                                }}
+                                aria-invalid={Boolean(transferError)}
+                                aria-describedby={transferError ? 'wallet-amount-error' : undefined}
+                                placeholder="1000"
+                                className={`${FIELD} tabular-nums`}
+                            />
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                                {[500, 1000, 2500, 5000].map((preset) => (
+                                    <button
+                                        key={preset}
+                                        type="button"
+                                        onClick={() => {
+                                            setTransferAmountInput(String(preset));
+                                            setTransferError(null);
+                                        }}
+                                        className={pillClass(transferAmountInput === String(preset), true)}
+                                    >
+                                        {preset.toLocaleString('it-IT', { useGrouping: true })}{' '}
+                                        {baseCurrency.symbol}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {transferError && (
+                            <div id="wallet-amount-error">
+                                <Note tone="negative" icon={TriangleAlert} role="alert">
+                                    {transferError}
+                                </Note>
+                            </div>
+                        )}
+
+                        <div>
+                            <label htmlFor="wallet-description" className={FIELD_LABEL}>
+                                Descrizione, facoltativa
+                            </label>
+                            <input
+                                id="wallet-description"
+                                type="text"
+                                value={transferDescInput}
+                                onChange={(e) => setTransferDescInput(e.target.value)}
+                                placeholder={
+                                    transferType === 'DEPOSITO'
+                                        ? 'Es. ricarica mensile'
+                                        : 'Es. prelievo profitti'
+                                }
+                                className={FIELD}
+                            />
+                        </div>
+
+                        <div className="flex justify-end gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setIsTransferModalOpen(false)}
+                                className={`${CARD_BUTTON} md:!h-11`}
+                            >
+                                Annulla
+                            </button>
+                            <button type="submit" className={PRIMARY_BUTTON}>
+                                Conferma {transferType === 'DEPOSITO' ? 'deposito' : 'prelievo'}
+                            </button>
+                        </div>
+                    </form>
+                </Dialog>
+            )}
+
+            {isRebalanceModalOpen && (
+                <Dialog title="Ribilancia il budget" onClose={() => setIsRebalanceModalOpen(false)}>
+                    <form onSubmit={handleSaveRebalance} className="space-y-5">
+                        <div>
+                            <label htmlFor="wallet-budget" className={FIELD_LABEL}>
+                                Budget mensile in {baseCurrency.code}
+                            </label>
+                            <input
+                                id="wallet-budget"
+                                type="text"
+                                inputMode="decimal"
+                                value={draftBudgetInput}
+                                onChange={(e) => setDraftBudgetInput(e.target.value)}
+                                className={`${FIELD} tabular-nums`}
+                            />
+                        </div>
+
+                        <div>
+                            <div className="flex items-center justify-between gap-3 text-sm">
+                                <span className="text-muted">Peso dei settori</span>
+                                <span className="tabular-nums">Totale {draftSectorSum}%</span>
+                            </div>
+                            <SplitBar
+                                className="mt-3 mb-4"
+                                parts={draftSectors.map(({ label, pct, color }) => ({ label, pct, color }))}
+                            />
+                            {draftSectors.map((sec, idx) => (
+                                <label key={sec.id} className="block py-1.5">
+                                    <span className="flex items-center gap-2.5 text-[15px]">
+                                        <Swatch color={sec.color} />
+                                        <span className="flex-1">{sec.label}</span>
+                                        <span className="font-medium tabular-nums">{sec.pct}%</span>
                                     </span>
-                                    <h3 className="text-sm font-semibold text-text">
-                                        Ribilancia Allocazione Capitale
-                                    </h3>
-                                </div>
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={60}
+                                        step={1}
+                                        value={sec.pct}
+                                        onChange={(e) => {
+                                            const val = Number(e.target.value);
+                                            setDraftSectors((prev) =>
+                                                prev.map((item, i) => (i === idx ? { ...item, pct: val } : item))
+                                            );
+                                        }}
+                                        className="mt-1 w-full h-7 accent-primary cursor-pointer"
+                                    />
+                                </label>
+                            ))}
+                            <p className="mt-2 text-[13px] text-muted">
+                                Se il totale non fa 100, i pesi vengono riportati a 100 in proporzione.
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setDraftSectors(DEFAULT_SECTOR_ALLOCATION)}
+                                className={`${TEXT_LINK} min-h-[44px] md:min-h-0`}
+                            >
+                                Ripristina i pesi iniziali
+                            </button>
+                            <div className="flex gap-2.5 ml-auto">
                                 <button
                                     type="button"
                                     onClick={() => setIsRebalanceModalOpen(false)}
-                                    className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text cursor-pointer"
+                                    className={`${CARD_BUTTON} md:!h-11`}
                                 >
-                                    <X className="w-4 h-4" />
+                                    Annulla
+                                </button>
+                                <button type="submit" className={PRIMARY_BUTTON}>
+                                    Applica
                                 </button>
                             </div>
-
-                            <form onSubmit={handleSaveRebalance} className="p-5 space-y-4">
-                                <div className="space-y-1.5">
-                                    <label className="text-xs text-muted font-semibold block">
-                                        Budget Mensile Target ({baseCurrency.symbol})
-                                    </label>
-                                    <input
-                                        type="text"
-                                        inputMode="decimal"
-                                        value={draftBudgetInput}
-                                        onChange={(e) => setDraftBudgetInput(e.target.value)}
-                                        className="w-full h-11 px-3.5 rounded-xl bg-surface border border-transparent text-text text-sm font-bold tabular-nums focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-muted">
-                                            Pesi Settori Macro
-                                        </span>
-                                        <span
-                                            className="font-bold tabular-nums text-text"
-                                        >
-                                            Totale: {draftSectorSum}% (auto-normalizzato a 100%)
-                                        </span>
-                                    </div>
-
-                                    {draftSectors.map((sec, idx) => (
-                                        <div key={sec.id} className="space-y-1">
-                                            <div className="flex items-center justify-between text-xs">
-                                                <span className="flex items-center gap-2 text-text">
-                                                    <span
-                                                        className="w-2.5 h-2.5 rounded-full"
-                                                        style={{ backgroundColor: sec.color }}
-                                                    />
-                                                    {sec.label}
-                                                </span>
-                                                <span className="text-text font-bold tabular-nums">
-                                                    {sec.pct}%
-                                                </span>
-                                            </div>
-                                            <input
-                                                type="range"
-                                                min={0}
-                                                max={60}
-                                                step={1}
-                                                value={sec.pct}
-                                                onChange={(e) => {
-                                                    const val = Number(e.target.value);
-                                                    setDraftSectors((prev) =>
-                                                        prev.map((item, i) =>
-                                                            i === idx ? { ...item, pct: val } : item
-                                                        )
-                                                    );
-                                                }}
-                                                className="w-full accent-primary cursor-pointer"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
-                                    <button
-                                        type="button"
-                                        onClick={() => setDraftSectors(DEFAULT_SECTOR_ALLOCATION)}
-                                        className="text-xs text-muted hover:text-text underline cursor-pointer"
-                                    >
-                                        Ripristina default
-                                    </button>
-
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsRebalanceModalOpen(false)}
-                                            className="h-10 px-4 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-semibold text-muted cursor-pointer"
-                                        >
-                                            Annulla
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs cursor-pointer transition"
-                                        >
-                                            Applica Ribilanciamento
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
                         </div>
-                    </div>,
-                    document.body
-                )}
-        </div>
+                    </form>
+                </Dialog>
+            )}
+        </Page>
     );
 };
 
