@@ -859,7 +859,6 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 <AnimatedNumber
                                     value={convertFromLedger(kpiMetrics.totalPnl)}
                                     format="currency"
-                                    currencySymbol={baseCurrency.symbol}
                                     showSign
                                     colorBySign
                                 />
@@ -982,7 +981,6 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <AnimatedNumber
                                 value={convertFromLedger(totalFloatingPnl)}
                                 format="currency"
-                                currencySymbol={baseCurrency.symbol}
                                 showSign
                                 colorBySign
                                 duration={0.25}
@@ -1279,11 +1277,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                 {/* DIREZIONE */}
                                                 <td className="py-3.5 px-3 align-middle">
                                                     <span
-                                                        className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${
-                                                            trade.direction === 'LONG'
-                                                                ? 'bg-positive text-on-primary'
-                                                                : 'bg-negative text-on-primary'
-                                                        }`}
+                                                        className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-raised text-text`}
                                                     >
                                                         {trade.direction}
                                                     </span>
@@ -1487,11 +1481,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                         {trade.asset_pair}
                                                     </span>
                                                     <span
-                                                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
-                                                            trade.direction === 'LONG'
-                                                                ? 'bg-positive text-on-primary'
-                                                                : 'bg-negative text-on-primary'
-                                                        }`}
+                                                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-raised text-text`}
                                                     >
                                                         {trade.direction}
                                                     </span>
@@ -1692,11 +1682,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                     {activeSelectedTrade.asset_pair}
                                 </span>
                                 <span
-                                    className={`text-[10px] font-black font-mono px-2 py-0.5 rounded-md ${
-                                        activeSelectedTrade.direction === 'LONG'
-                                            ? 'bg-positive text-on-primary'
-                                            : 'bg-negative text-on-primary'
-                                    }`}
+                                    className={`text-[10px] font-black font-mono px-2 py-0.5 rounded-md bg-raised text-text`}
                                 >
                                     {activeSelectedTrade.direction}
                                 </span>

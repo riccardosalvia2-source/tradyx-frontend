@@ -802,7 +802,6 @@ export const TabStats: React.FC = () => {
                                 <AnimatedNumber
                                     value={convertFromLedger(analytics.expectancy)}
                                     format="currency"
-                                    currencySymbol={baseCurrency.symbol}
                                     showSign
                                     colorBySign
                                 />
@@ -831,7 +830,6 @@ export const TabStats: React.FC = () => {
                                             : 0
                                     )}
                                     format="currency"
-                                    currencySymbol={baseCurrency.symbol}
                                 />
                             </div>
 
@@ -1448,7 +1446,7 @@ export const TabStats: React.FC = () => {
                                                         Number(analytics.bestTrade.pnl) || 0,
                                                         true
                                                     )}{' '}
-                                                    <span className="text-[11px] font-semibold opacity-90">
+                                                    <span className="text-[11px] font-semibold">
                                                         (
                                                         {formatItalianPct(
                                                             Number(analytics.bestTrade.roi ?? 0),
@@ -1495,7 +1493,7 @@ export const TabStats: React.FC = () => {
                                                         Number(analytics.worstTrade.pnl) || 0,
                                                         true
                                                     )}{' '}
-                                                    <span className="text-[11px] font-semibold opacity-90">
+                                                    <span className="text-[11px] font-semibold">
                                                         (
                                                         {formatItalianPct(
                                                             Number(analytics.worstTrade.roi ?? 0),

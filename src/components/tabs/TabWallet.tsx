@@ -127,7 +127,14 @@ function loadStoredSectors(): SectorSlice[] {
         if (!raw) return DEFAULT_SECTOR_ALLOCATION;
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length === DEFAULT_SECTOR_ALLOCATION.length) {
-            return parsed;
+            // Colours always come from the theme, never from an older saved copy
+            return parsed.map((sector: SectorSlice, i: number) => ({
+                ...sector,
+                color: (
+                    DEFAULT_SECTOR_ALLOCATION.find((d) => d.id === sector.id) ||
+                    DEFAULT_SECTOR_ALLOCATION[i]
+                ).color
+            }));
         }
     } catch {
         // ignore storage errors
@@ -592,7 +599,6 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         <AnimatedNumber
                             value={convertFromLedger(walletData.totalCapital)}
                             format="currency"
-                            currencySymbol={baseCurrency.symbol}
                         />
                     </div>
 
@@ -616,7 +622,6 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         <AnimatedNumber
                             value={convertFromLedger(walletData.availableCash)}
                             format="currency"
-                            currencySymbol={baseCurrency.symbol}
                         />
                     </div>
 
@@ -635,7 +640,6 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         <AnimatedNumber
                             value={convertFromLedger(walletData.allocatedMargin)}
                             format="currency"
-                            currencySymbol={baseCurrency.symbol}
                         />
                     </div>
 
@@ -654,7 +658,6 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         <AnimatedNumber
                             value={convertFromLedger(walletData.maxRiskAmount)}
                             format="currency"
-                            currencySymbol={baseCurrency.symbol}
                         />
                     </div>
 

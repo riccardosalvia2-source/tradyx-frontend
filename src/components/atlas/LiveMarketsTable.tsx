@@ -456,7 +456,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                         const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
                         const isSelectedInChart = selectedChartAssetId === asset.id;
                         const cardStateClass = isSelectedInChart
-                            ? 'bg-raised border-muted/50'
+                            ? 'bg-raised/50 border-muted/50'
                             : asset.flash === 'up'
                             ? 'bg-positive/[0.06] border-positive/30'
                             : asset.flash === 'down'

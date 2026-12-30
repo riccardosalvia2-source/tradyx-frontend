@@ -1078,11 +1078,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 </div>
 
                                 <span
-                                    className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase tracking-wider border shrink-0 ${
-                                        direction === 'LONG'
-                                            ? 'bg-positive/[0.06] border-positive/30 text-positive'
-                                            : 'bg-negative/[0.06] border-negative/30 text-negative'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase tracking-wider border shrink-0 bg-raised border-line text-text`}
                                 >
                                     {direction === 'LONG' ? 'BUY / LONG' : 'SELL / SHORT'}
                                 </span>
