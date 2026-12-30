@@ -5,8 +5,9 @@
 // Colours come from src/index.css: tone-* sets the accent, tint paints it.
 // ============================================================================
 
-import React from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, LucideIcon } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, LucideIcon, X } from 'lucide-react';
 
 export type Tone = 'blue' | 'violet' | 'amber' | 'teal' | 'rose';
 
@@ -113,7 +114,7 @@ export const StatTile: React.FC<{
     <section
         className={cx(
             `tone-${tone} tint`,
-            'w-full min-w-0 rounded-[20px] p-4 md:px-[22px] md:py-5 flex flex-col justify-center'
+            'w-full min-w-0 rounded-[20px] p-4 md:px-[22px] md:py-5 flex flex-col md:justify-center'
         )}
     >
         <div className="flex items-center justify-between gap-2">
@@ -425,5 +426,111 @@ export const Note: React.FC<{
         />
         <div className="min-w-0 flex-1">{children}</div>
         {action}
+    </div>
+);
+
+// ---------------------------------------------------------------------------
+// Windows
+// ---------------------------------------------------------------------------
+
+const openDialogs: symbol[] = [];
+
+/** Window over the page: sheet from the bottom on a phone. Escape closes the top one. */
+export const Dialog: React.FC<{
+    title: React.ReactNode;
+    /** Spoken name, when the title is not plain text */
+    label?: string;
+    onClose: () => void;
+    children: React.ReactNode;
+    width?: string;
+}> = ({ title, label, onClose, children, width = 'max-w-lg' }) => {
+    const panelRef = useRef<HTMLDivElement | null>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
+    useEffect(() => {
+        const id = Symbol('dialog');
+        const previous = document.activeElement as HTMLElement | null;
+        openDialogs.push(id);
+        panelRef.current?.focus({ preventScroll: true });
+        const onKey = (e: KeyboardEvent) => {
+            if (openDialogs[openDialogs.length - 1] !== id) return;
+            if (e.key === 'Escape') {
+                onCloseRef.current();
+                return;
+            }
+            if (e.key !== 'Tab' || !panelRef.current) return;
+            const items = Array.from(
+                panelRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'
+                )
+            );
+            if (items.length === 0) return;
+            const first = items[0];
+            const last = items[items.length - 1];
+            const active = document.activeElement;
+            if (e.shiftKey && (active === first || active === panelRef.current)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && active === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            openDialogs.splice(openDialogs.indexOf(id), 1);
+            previous?.focus?.({ preventScroll: true });
+        };
+    }, []);
+
+    return createPortal(
+        <div
+            className="fixed inset-0 z-[9000] bg-black/70 flex items-end sm:items-center justify-center sm:p-4 motion-safe:animate-in fade-in duration-150"
+            onClick={onClose}
+        >
+            <div
+                ref={panelRef}
+                tabIndex={-1}
+                role="dialog"
+                aria-modal="true"
+                aria-label={label || (typeof title === 'string' ? title : undefined)}
+                onClick={(e) => e.stopPropagation()}
+                className={cx(
+                    'w-full max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[20px] sm:rounded-[20px] bg-surface text-text p-4 pb-8 sm:p-6 flex flex-col gap-4 outline-none',
+                    width
+                )}
+            >
+                <div className="flex items-center justify-between gap-3">
+                    <h2 className="min-w-0 text-lg font-semibold tracking-[-0.01em]">{title}</h2>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Chiudi"
+                        className={ICON_BUTTON}
+                    >
+                        <X className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </button>
+                </div>
+                {children}
+            </div>
+        </div>,
+        document.body
+    );
+};
+
+/** Label on the left, value on the right */
+export const InfoRow: React.FC<{ label: string; children: React.ReactNode; note?: React.ReactNode }> = ({
+    label,
+    children,
+    note
+}) => (
+    <div className="flex items-start justify-between gap-4 py-2.5 border-t border-line first:border-t-0 text-[15px]">
+        <dt className="text-muted">{label}</dt>
+        <dd className="text-right font-medium tabular-nums min-w-0">
+            {children}
+            {note && <span className="block text-[13px] font-normal text-muted">{note}</span>}
+        </dd>
     </div>
 );

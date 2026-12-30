@@ -354,7 +354,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 fontSize: 12
             },
             grid: frame.grid,
-            localization: chartLocalization(Math.min(5, asset.decimals)),
+            localization: chartLocalization(dec),
             crosshair: {
                 mode: CrosshairMode.Normal,
                 vertLine: {

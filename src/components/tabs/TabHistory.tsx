@@ -1,8 +1,7 @@
 // ============================================================================
-// TRADYX TAB 3: HISTORY — TRADE HISTORY LOGS (Institutional Obsidian Glass)
-// Compact Header (Attivi / Cestino + Esporta CSV), 4 Dynamic KPI Cards,
-// Single-Row Filter Bar, Institutional Ledger Table, Live 1s Open Positions,
-// Quick Close Modal, Trade Detail Drawer & Story 9:16 Export.
+// TRADYX TAB 3: HISTORY (src/components/tabs/TabHistory.tsx)
+// Four figures, one row of filters and the list of trades. A row opens the
+// detail; also trash, CSV export, quick close and the card to share.
 // ============================================================================
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -18,24 +17,52 @@ import {
     resolveLiveReferencePrice
 } from '../../utils/tradeMath';
 import {
-    Search,
-    X,
-    ChevronRight,
-    ChevronDown,
-    ChevronLeft,
-    CheckCircle2,
-    FileText,
-    Share2,
-    Trash2,
-    RotateCcw,
-    Sparkles,
-    Lock,
-    Radio,
-    Upload,
-    Plus,
     Calendar,
-    SlidersHorizontal
+    CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
+    Download,
+    Layers,
+    Lock,
+    Plus,
+    Radio,
+    RotateCcw,
+    Scale,
+    Search,
+    Share2,
+    Sparkles,
+    Target,
+    Trash2,
+    TrendingUp,
+    X
 } from 'lucide-react';
+import { Sparkline } from '../ui/EquityChart';
+import {
+    AssetIcon,
+    Card,
+    CARD_BUTTON,
+    CardTitle,
+    Dialog,
+    DirectionTag,
+    FIELD,
+    FIELD_LABEL,
+    formatDecimal,
+    formatPct,
+    InfoRow,
+    Note,
+    Page,
+    PageHeader,
+    pillClass,
+    PRIMARY_BUTTON,
+    SECONDARY_BUTTON,
+    Segmented,
+    SelectField,
+    signTone,
+    StatTile,
+    TEXT_LINK,
+    TileGrid
+} from '../ui/kit';
+import { errorLabel, moodLabel } from '../../lib/tradeLabels';
 import { StoryCardModal } from '../StoryCardModal';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { SmoothViewTransition } from '../ui/SmoothViewTransition';
@@ -45,6 +72,22 @@ type DateRangeFilter = 'all' | 'today' | '7d' | '30d' | '90d';
 type OutcomeFilter = 'all' | 'win' | 'loss' | 'open';
 
 const PAGE_SIZE = 10;
+
+const QUICK_FILTERS: Array<{ id: QuickFilter; label: string }> = [
+    { id: 'all', label: 'Tutti' },
+    { id: 'LONG', label: 'Long' },
+    { id: 'SHORT', label: 'Short' },
+    { id: 'CRYPTO', label: 'Crypto' },
+    { id: 'INDICES', label: 'Indici' }
+];
+
+const DATE_FILTERS: Array<{ id: DateRangeFilter; label: string }> = [
+    { id: 'all', label: 'Tutte le date' },
+    { id: 'today', label: 'Oggi' },
+    { id: '7d', label: 'Ultimi 7 giorni' },
+    { id: '30d', label: 'Ultimi 30 giorni' },
+    { id: '90d', label: 'Ultimi 90 giorni' }
+];
 
 const CRYPTO_PATTERNS = [
     'BTC',
@@ -130,15 +173,6 @@ function parseRiskRewardRatio(raw?: string): number | undefined {
     return right / left;
 }
 
-function formatItalianPercent(val: number, decimals = 2): string {
-    const safe = Number.isFinite(val) ? val : 0;
-    const sign = safe > 0 ? '+' : safe < 0 ? '-' : '';
-    return `${sign}${Math.abs(safe).toLocaleString('it-IT', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-    })}%`;
-}
-
 function getInstrumentPriceDisplay(price: number, assetPair: string, fallbackCurrencySymbol: string): string {
     if (!Number.isFinite(price) || price <= 0) return '—';
     const upper = (assetPair || '').toUpperCase();
@@ -157,67 +191,6 @@ function getInstrumentPriceDisplay(price: number, assetPair: string, fallbackCur
     }
     return `${formatted} ${fallbackCurrencySymbol}`;
 }
-
-interface MiniSparklineProps {
-    values: number[];
-    isPositive: boolean;
-}
-
-const MiniPnlSparkline: React.FC<MiniSparklineProps> = ({ values, isPositive }) => {
-    const strokeColor = isPositive ? 'rgb(var(--positive))' : 'rgb(var(--negative))';
-    const gradientId = isPositive ? 'historyPnlGradPos' : 'historyPnlGradNeg';
-
-    const points = useMemo(() => {
-        const series = values.length >= 2 ? values : [0, values[0] ?? 0];
-        const min = Math.min(...series);
-        const max = Math.max(...series);
-        const span = max - min || 1;
-        const width = 84;
-        const height = 30;
-        const padX = 4;
-        const padY = 5;
-        const usableW = width - padX * 2;
-        const usableH = height - padY * 2;
-
-        return series.map((v, idx) => {
-            const x = padX + (idx / Math.max(1, series.length - 1)) * usableW;
-            const y = padY + (1 - (v - min) / span) * usableH;
-            return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
-        });
-    }, [values]);
-
-    const linePath = points
-        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`)
-        .join(' ');
-    const lastPt = points[points.length - 1] ?? { x: 80, y: 15 };
-    const areaPath = `${linePath} L ${lastPt.x} 32 L ${points[0]?.x ?? 4} 32 Z`;
-
-    return (
-        <svg
-            viewBox="0 0 88 34"
-            className="w-[82px] h-[32px] shrink-0 overflow-visible"
-            aria-hidden="true"
-        >
-            <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={strokeColor} stopOpacity="0.32" />
-                    <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
-                </linearGradient>
-            </defs>
-            <path d={areaPath} fill={`url(#${gradientId})`} />
-            <path
-                d={linePath}
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-            <circle cx={lastPt.x} cy={lastPt.y} r="4.5" fill={strokeColor} fillOpacity="0.25" />
-            <circle cx={lastPt.x} cy={lastPt.y} r="2.4" fill={strokeColor} />
-        </svg>
-    );
-};
 
 interface TabHistoryProps {
     onAskTradyxAI?: (prompt: string, source: string) => void;
@@ -349,17 +322,15 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
         const losses = closed.filter((t) => (Number(t?.pnl) || 0) < 0);
         const decidedCount = wins.length + losses.length;
         const winRate = decidedCount > 0 ? (wins.length / decidedCount) * 100 : 0;
-        const winSharePct = decidedCount > 0 ? (wins.length / decidedCount) * 100 : 0;
-        const lossSharePct = decidedCount > 0 ? (losses.length / decidedCount) * 100 : 0;
 
         const grossProfit = wins.reduce((sum, t) => sum + (Number(t.pnl) || 0), 0);
         const grossLoss = losses.reduce((sum, t) => sum + Math.abs(Number(t.pnl) || 0), 0);
         const profitFactorLabel =
             grossLoss > 0
-                ? (grossProfit / grossLoss).toFixed(2)
+                ? formatDecimal(grossProfit / grossLoss)
                 : grossProfit > 0
                 ? '∞'
-                : '0.00';
+                : '0,00';
 
         // Compute average R:R from explicit SL/TP ratios or trade.risk_reward, falling back to avgWin / avgLoss
         const explicitRRs: number[] = [];
@@ -398,59 +369,22 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             sparklineSeries.push(running);
         }
 
-        // Period-over-period delta (last 30d vs previous 30d; fallback to recent half vs first half; fallback to average ROI)
-        const nowMs = Date.now();
-        const day30Ms = 30 * 24 * 60 * 60 * 1000;
-        const recent30 = closed.filter(
-            (t) => nowMs - new Date(t.created_at).getTime() <= day30Ms
-        );
-        const prev30 = closed.filter((t) => {
-            const age = nowMs - new Date(t.created_at).getTime();
-            return age > day30Ms && age <= day30Ms * 2;
-        });
-
-        let periodDeltaPct: number | null = null;
-        let periodDeltaCaption = 'vs mese prec.';
-
-        const sumList = (list: Trade[]) => list.reduce((s, t) => s + (Number(t.pnl) || 0), 0);
-
-        if (prev30.length > 0 && Math.abs(sumList(prev30)) > 0.01) {
-            const prevSum = sumList(prev30);
-            const curSum = sumList(recent30);
-            periodDeltaPct = ((curSum - prevSum) / Math.abs(prevSum)) * 100;
-            periodDeltaCaption = 'vs mese prec.';
-        } else if (chronological.length >= 4) {
-            const mid = Math.floor(chronological.length / 2);
-            const firstHalfSum = sumList(chronological.slice(0, mid));
-            const secondHalfSum = sumList(chronological.slice(mid));
-            if (Math.abs(firstHalfSum) > 0.01) {
-                periodDeltaPct = ((secondHalfSum - firstHalfSum) / Math.abs(firstHalfSum)) * 100;
-                periodDeltaCaption = 'vs periodo prec.';
-            }
-        }
-
-        if (periodDeltaPct === null) {
-            const rois = closed
-                .map((t) => Number(t.roi))
-                .filter((r) => Number.isFinite(r) && Math.abs(r) > 0);
-            if (rois.length > 0) {
-                periodDeltaPct = rois.reduce((a, b) => a + b, 0) / rois.length;
-                periodDeltaCaption = 'ROI medio';
-            }
-        }
-
         return {
             totalPnl,
             winRate: Number(winRate.toFixed(1)),
             winsCount: wins.length,
             lossesCount: losses.length,
-            winSharePct,
-            lossSharePct,
             profitFactorLabel,
             avgRR,
             sparklineSeries,
-            periodDeltaPct,
-            periodDeltaCaption,
+            averagePnl: safeTrades.length > 0 ? totalPnl / safeTrades.length : 0,
+            lastResults: chronological
+                .filter((t) => !isTradeOpen(t))
+                .slice(-8)
+                .reverse()
+                .map((t) => (Number(t.pnl) || 0) >= 0),
+            longCount: safeTrades.filter((t) => t.direction !== 'SHORT').length,
+            shortCount: safeTrades.filter((t) => t.direction === 'SHORT').length,
             totalCount: safeTrades.length
         };
     }, [safeTrades, livePricesByTradeId]);
@@ -680,7 +614,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             0;
         const dec = ref < 5 ? 4 : 2;
         setClosingTrade(trade);
-        setExitPriceDraft(ref > 0 ? ref.toFixed(dec) : '');
+        setExitPriceDraft(ref > 0 ? ref.toFixed(dec).replace('.', ',') : '');
     };
 
     const handleConfirmCloseTrade = async () => {
@@ -696,7 +630,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
         }
         setClosingTrade(null);
         showToast(
-            `Posizione ${closingTrade.asset_pair} chiusa @ ${formatInstrumentPrice(parsedExit)} — PnL consolidato`,
+            `Posizione ${closingTrade.asset_pair} chiusa a ${formatInstrumentPrice(parsedExit)}`,
             3500
         );
     };
@@ -724,15 +658,6 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
         return safeTrades.find((t) => t.id === selectedTrade.id) || selectedTrade;
     }, [selectedTrade, safeTrades]);
 
-    const selectedMetrics = activeSelectedTrade
-        ? computeTradeMetrics(
-              isTradeOpen(activeSelectedTrade)
-                  ? { ...activeSelectedTrade, status: 'OPEN' }
-                  : activeSelectedTrade,
-              livePricesByTradeId[activeSelectedTrade.id]
-          )
-        : null;
-
     // Preview realized PnL inside quick close modal
     const closePreviewMetrics = useMemo(() => {
         if (!closingTrade) return null;
@@ -741,243 +666,138 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
         return computeTradeMetrics(closingTrade, parsedExit);
     }, [closingTrade, exitPriceDraft]);
 
-    const dateFilterLabel: Record<DateRangeFilter, string> = {
-        all: 'Date',
-        today: 'Oggi',
-        '7d': '7 Giorni',
-        '30d': '30 Giorni',
-        '90d': '90 Giorni'
+    const describeTrade = (trade: Trade) => {
+        const open = isTradeOpen(trade);
+        const metrics = computeTradeMetrics(
+            open ? { ...trade, status: 'OPEN' } : trade,
+            livePricesByTradeId[trade.id]
+        );
+        const price = (value?: number) =>
+            getInstrumentPriceDisplay(value ?? 0, trade.asset_pair, baseCurrency.symbol);
+        return {
+            open,
+            metrics,
+            pnl: open ? metrics.floatingPnl : Number(trade.pnl) || 0,
+            roi: open ? metrics.floatingRoiPct : Number(trade.roi ?? 0),
+            entry: price(metrics.entryPrice),
+            exit: open ? price(metrics.currentPrice) : price(trade.exit_price),
+            rr: metrics.rrLabel || trade.risk_reward || '—'
+        };
     };
 
-    const pnlPositive = kpiMetrics.totalPnl >= 0;
+    const winRateText = formatPct(kpiMetrics.winRate, 1, false);
+    const pnlText = formatMoney(kpiMetrics.totalPnl, true);
+    const detail = activeSelectedTrade ? describeTrade(activeSelectedTrade) : null;
+    const detailMood = moodLabel(
+        activeSelectedTrade?.psychology || activeSelectedTrade?.emotional_state
+    );
+
+    const emptyMessage = (
+        <div className="py-10 text-center text-[15px] text-muted">
+            Nessun trade con questi filtri.
+            {hasAnyFilterActive && (
+                <button type="button" onClick={resetAllFilters} className={`${TEXT_LINK} ml-2`}>
+                    Togli i filtri
+                </button>
+            )}
+        </div>
+    );
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
-            {/* ======================================================================== */}
-            {/* 1. COMPACT PAGE HEADER (AUDIT RECORDS / TRADE HISTORY LOGS)              */}
-            {/* ======================================================================== */}
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-bg border border-transparent flex items-center justify-center shrink-0">
-                        <span className="font-sans font-semibold text-base text-text">T</span>
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                        <span className="text-xs text-muted font-semibold leading-tight">
-                            AUDIT RECORDS
-                        </span>
-                        <h1 className="text-lg sm:text-xl font-semibold text-text tracking-tight truncate">
-                            TRADE HISTORY LOGS
-                        </h1>
-                    </div>
-                </div>
+        <Page>
+            <PageHeader
+                title="Storico dei trade"
+                subtitle="Tutte le tue operazioni, con risultato e analisi"
+            >
+                <Segmented
+                    label="Trade attivi o cestino"
+                    value={activeTab}
+                    onChange={(id) => setActiveTab(id as 'active' | 'trash')}
+                    options={[
+                        { id: 'active', label: `Attivi ${safeTrades.length}` },
+                        {
+                            id: 'trash',
+                            label:
+                                safeDeletedTrades.length > 0
+                                    ? `Cestino ${safeDeletedTrades.length}`
+                                    : 'Cestino'
+                        }
+                    ]}
+                />
+                <button type="button" onClick={handleExportCsv} className={SECONDARY_BUTTON}>
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    Esporta CSV
+                </button>
+            </PageHeader>
 
-                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-                    {/* Segmented Toggle: Attivi (N) / Cestino */}
-                    <div className="inline-flex items-center p-1 rounded-xl bg-bg border border-transparent">
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('active')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 ${
-                                activeTab === 'active'
-                                    ? 'bg-primary text-on-primary font-bold'
-                                    : 'text-muted hover:text-text'
-                            }`}
-                        >
-                            <span>Attivi</span>
-                            <span
-                                className={`min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center tabular-nums ${
-                                    activeTab === 'active'
-                                        ? 'bg-on-primary text-primary'
-                                        : 'bg-raised text-muted'
-                                }`}
-                            >
-                                {safeTrades.length}
-                            </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('trash')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                                activeTab === 'trash'
-                                    ? 'bg-negative text-bg font-bold'
-                                    : 'text-muted hover:text-text'
-                            }`}
-                        >
-                            <span>Cestino</span>
-                            {safeDeletedTrades.length > 0 && (
-                                <span
-                                    className={`min-w-[18px] h-4.5 px-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center tabular-nums ${
-                                        activeTab === 'trash'
-                                            ? 'bg-bg/50 text-text'
-                                            : 'bg-raised text-muted'
-                                    }`}
-                                >
-                                    {safeDeletedTrades.length}
-                                </span>
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Secondary Button: Esporta CSV */}
-                    <button
-                        type="button"
-                        onClick={handleExportCsv}
-                        className="h-[38px] px-3.5 rounded-xl bg-surface hover:bg-raised border border-transparent text-text hover:text-text text-xs font-semibold transition cursor-pointer inline-flex items-center gap-2 active:scale-[0.98]"
-                    >
-                        <Upload className="w-3.5 h-3.5 text-muted" />
-                        <span>Esporta CSV</span>
-                    </button>
-                </div>
-            </header>
-
-            {/* Feedback Toast */}
             {feedbackMessage && (
-                <div className="w-full px-3.5 py-2.5 rounded-xl bg-raised border border-transparent text-text text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{feedbackMessage}</span>
-                </div>
+                <Note tone="positive" icon={CheckCircle2} role="status">
+                    {feedbackMessage}
+                </Note>
             )}
 
-            {/* ======================================================================== */}
-            {/* 2. 4-CARD SLIM OBSIDIAN GLASS KPI GRID                                   */}
-            {/* ======================================================================== */}
             {activeTab === 'active' && (
-                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    {/* KPI 1: PNL STORICO */}
-                    <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-4 flex flex-col justify-between min-h-[120px]">
-                        <span className="relative z-10 text-xs text-muted font-semibold">
-                            PNL STORICO
-                        </span>
-
-                        <div className="relative z-10 flex items-center justify-between gap-2 my-1.5">
-                            <div
-                                className={`text-2xl font-semibold tracking-tight tabular-nums truncate ${
-                                    pnlPositive ? 'text-positive' : 'text-negative'
-                                }`}
-                            >
-                                <AnimatedNumber
-                                    value={convertFromLedger(kpiMetrics.totalPnl)}
-                                    format="currency"
-                                    showSign
-                                    colorBySign
-                                />
-                            </div>
-                            <MiniPnlSparkline
-                                values={kpiMetrics.sparklineSeries}
-                                isPositive={pnlPositive}
+                <TileGrid>
+                    <StatTile
+                        label="P&L storico"
+                        value={pnlText}
+                        icon={TrendingUp}
+                        tone="teal"
+                        note={`Media di ${formatMoney(kpiMetrics.averagePnl, kpiMetrics.averagePnl < 0)} a trade`}
+                        aside={
+                            <Sparkline
+                                data={kpiMetrics.sparklineSeries}
+                                color="rgb(var(--teal))"
+                                width={84}
                             />
-                        </div>
-
-                        <div className="relative z-10 flex items-center gap-1.5 text-xs tabular-nums pt-1.5 border-t border-line">
-                            {kpiMetrics.periodDeltaPct !== null ? (
-                                <>
+                        }
+                    >
+                        <AnimatedNumber
+                            value={convertFromLedger(kpiMetrics.totalPnl)}
+                            format="currency"
+                            showSign
+                        />
+                    </StatTile>
+                    <StatTile
+                        label="Win rate"
+                        value={winRateText}
+                        icon={Target}
+                        tone="violet"
+                        note={`${kpiMetrics.winsCount} vinti, ${kpiMetrics.lossesCount} persi`}
+                        aside={
+                            <span className="flex gap-1.5" title="Ultimi trade, dal più recente">
+                                {kpiMetrics.lastResults.map((won, i) => (
                                     <span
-                                        className={`font-bold ${
-                                            kpiMetrics.periodDeltaPct >= 0
-                                                ? 'text-positive'
-                                                : 'text-negative'
-                                        }`}
-                                    >
-                                        {formatItalianPercent(kpiMetrics.periodDeltaPct, 1)}
-                                    </span>
-                                    <span className="text-muted">
-                                        {kpiMetrics.periodDeltaCaption}
-                                    </span>
-                                </>
-                            ) : (
-                                <span className="text-muted">
-                                    Dati live su {kpiMetrics.totalCount} operazioni
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* KPI 2: WIN RATE */}
-                    <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-4 flex flex-col justify-between min-h-[120px]">
-                        <span className="relative z-10 text-xs text-muted font-semibold">
-                            WIN RATE
-                        </span>
-
-                        <div className="relative z-10 text-2xl font-semibold text-text tracking-tight tabular-nums my-1">
-                            <AnimatedNumber value={kpiMetrics.winRate} format="percent" decimals={1} />
-                        </div>
-
-                        <div className="relative z-10 flex flex-col gap-1.5">
-                            <div className="h-1.5 w-full rounded-full bg-raised overflow-hidden flex gap-0.5">
-                                {kpiMetrics.winSharePct > 0 && (
-                                    <div
-                                        className="h-full bg-positive rounded-l-full transition-all duration-500"
-                                        style={{ width: `${kpiMetrics.winSharePct}%` }}
+                                        key={i}
+                                        className={`w-2 h-[26px] rounded ${won ? 'bg-positive' : 'bg-negative'}`}
                                     />
-                                )}
-                                {kpiMetrics.lossSharePct > 0 && (
-                                    <div
-                                        className="h-full bg-negative rounded-r-full transition-all duration-500"
-                                        style={{ width: `${kpiMetrics.lossSharePct}%` }}
-                                    />
-                                )}
-                            </div>
-                            <span className="text-xs text-muted tabular-nums">
-                                {kpiMetrics.winsCount} W / {kpiMetrics.lossesCount} L
+                                ))}
                             </span>
-                        </div>
-                    </div>
-
-                    {/* KPI 3: R:R MEDIO */}
-                    <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-4 flex flex-col justify-between min-h-[120px]">
-                        <span className="relative z-10 text-xs text-muted font-semibold">
-                            R:R MEDIO
-                        </span>
-
-                        <div className="relative z-10 text-2xl font-semibold text-text tracking-tight tabular-nums my-1">
-                            {kpiMetrics.avgRR !== null ? `1:${kpiMetrics.avgRR.toFixed(1)}` : '—'}
-                        </div>
-
-                        <span className="relative z-10 text-xs text-muted tabular-nums">
-                            Profit Factor{' '}
-                            <span className="text-text font-semibold">
-                                {kpiMetrics.profitFactorLabel}
-                            </span>
-                        </span>
-                    </div>
-
-                    {/* KPI 4: OPERAZIONI */}
-                    <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-4 flex flex-col justify-between min-h-[120px]">
-                        <span className="relative z-10 text-xs text-muted font-semibold">
-                            OPERAZIONI
-                        </span>
-
-                        <div className="relative z-10 text-2xl font-semibold text-text tracking-tight tabular-nums my-1">
-                            <AnimatedNumber value={kpiMetrics.totalCount} format="integer" />
-                        </div>
-
-                        <span className="relative z-10 text-xs text-muted tabular-nums">
-                            {kpiMetrics.winsCount} Vincenti • {kpiMetrics.lossesCount} Perdenti
-                            {hasOpenTrades ? ` • ${openTrades.length} Aperte` : ''}
-                        </span>
-                    </div>
-                </section>
+                        }
+                    />
+                    <StatTile
+                        label="Rischio / rendimento"
+                        value={kpiMetrics.avgRR !== null ? `1 : ${formatDecimal(kpiMetrics.avgRR, 1)}` : '—'}
+                        icon={Scale}
+                        tone="blue"
+                        note={`Profit factor ${kpiMetrics.profitFactorLabel}`}
+                    />
+                    <StatTile
+                        label="Operazioni"
+                        value={String(kpiMetrics.totalCount)}
+                        icon={Layers}
+                        tone="amber"
+                        note={`${kpiMetrics.longCount} long, ${kpiMetrics.shortCount} short`}
+                    />
+                </TileGrid>
             )}
 
-            {/* Slim Live Open Positions Banner (only when OPEN trades exist) */}
             {activeTab === 'active' && hasOpenTrades && (
-                <div className="w-full px-4 py-2.5 rounded-xl bg-surface border border-line flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <Radio className="w-4 h-4 text-text animate-pulse shrink-0" />
-                        <span className="text-xs font-bold text-text">
-                            {openTrades.length}{' '}
-                            {openTrades.length === 1
-                                ? 'posizione aperta in tempo reale'
-                                : 'posizioni aperte in tempo reale'}
-                        </span>
-                        <span className="hidden sm:inline text-xs text-muted">
-                            • Floating PnL sincronizzato ogni secondo
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs tabular-nums">
-                        <span className="text-muted text-xs">Floating P&amp;L:</span>
-                        <span className="font-semibold text-sm">
+                <Note
+                    tone="blue"
+                    icon={Radio}
+                    action={
+                        <span className="font-semibold tabular-nums shrink-0">
                             <AnimatedNumber
                                 value={convertFromLedger(totalFloatingPnl)}
                                 format="currency"
@@ -986,932 +806,560 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 duration={0.25}
                             />
                         </span>
-                    </div>
-                </div>
+                    }
+                >
+                    {openTrades.length}{' '}
+                    {openTrades.length === 1 ? 'posizione aperta' : 'posizioni aperte'}, risultato
+                    provvisorio
+                </Note>
             )}
 
-            {/* ======================================================================== */}
-            {/* 3. SINGLE-ROW FILTER BAR                                                 */}
-            {/* ======================================================================== */}
-            <section className="flex flex-col gap-2.5">
-                <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-                        {/* Search input */}
-                        <div className="relative w-full sm:w-[270px] lg:w-[290px] shrink-0">
-                            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={
-                                    activeTab === 'active'
-                                        ? 'Cerca asset, strategia o note...'
-                                        : 'Cerca nel cestino...'
-                                }
-                                className="w-full h-9 pl-9 pr-8 rounded-lg bg-bg border border-line text-xs text-text placeholder:text-muted focus:border-primary focus:outline-none transition"
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearchQuery('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-text cursor-pointer"
-                                    aria-label="Cancella ricerca"
-                                >
-                                    <X className="w-3.5 h-3.5" />
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Quick Filter Pills (Active tab only) */}
-                        {activeTab === 'active' && (
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {(
-                                    [
-                                        { id: 'all', label: 'Tutti' },
-                                        { id: 'LONG', label: 'Long' },
-                                        { id: 'SHORT', label: 'Short' },
-                                        { id: 'CRYPTO', label: 'Crypto' },
-                                        { id: 'INDICES', label: 'Indici' }
-                                    ] as { id: QuickFilter; label: string }[]
-                                ).map((pill) => {
-                                    const active = quickFilter === pill.id;
-                                    return (
-                                        <button
-                                            key={pill.id}
-                                            type="button"
-                                            onClick={() => setQuickFilter(pill.id)}
-                                            className={`h-8 px-3.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-                                                active
-                                                    ? 'bg-raised border-muted/50 text-text font-semibold'
-                                                    : 'bg-bg border-line text-muted hover:text-text hover:border-muted/50'
-                                            }`}
-                                        >
-                                            {pill.label}
-                                        </button>
-                                    );
-                                })}
-
-                                {/* Date Filter Dropdown Pill */}
-                                <div className="relative" ref={dateDropdownRef}>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsDateMenuOpen((prev) => !prev)}
-                                        className={`h-8 px-3.5 rounded-full text-xs font-medium border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                                            dateFilter !== 'all'
-                                                ? 'bg-raised border-muted/50 text-text font-semibold'
-                                                : 'bg-bg border-line text-muted hover:text-text hover:border-muted/50'
-                                        }`}
-                                    >
-                                        <span>{dateFilterLabel[dateFilter]}</span>
-                                        <ChevronDown
-                                            className={`w-3.5 h-3.5 transition-transform ${
-                                                isDateMenuOpen ? 'rotate-180' : ''
-                                            }`}
-                                        />
-                                    </button>
-
-                                    {isDateMenuOpen && (
-                                        <div className="absolute left-0 mt-1.5 w-40 rounded-xl bg-surface border border-line py-1 z-30">
-                                            {(
-                                                [
-                                                    { id: 'all', label: 'Tutte le date' },
-                                                    { id: 'today', label: 'Oggi' },
-                                                    { id: '7d', label: 'Ultimi 7 giorni' },
-                                                    { id: '30d', label: 'Ultimi 30 giorni' },
-                                                    { id: '90d', label: 'Ultimi 90 giorni' }
-                                                ] as { id: DateRangeFilter; label: string }[]
-                                            ).map((opt) => (
-                                                <button
-                                                    key={opt.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setDateFilter(opt.id);
-                                                        setIsDateMenuOpen(false);
-                                                    }}
-                                                    className={`w-full px-3 py-1.5 text-left text-xs transition cursor-pointer flex items-center justify-between ${
-                                                        dateFilter === opt.id
-                                                            ? 'text-text bg-raised font-semibold'
-                                                            : 'text-muted hover:text-text hover:bg-raised'
-                                                    }`}
-                                                >
-                                                    <span>{opt.label}</span>
-                                                    {dateFilter === opt.id && (
-                                                        <Calendar className="w-3 h-3 text-text" />
-                                                    )}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
+            {/* Filters */}
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-full md:w-[290px]">
+                        <Search
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted pointer-events-none"
+                            aria-hidden="true"
+                        />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            aria-label="Cerca tra i trade"
+                            placeholder={
+                                activeTab === 'active'
+                                    ? 'Cerca asset, strategia o note'
+                                    : 'Cerca nel cestino'
+                            }
+                            className="w-full h-11 md:h-10 pl-10 pr-10 rounded-xl bg-surface text-sm text-text placeholder:text-muted outline-none border border-transparent focus:border-link"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-0 inset-y-0 w-10 inline-flex items-center justify-center text-muted hover:text-text cursor-pointer"
+                                aria-label="Cancella ricerca"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
                         )}
                     </div>
 
-                    {/* Right-side Aggiungi Filtro + button */}
                     {activeTab === 'active' && (
-                        <button
-                            type="button"
-                            onClick={() => setShowAdvancedFilters((prev) => !prev)}
-                            className={`h-8 px-3 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
-                                showAdvancedFilters || hasAdvancedActive
-                                    ? 'bg-raised text-text border border-muted/50'
-                                    : 'text-muted hover:text-text hover:bg-raised border border-transparent'
-                            }`}
-                        >
-                            <span>Aggiungi Filtro</span>
-                            <Plus
-                                className={`w-3.5 h-3.5 transition-transform ${
-                                    showAdvancedFilters ? 'rotate-45' : ''
+                        <>
+                            {QUICK_FILTERS.map((pill) => (
+                                <button
+                                    key={pill.id}
+                                    type="button"
+                                    aria-pressed={quickFilter === pill.id}
+                                    onClick={() => setQuickFilter(pill.id)}
+                                    className={pillClass(quickFilter === pill.id)}
+                                >
+                                    {pill.label}
+                                </button>
+                            ))}
+                            <div className="relative" ref={dateDropdownRef}>
+                                <button
+                                    type="button"
+                                    aria-expanded={isDateMenuOpen}
+                                    onClick={() => setIsDateMenuOpen((prev) => !prev)}
+                                    className={pillClass(dateFilter !== 'all')}
+                                >
+                                    <Calendar className="w-4 h-4" aria-hidden="true" />
+                                    {dateFilter === 'all'
+                                        ? 'Date'
+                                        : DATE_FILTERS.find((d) => d.id === dateFilter)?.label}
+                                </button>
+                                {isDateMenuOpen && (
+                                    <div className="absolute left-0 mt-2 w-52 max-md:left-auto max-md:right-0 rounded-[14px] bg-raised p-1.5 z-30">
+                                        {DATE_FILTERS.map((opt) => (
+                                            <button
+                                                key={opt.id}
+                                                type="button"
+                                                aria-pressed={dateFilter === opt.id}
+                                                onClick={() => {
+                                                    setDateFilter(opt.id);
+                                                    setIsDateMenuOpen(false);
+                                                }}
+                                                className={`w-full h-11 md:h-9 px-3 rounded-[10px] text-left text-sm cursor-pointer ${
+                                                    dateFilter === opt.id
+                                                        ? 'bg-primary text-on-primary font-medium'
+                                                        : 'hover:bg-line'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                aria-expanded={showAdvancedFilters}
+                                onClick={() => setShowAdvancedFilters((prev) => !prev)}
+                                className={`${pillClass(hasAdvancedActive)} md:ml-auto ${
+                                    hasAdvancedActive ? '' : '!text-link'
                                 }`}
-                            />
-                        </button>
+                            >
+                                <Plus
+                                    className={`w-4 h-4 transition-transform ${
+                                        showAdvancedFilters ? 'rotate-45' : ''
+                                    }`}
+                                    aria-hidden="true"
+                                />
+                                Filtro
+                            </button>
+                        </>
                     )}
                 </div>
 
-                {/* Optional Compact Advanced Filters Drawer */}
                 {activeTab === 'active' && showAdvancedFilters && (
-                    <div className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent flex flex-wrap items-center justify-between gap-3 text-xs animate-in fade-in slide-in-from-top-1">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <div className="flex items-center gap-1.5 text-muted">
-                                <SlidersHorizontal className="w-3.5 h-3.5 text-text" />
-                                <span className=" text-xs">
-                                    Esito:
-                                </span>
-                                <div className="inline-flex items-center gap-1">
-                                    {(
-                                        [
-                                            { id: 'all', label: 'Tutti' },
-                                            { id: 'win', label: 'Vincenti' },
-                                            { id: 'loss', label: 'Perdenti' },
-                                            { id: 'open', label: 'Aperte' }
-                                        ] as { id: OutcomeFilter; label: string }[]
-                                    ).map((item) => (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => setOutcomeFilter(item.id)}
-                                            className={`px-2.5 py-1 rounded-md text-xs border transition cursor-pointer ${
-                                                outcomeFilter === item.id
-                                                    ? 'bg-raised border-muted/50 text-text font-semibold'
-                                                    : 'bg-raised/50 border-line text-muted hover:text-text'
-                                            }`}
-                                        >
-                                            {item.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {availableStrategies.length > 0 && (
-                                <div className="flex items-center gap-1.5 text-muted">
-                                    <span className=" text-xs">
-                                        Strategia:
-                                    </span>
-                                    <select
-                                        value={strategyFilter}
-                                        onChange={(e) => setStrategyFilter(e.target.value)}
-                                        className="h-7 px-2.5 rounded-md bg-bg border border-transparent text-xs text-text focus:border-primary focus:outline-none cursor-pointer"
-                                    >
-                                        <option value="all">Tutte le strategie</option>
-                                        {availableStrategies.map((strat) => (
-                                            <option key={strat} value={strat}>
-                                                {strat}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
+                    <Card className="flex flex-wrap items-end gap-4 md:!py-4">
+                        <div className="max-md:w-full">
+                            <span className={FIELD_LABEL}>Esito</span>
+                            <Segmented
+                                on="card"
+                                label="Esito"
+                                value={outcomeFilter}
+                                onChange={(id) => setOutcomeFilter(id as OutcomeFilter)}
+                                options={[
+                                    { id: 'all', label: 'Tutti' },
+                                    { id: 'win', label: 'Vinti' },
+                                    { id: 'loss', label: 'Persi' },
+                                    { id: 'open', label: 'Aperti' }
+                                ]}
+                            />
                         </div>
-
+                        {availableStrategies.length > 0 && (
+                            <div className="w-full md:w-64">
+                                <label htmlFor="history-strategy" className={FIELD_LABEL}>
+                                    Strategia
+                                </label>
+                                <SelectField
+                                    id="history-strategy"
+                                    value={strategyFilter}
+                                    onChange={setStrategyFilter}
+                                >
+                                    <option value="all">Tutte le strategie</option>
+                                    {availableStrategies.map((strat) => (
+                                        <option key={strat} value={strat}>
+                                            {strat}
+                                        </option>
+                                    ))}
+                                </SelectField>
+                            </div>
+                        )}
                         {hasAnyFilterActive && (
                             <button
                                 type="button"
                                 onClick={resetAllFilters}
-                                className="text-xs text-muted hover:text-text underline cursor-pointer"
+                                className={`${TEXT_LINK} !my-0`}
                             >
-                                Reimposta filtri
+                                Togli i filtri
                             </button>
                         )}
-                    </div>
+                    </Card>
                 )}
-            </section>
+            </div>
 
-            {/* ======================================================================== */}
-            {/* 4. INSTITUTIONAL LEDGER TABLE (ATTIVI)                                   */}
-            {/* ======================================================================== */}
+            {/* Trades */}
             {activeTab === 'active' && (
                 <SmoothViewTransition viewKey="history-ledger-active">
-                    <div className="w-full rounded-xl bg-surface border border-transparent overflow-hidden">
-                        <div className="w-full overflow-x-auto">
-                            <table className="w-full min-w-[920px] border-collapse text-left">
-                                <thead>
-                                    <tr className="border-b border-line bg-raised/50 text-xs text-muted font-semibold">
-                                        <th className="py-3.5 pl-5 pr-3">ASSET &amp; DATA</th>
-                                        <th className="py-3.5 px-3">DIREZIONE</th>
-                                        <th className="py-3.5 px-3">ENTRATA</th>
-                                        <th className="py-3.5 px-3">QUANTITÀ</th>
-                                        <th className="py-3.5 px-3">SL / TP</th>
-                                        <th className="py-3.5 px-3">R:R</th>
-                                        <th className="py-3.5 px-3">STRATEGIA</th>
-                                        <th className="py-3.5 px-3 text-right">PNL &amp; ROI</th>
-                                        <th className="py-3.5 px-3 text-center">AI</th>
-                                        <th className="py-3.5 pl-2 pr-4 w-9" aria-label="Dettagli" />
-                                    </tr>
-                                </thead>
+                    <Card className="!py-2 md:!py-3">
+                        {/* Phone: asset on the left, result on the right */}
+                        <ul className="md:hidden divide-y divide-line">
+                            {paginatedTrades.map((trade) => {
+                                const row = describeTrade(trade);
+                                return (
+                                    <li key={trade.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedTrade(trade)}
+                                            className="w-full min-h-[68px] py-2.5 flex items-center gap-3 text-left cursor-pointer"
+                                        >
+                                            <AssetIcon symbol={trade.asset_pair} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-[15px] font-medium truncate">
+                                                    {trade.asset_pair}
+                                                </span>
+                                                <span className="block text-[13px] text-muted truncate">
+                                                    {formatTimestamp(trade.created_at)}
+                                                </span>
+                                            </span>
+                                            <DirectionTag direction={trade.direction} />
+                                            <span className="text-right tabular-nums shrink-0 min-w-[96px]">
+                                                <span
+                                                    className={`block text-[15px] font-medium ${signTone(row.pnl)}`}
+                                                >
+                                                    {formatMoney(row.pnl, true)}
+                                                </span>
+                                                <span className="block text-[13px] text-muted">
+                                                    {row.open ? 'aperta' : formatPct(row.roi)}
+                                                </span>
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
 
-                                <tbody className="divide-y divide-line">
-                                    {paginatedTrades.map((trade) => {
-                                        const open = isTradeOpen(trade);
-                                        const metrics = computeTradeMetrics(
-                                            open ? { ...trade, status: 'OPEN' } : trade,
-                                            livePricesByTradeId[trade.id]
-                                        );
-                                        const displayPnl = open
-                                            ? metrics.floatingPnl
-                                            : Number(trade.pnl) || 0;
-                                        const displayRoi = open
-                                            ? metrics.floatingRoiPct
-                                            : Number(trade.roi ?? 0);
-                                        const isProfit = displayPnl >= 0;
-
-                                        const slStr =
-                                            metrics.stopLoss !== undefined
-                                                ? formatInstrumentPrice(metrics.stopLoss)
-                                                : '-';
-                                        const tpStr =
-                                            metrics.takeProfit !== undefined
-                                                ? formatInstrumentPrice(metrics.takeProfit)
-                                                : '-';
-                                        const rrDisplay =
-                                            metrics.rrLabel || trade.risk_reward || '—';
-
-                                        return (
-                                            <tr
-                                                key={trade.id}
-                                                onClick={() => setSelectedTrade(trade)}
-                                                className="group hover:bg-raised transition-colors cursor-pointer"
-                                            >
-                                                {/* ASSET & DATA */}
-                                                <td className="py-3.5 pl-5 pr-3 align-middle">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-[13px] font-bold text-text tracking-tight">
+                        <table className="hidden md:table w-full border-collapse text-left text-[15px]">
+                            <thead>
+                                <tr className="text-[13.5px] text-muted h-11">
+                                    <th className="font-normal pr-3">Asset</th>
+                                    <th className="font-normal px-3">Direzione</th>
+                                    <th className="font-normal px-3 text-right">Entrata</th>
+                                    <th className="font-normal px-3 text-right">Uscita</th>
+                                    <th className="font-normal px-3 text-right hidden lg:table-cell">
+                                        Quantità
+                                    </th>
+                                    <th className="font-normal px-3 text-right hidden lg:table-cell">R/R</th>
+                                    <th className="font-normal pl-8 pr-3 hidden xl:table-cell">Strategia</th>
+                                    <th className="font-normal px-3 text-right">Risultato</th>
+                                    <th className="pl-3">
+                                        <span className="sr-only">Azioni</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {paginatedTrades.map((trade) => {
+                                    const row = describeTrade(trade);
+                                    return (
+                                        <tr
+                                            key={trade.id}
+                                            onClick={() => setSelectedTrade(trade)}
+                                            className="h-[68px] border-t border-line cursor-pointer group"
+                                        >
+                                            <td className="pr-3">
+                                                <div className="flex items-center gap-3.5">
+                                                    <AssetIcon symbol={trade.asset_pair} />
+                                                    <div>
+                                                        <div className="font-medium whitespace-nowrap group-hover:underline underline-offset-4">
                                                             {trade.asset_pair}
-                                                        </span>
-                                                        {open && (
-                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-raised border border-transparent text-text text-xs font-bold">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                                                                LIVE
-                                                            </span>
-                                                        )}
-                                                        {trade.source === 'ATLAS' && (
-                                                            <span className="px-1.5 py-0.5 rounded bg-raised border border-transparent text-text text-xs font-bold">
-                                                                ATLAS
-                                                            </span>
-                                                        )}
+                                                        </div>
+                                                        <div className="text-[13px] text-muted whitespace-nowrap">
+                                                            {formatTimestamp(trade.created_at)}
+                                                            {trade.source === 'ATLAS' && ', da Atlas'}
+                                                        </div>
                                                     </div>
-                                                    <div className="text-xs text-muted mt-0.5 tabular-nums">
-                                                        {formatTimestamp(trade.created_at)}
-                                                    </div>
-                                                </td>
-
-                                                {/* DIREZIONE */}
-                                                <td className="py-3.5 px-3 align-middle">
-                                                    <span
-                                                        className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-0.5 rounded-md text-xs font-semibold bg-raised text-text`}
-                                                    >
-                                                        {trade.direction}
+                                                </div>
+                                            </td>
+                                            <td className="px-3">
+                                                <DirectionTag direction={trade.direction} />
+                                            </td>
+                                            <td className="px-3 text-right tabular-nums whitespace-nowrap">
+                                                {row.entry}
+                                            </td>
+                                            <td className="px-3 text-right tabular-nums whitespace-nowrap">
+                                                {row.exit}
+                                                {row.open && (
+                                                    <span className="block text-[13px] text-muted">
+                                                        prezzo di ora
                                                     </span>
-                                                </td>
-
-                                                {/* ENTRATA */}
-                                                <td className="py-3.5 px-3 align-middle text-[13px] text-text tabular-nums whitespace-nowrap">
-                                                    {getInstrumentPriceDisplay(
-                                                        metrics.entryPrice,
-                                                        trade.asset_pair,
-                                                        baseCurrency.symbol
-                                                    )}
-                                                </td>
-
-                                                {/* QUANTITÀ */}
-                                                <td className="py-3.5 px-3 align-middle text-[13px] text-text tabular-nums">
-                                                    {metrics.quantity}
-                                                </td>
-
-                                                {/* SL / TP */}
-                                                <td className="py-3.5 px-3 align-middle text-[12px] text-muted tabular-nums whitespace-nowrap">
-                                                    {slStr} / {tpStr}
-                                                </td>
-
-                                                {/* R:R */}
-                                                <td className="py-3.5 px-3 align-middle text-[13px] text-text tabular-nums whitespace-nowrap">
-                                                    {rrDisplay}
-                                                </td>
-
-                                                {/* STRATEGIA */}
-                                                <td className="py-3.5 px-3 align-middle">
-                                                    <span className="text-[13px] text-text block truncate max-w-[200px]">
-                                                        {trade.strategy || 'Tactical Setup'}
-                                                    </span>
-                                                </td>
-
-                                                {/* PNL & ROI */}
-                                                <td className="py-3.5 px-3 align-middle text-right tabular-nums whitespace-nowrap">
-                                                    <div
-                                                        className={`text-[13px] font-bold ${
-                                                            isProfit
-                                                                ? 'text-positive'
-                                                                : 'text-negative'
-                                                        }`}
-                                                    >
-                                                        {formatMoney(displayPnl, true)}
-                                                    </div>
-                                                    <div className="flex items-center justify-end gap-1.5 mt-0.5">
-                                                        {open && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleOpenCloseModal(
-                                                                        trade,
-                                                                        metrics.currentPrice
-                                                                    );
-                                                                }}
-                                                                className="px-1.5 py-0.5 rounded bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border border-transparent text-xs font-bold transition cursor-pointer"
-                                                            >
-                                                                Chiudi
-                                                            </button>
-                                                        )}
-                                                        <span
-                                                            className={`text-xs font-semibold ${
-                                                                isProfit
-                                                                    ? 'text-positive'
-                                                                    : 'text-negative'
-                                                            }`}
-                                                        >
-                                                            {formatItalianPercent(displayRoi, 2)}
-                                                        </span>
-                                                    </div>
-                                                </td>
-
-                                                {/* AI CHIP */}
-                                                <td className="py-3.5 px-3 align-middle text-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleAskAIForTrade(trade);
-                                                        }}
-                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-raised hover:bg-raised border border-transparent text-text text-xs font-medium transition cursor-pointer active:scale-95 whitespace-nowrap"
-                                                    >
-                                                        <span className="px-1 py-0.2 rounded border border-transparent text-xs font-bold leading-tight">
-                                                            AI
-                                                        </span>
-                                                        <span>Analisi</span>
-                                                        <ChevronDown className="w-3 h-3 opacity-80" />
-                                                    </button>
-                                                </td>
-
-                                                {/* TRAILING CHEVRON */}
-                                                <td className="py-3.5 pl-2 pr-4 align-middle text-right">
-                                                    <ChevronRight className="w-4 h-4 text-muted group-hover:text-text group-hover:translate-x-0.5 transition inline-block" />
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-
-                                    {filteredTrades.length === 0 && (
-                                        <tr>
-                                            <td
-                                                colSpan={10}
-                                                className="py-12 px-6 text-center text-muted text-xs"
-                                            >
-                                                Nessuna operazione trovata con i filtri selezionati.
-                                                {hasAnyFilterActive && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={resetAllFilters}
-                                                        className="ml-2 text-text hover:underline cursor-pointer"
-                                                    >
-                                                        Reimposta filtri
-                                                    </button>
                                                 )}
                                             </td>
+                                            <td className="px-3 text-right tabular-nums hidden lg:table-cell">
+                                                {row.metrics.quantity.toLocaleString('it-IT', {
+                                                    maximumFractionDigits: 8
+                                                })}
+                                            </td>
+                                            <td className="px-3 text-right tabular-nums whitespace-nowrap hidden lg:table-cell">
+                                                {row.rr.replace('.', ',')}
+                                            </td>
+                                            <td className="pl-8 pr-3 hidden xl:table-cell">
+                                                <span className="block truncate max-w-[190px]">
+                                                    {trade.strategy || (
+                                                        <span className="text-muted">Nessuna</span>
+                                                    )}
+                                                </span>
+                                            </td>
+                                            <td className="px-3 text-right tabular-nums whitespace-nowrap">
+                                                <span
+                                                    className={`block font-medium ${signTone(row.pnl)}`}
+                                                >
+                                                    {formatMoney(row.pnl, true)}
+                                                </span>
+                                                <span className={`block text-[13px] ${signTone(row.roi)}`}>
+                                                    {formatPct(row.roi)}
+                                                </span>
+                                            </td>
+                                            <td className="pl-3">
+                                                <div
+                                                    className="flex items-center justify-end gap-1.5"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
+                                                    {row.open && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleOpenCloseModal(
+                                                                    trade,
+                                                                    row.metrics.currentPrice
+                                                                )
+                                                            }
+                                                            className={`${CARD_BUTTON} md:!h-9`}
+                                                        >
+                                                            Chiudi
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAskAIForTrade(trade)}
+                                                        className={`${CARD_BUTTON} md:!h-9 !text-link`}
+                                                    >
+                                                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                                                        Analisi
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedTrade(trade)}
+                                                        aria-label={`Apri il dettaglio di ${trade.asset_pair}`}
+                                                        className="w-8 h-9 inline-flex items-center justify-center rounded-lg hover:bg-raised cursor-pointer"
+                                                    >
+                                                        <ChevronRight className="w-[18px] h-[18px]" />
+                                                    </button>
+                                                </div>
+                                            </td>
                                         </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                        {filteredTrades.length === 0 && emptyMessage}
+                    </Card>
 
-                        {/* Table Footer */}
-                        <div className="px-5 py-3 border-t border-line bg-raised/50 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                            <div className="flex-1 text-center sm:text-left">
-                                Mostrando {paginatedTrades.length} di {filteredTrades.length}{' '}
-                                operazioni • Pagina {safePage} di {totalPages}
+                    <div className="mt-3 md:mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+                        <span>
+                            {filteredTrades.length}{' '}
+                            {filteredTrades.length === 1 ? 'operazione' : 'operazioni'} su{' '}
+                            {safeTrades.length}
+                            {totalPages > 1 && `, pagina ${safePage} di ${totalPages}`}
+                        </span>
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    disabled={safePage <= 1}
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    className={SECONDARY_BUTTON}
+                                >
+                                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                                    Precedente
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={safePage >= totalPages}
+                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                    className={SECONDARY_BUTTON}
+                                >
+                                    Successiva
+                                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                </button>
                             </div>
-
-                            {totalPages > 1 && (
-                                <div className="flex items-center gap-1.5 mx-auto sm:mx-0">
-                                    <button
-                                        type="button"
-                                        disabled={safePage <= 1}
-                                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                        className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-transparent text-text inline-flex items-center gap-1 transition cursor-pointer"
-                                    >
-                                        <ChevronLeft className="w-3.5 h-3.5" />
-                                        <span>Prec.</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={safePage >= totalPages}
-                                        onClick={() =>
-                                            setCurrentPage((p) => Math.min(totalPages, p + 1))
-                                        }
-                                        className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-transparent text-text inline-flex items-center gap-1 transition cursor-pointer"
-                                    >
-                                        <span>Succ.</span>
-                                        <ChevronRight className="w-3.5 h-3.5" />
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
                 </SmoothViewTransition>
             )}
 
-            {/* ======================================================================== */}
-            {/* 5. CESTINO / RECUPERO ELIMINATI DI RECENTE                               */}
-            {/* ======================================================================== */}
+            {/* Trash */}
             {activeTab === 'trash' && (
                 <SmoothViewTransition viewKey="history-trash">
-                    <div className="space-y-3">
-                        <div className="px-4 py-3 rounded-xl bg-bg border border-negative/30 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-2 text-negative">
-                                <Trash2 className="w-4 h-4" />
-                                <span>
-                                    Cestino ({safeDeletedTrades.length} operazioni eliminate)
-                                </span>
-                            </div>
+                    <Card>
+                        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                            <CardTitle>
+                                {safeDeletedTrades.length === 0
+                                    ? 'Il cestino è vuoto'
+                                    : safeDeletedTrades.length === 1
+                                    ? '1 trade eliminato'
+                                    : `${safeDeletedTrades.length} trade eliminati`}
+                            </CardTitle>
                             {safeDeletedTrades.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={handleEmptyTrash}
-                                    className="px-3 py-1.5 rounded-lg bg-negative/[0.06] hover:bg-raised border border-negative/30 text-negative text-xs font-bold transition cursor-pointer active:scale-95"
+                                    className={`${CARD_BUTTON} !text-negative`}
                                 >
-                                    Svuota definitivamente
+                                    Svuota il cestino
                                 </button>
                             )}
                         </div>
 
-                        <div className="space-y-2.5">
-                            <AnimatePresence mode="popLayout">
-                                {filteredDeletedTrades.map((trade) => {
-                                    const pnlVal = Number(trade.pnl) || 0;
-                                    return (
-                                        <motion.div
-                                            key={trade.id}
-                                            layout
-                                            initial={{ opacity: 0, y: 8 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            className="w-full rounded-xl p-4 bg-bg border border-transparent flex flex-col gap-2.5"
+                        <AnimatePresence mode="popLayout">
+                            {filteredDeletedTrades.map((trade) => {
+                                const pnlVal = Number(trade.pnl) || 0;
+                                return (
+                                    <motion.div
+                                        key={trade.id}
+                                        layout
+                                        initial={{ opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="py-3 border-t border-line flex flex-wrap items-center gap-3"
+                                    >
+                                        <AssetIcon symbol={trade.asset_pair} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="text-[15px] font-medium truncate">
+                                                {trade.asset_pair}
+                                            </div>
+                                            <div className="text-[13px] text-muted truncate">
+                                                {formatTimestamp(trade.created_at)}
+                                                {trade.notes && `, ${trade.notes}`}
+                                            </div>
+                                        </div>
+                                        <DirectionTag direction={trade.direction} />
+                                        <span
+                                            className={`text-[15px] font-medium tabular-nums ${signTone(pnlVal)}`}
                                         >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-sm font-semibold text-text">
-                                                        {trade.asset_pair}
-                                                    </span>
-                                                    <span
-                                                        className={`text-xs font-semibold px-2 py-0.5 rounded-md bg-raised text-text`}
-                                                    >
-                                                        {trade.direction}
-                                                    </span>
-                                                    <span className="text-xs text-muted">
-                                                        {formatTimestamp(trade.created_at)}
-                                                    </span>
-                                                </div>
+                                            {formatMoney(pnlVal, true)}
+                                        </span>
+                                        <div className="flex gap-2 max-md:w-full">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRestore(trade.id)}
+                                                className={`${CARD_BUTTON} max-md:flex-1`}
+                                            >
+                                                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                                                Ripristina
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    permanentDeleteTrade(trade.id);
+                                                    showToast('Trade eliminato per sempre');
+                                                }}
+                                                className={`${CARD_BUTTON} !text-negative max-md:flex-1`}
+                                            >
+                                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                                Elimina
+                                            </button>
+                                        </div>
+                                    </motion.div>
+                                );
+                            })}
+                        </AnimatePresence>
 
-                                                <span
-                                                    className={`text-sm font-semibold tabular-nums ${
-                                                        pnlVal >= 0
-                                                            ? 'text-positive'
-                                                            : 'text-negative'
-                                                    }`}
-                                                >
-                                                    {formatMoney(pnlVal, true)}
-                                                </span>
-                                            </div>
-
-                                            {trade.notes && (
-                                                <p className="text-xs text-muted italic truncate">
-                                                    &quot;{trade.notes}&quot;
-                                                </p>
-                                            )}
-
-                                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRestore(trade.id)}
-                                                    className="px-3 py-1.5 rounded-lg bg-raised hover:bg-raised text-text border border-line text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-                                                >
-                                                    <RotateCcw className="w-3.5 h-3.5" />
-                                                    <span>Ripristina</span>
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        permanentDeleteTrade(trade.id);
-                                                        showToast('Trade eliminato definitivamente');
-                                                    }}
-                                                    className="px-3 py-1.5 rounded-lg bg-negative/[0.06] hover:bg-raised text-negative border border-negative/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                    <span>Elimina per sempre</span>
-                                                </button>
-                                            </div>
-                                        </motion.div>
-                                    );
-                                })}
-                            </AnimatePresence>
-
-                            {filteredDeletedTrades.length === 0 && (
-                                <div className="w-full p-10 text-center rounded-xl bg-surface border border-line text-muted text-xs">
-                                    Il cestino è vuoto. Nessun trade eliminato di recente.
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                        {filteredDeletedTrades.length === 0 && (
+                            <p className="text-[15px] text-muted">
+                                {safeDeletedTrades.length === 0
+                                    ? 'I trade che elimini restano qui finché non svuoti il cestino.'
+                                    : 'Nessun trade eliminato con questa ricerca.'}
+                            </p>
+                        )}
+                    </Card>
                 </SmoothViewTransition>
             )}
 
-            {/* ======================================================================== */}
-            {/* QUICK CLOSE POSITION MODAL (LIVE PRICE OR CUSTOM EXIT PRICE)             */}
-            {/* ======================================================================== */}
-            {closingTrade && (
-                <div
-                    className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
-                    onClick={() => setClosingTrade(null)}
+            {/* Detail */}
+            {activeSelectedTrade && detail && (
+                <Dialog
+                    label={`Dettaglio di ${activeSelectedTrade.asset_pair}`}
+                    onClose={() => setSelectedTrade(null)}
+                    title={
+                        <span className="flex items-center gap-3">
+                            <AssetIcon symbol={activeSelectedTrade.asset_pair} />
+                            <span className="min-w-0">
+                                <span className="block truncate">{activeSelectedTrade.asset_pair}</span>
+                                <span className="block text-[13px] font-normal text-muted">
+                                    {formatTimestamp(activeSelectedTrade.created_at)}
+                                    {detail.open && ', posizione aperta'}
+                                </span>
+                            </span>
+                            <DirectionTag direction={activeSelectedTrade.direction} />
+                        </span>
+                    }
                 >
-                    <div
-                        className="w-full max-w-md bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-2xl p-5 space-y-4"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between border-b border-line pb-3">
-                            <div>
-                                <span className="text-xs font-bold text-text block">
-                                    CHIUDI POSIZIONE APERTA
-                                </span>
-                                <h3 className="text-base font-semibold text-text">
-                                    {closingTrade.asset_pair} · {closingTrade.direction}
-                                </h3>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setClosingTrade(null)}
-                                className="w-8 h-8 rounded-full bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text cursor-pointer"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                <span className="text-xs text-muted block">
-                                    Entry Price
-                                </span>
-                                <strong className="text-text tabular-nums">
-                                    {formatInstrumentPrice(closingTrade.entry_price)}
-                                </strong>
-                            </div>
-                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
-                                <span className="text-xs text-muted block">
-                                    Prezzo Live
-                                </span>
-                                <strong className="text-text tabular-nums">
-                                    {formatInstrumentPrice(
-                                        livePricesByTradeId[closingTrade.id] ??
-                                            closingTrade.entry_price
-                                    )}
-                                </strong>
-                            </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                                <label className="text-xs font-bold text-muted">
-                                    Prezzo di Chiusura (Exit)
-                                </label>
-                                {livePricesByTradeId[closingTrade.id] && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const p = livePricesByTradeId[closingTrade.id];
-                                            setExitPriceDraft(p.toFixed(p < 5 ? 4 : 2));
-                                        }}
-                                        className="text-xs text-text hover:underline font-bold cursor-pointer"
-                                    >
-                                        Usa prezzo live
-                                    </button>
-                                )}
-                            </div>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                value={exitPriceDraft}
-                                onChange={(e) => setExitPriceDraft(e.target.value)}
-                                placeholder="Inserisci prezzo exit"
-                                className="w-full h-12 px-3.5 rounded-xl bg-bg border border-line text-text text-sm font-semibold tabular-nums focus:border-primary outline-none"
-                            />
-                        </div>
-
-                        {closePreviewMetrics && (
-                            <div className="p-3 rounded-xl bg-raised/50 border border-line flex items-center justify-between">
-                                <span className="text-xs text-muted">
-                                    PnL Realizzato Stimato:
-                                </span>
-                                <span
-                                    className={`text-base font-semibold tabular-nums ${
-                                        closePreviewMetrics.floatingPnl >= 0
-                                            ? 'text-positive'
-                                            : 'text-negative'
-                                    }`}
-                                >
-                                    {formatMoney(closePreviewMetrics.floatingPnl, true)} (
-                                    {closePreviewMetrics.floatingRoiPct >= 0 ? '+' : ''}
-                                    {closePreviewMetrics.floatingRoiPct.toFixed(1)}%)
-                                </span>
-                            </div>
-                        )}
-
-                        <div className="grid grid-cols-2 gap-2.5 pt-1">
-                            <button
-                                type="button"
-                                onClick={() => setClosingTrade(null)}
-                                className="h-11 rounded-xl bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text text-xs font-bold cursor-pointer"
-                            >
-                                Annulla
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmCloseTrade}
-                                className="h-11 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold cursor-pointer active:scale-95 transition"
-                            >
-                                Conferma Chiusura
-                            </button>
-                        </div>
+                    <div className="rounded-[14px] bg-bg p-4">
+                        <p className="text-sm text-muted">
+                            {detail.open ? 'Risultato provvisorio' : 'Risultato'}
+                        </p>
+                        <p
+                            className={`text-[32px] leading-tight font-semibold tracking-[-0.03em] tabular-nums ${signTone(detail.pnl)}`}
+                        >
+                            {formatMoney(detail.pnl, true)}
+                        </p>
+                        <p className="text-sm text-muted tabular-nums">
+                            {formatPct(detail.roi)} sul capitale impegnato
+                        </p>
                     </div>
-                </div>
-            )}
 
-            {/* ======================================================================== */}
-            {/* TRADE HISTORY DETAIL DRAWER / MODAL (OBSIDIAN GLASS)                     */}
-            {/* ======================================================================== */}
-            {activeSelectedTrade && selectedMetrics && (
-                <div
-                    className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
-                    onClick={() => setSelectedTrade(null)}
-                >
-                    <div
-                        className="w-full max-w-lg bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto pb-10 flex flex-col gap-3 scroll-smooth text-text overscroll-contain"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* Drawer Header */}
-                        <div className="flex items-center justify-between border-b border-line pb-3 shrink-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-base sm:text-lg font-semibold text-text">
-                                    {activeSelectedTrade.asset_pair}
-                                </span>
-                                <span
-                                    className={`text-xs font-semibold px-2 py-0.5 rounded-md bg-raised text-text`}
-                                >
-                                    {activeSelectedTrade.direction}
-                                </span>
-                                {isTradeOpen(activeSelectedTrade) && (
-                                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-raised text-text border border-transparent">
-                                        APERTA (LIVE)
-                                    </span>
-                                )}
-                                <span className="text-xs text-muted">
-                                    • {formatTimestamp(activeSelectedTrade.created_at)}
-                                </span>
-                            </div>
+                    <dl>
+                        <InfoRow label="Entrata">{detail.entry}</InfoRow>
+                        <InfoRow label={detail.open ? 'Prezzo di ora' : 'Uscita'}>{detail.exit}</InfoRow>
+                        <InfoRow
+                            label="Stop loss"
+                            note={
+                                detail.metrics.slRiskAmount !== undefined
+                                    ? `rischio ${formatMoney(detail.metrics.slRiskAmount, true)}`
+                                    : undefined
+                            }
+                        >
+                            {detail.metrics.stopLoss !== undefined
+                                ? formatInstrumentPrice(detail.metrics.stopLoss)
+                                : 'Non impostato'}
+                        </InfoRow>
+                        <InfoRow
+                            label="Take profit"
+                            note={
+                                detail.metrics.tpTargetAmount !== undefined
+                                    ? `obiettivo ${formatMoney(detail.metrics.tpTargetAmount, true)}`
+                                    : undefined
+                            }
+                        >
+                            {detail.metrics.takeProfit !== undefined
+                                ? formatInstrumentPrice(detail.metrics.takeProfit)
+                                : 'Non impostato'}
+                        </InfoRow>
+                        <InfoRow label="Quantità">
+                            {detail.metrics.quantity.toLocaleString('it-IT', { maximumFractionDigits: 8 })}
+                        </InfoRow>
+                        <InfoRow label="Rischio / rendimento">{detail.rr.replace('.', ',')}</InfoRow>
+                        <InfoRow label="Strategia">
+                            {activeSelectedTrade.strategy || 'Nessuna'}
+                        </InfoRow>
+                        <InfoRow label="Stato d'animo">{detailMood || 'Non indicato'}</InfoRow>
+                        <InfoRow label="Errori">
+                            {activeSelectedTrade.errors && activeSelectedTrade.errors.length > 0
+                                ? activeSelectedTrade.errors.map(errorLabel).join(', ')
+                                : 'Nessuno'}
+                        </InfoRow>
+                        <InfoRow label="Note">
+                            {activeSelectedTrade.reasoning || activeSelectedTrade.notes || 'Nessuna nota'}
+                        </InfoRow>
+                    </dl>
 
-                            <button
-                                type="button"
-                                onClick={() => setSelectedTrade(null)}
-                                className="w-8 h-8 rounded-full bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text transition cursor-pointer active:scale-95 shrink-0"
-                                title="Chiudi Scheda Trade"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
+                    {detail.open && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                handleOpenCloseModal(activeSelectedTrade, detail.metrics.currentPrice)
+                            }
+                            className={PRIMARY_BUTTON}
+                        >
+                            <Lock className="w-4 h-4" aria-hidden="true" />
+                            Chiudi la posizione
+                        </button>
+                    )}
 
-                        {/* ROW 1: Net / Floating Performance Big Banner */}
-                        <div className="w-full p-4 rounded-xl bg-raised/50 border border-transparent text-center space-y-1">
-                            <span className="text-xs text-muted block font-bold">
-                                {isTradeOpen(activeSelectedTrade)
-                                    ? 'LIVE FLOATING PERFORMANCE'
-                                    : 'NET REALIZED PERFORMANCE'}
-                            </span>
-                            {(() => {
-                                const open = isTradeOpen(activeSelectedTrade);
-                                const val = open
-                                    ? selectedMetrics.floatingPnl
-                                    : Number(activeSelectedTrade.pnl) || 0;
-                                const roiVal = open
-                                    ? selectedMetrics.floatingRoiPct
-                                    : Number(activeSelectedTrade.roi ?? 0);
-                                return (
-                                    <>
-                                        <div
-                                            className={`text-2xl sm:text-3xl font-semibold tabular-nums ${
-                                                val >= 0 ? 'text-positive' : 'text-negative'
-                                            }`}
-                                        >
-                                            {formatMoney(val, true)}
-                                        </div>
-                                        <div className="flex items-center justify-center gap-2 pt-0.5">
-                                            <span className="text-xs text-muted">
-                                                ROI:{' '}
-                                                <strong
-                                                    className={
-                                                        roiVal >= 0
-                                                            ? 'text-positive'
-                                                            : 'text-negative'
-                                                    }
-                                                >
-                                                    {formatItalianPercent(roiVal, 2)}
-                                                </strong>
-                                            </span>
-                                            <span className="text-muted">•</span>
-                                            <span className="text-xs text-muted">
-                                                Strategia:{' '}
-                                                <strong className="text-text">
-                                                    {activeSelectedTrade.strategy ||
-                                                        'Trend Following'}
-                                                </strong>
-                                            </span>
-                                        </div>
-                                    </>
-                                );
-                            })()}
-                        </div>
-
-                        {/* ROW 2: Complete Price & Risk Grid */}
-                        <div className="grid grid-cols-2 gap-2.5 text-xs">
-                            <div className="p-3 rounded-xl bg-raised/50 border border-transparent">
-                                <span className="text-xs text-muted block">
-                                    Entry Price
-                                </span>
-                                <span className="font-semibold text-text tabular-nums text-sm">
-                                    {selectedMetrics.entryPrice > 0
-                                        ? formatInstrumentPrice(selectedMetrics.entryPrice)
-                                        : 'N/D'}
-                                </span>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-raised/50 border border-transparent">
-                                <span className="text-xs text-muted block">
-                                    {isTradeOpen(activeSelectedTrade)
-                                        ? 'Prezzo Live'
-                                        : 'Exit Price'}
-                                </span>
-                                <span className="font-semibold text-text tabular-nums text-sm">
-                                    {isTradeOpen(activeSelectedTrade)
-                                        ? formatInstrumentPrice(selectedMetrics.currentPrice)
-                                        : activeSelectedTrade.exit_price
-                                        ? formatInstrumentPrice(activeSelectedTrade.exit_price)
-                                        : '—'}
-                                </span>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-raised/50 border border-negative/30">
-                                <span className="text-xs text-negative block">
-                                    Stop Loss (SL)
-                                </span>
-                                <span className="font-semibold text-negative tabular-nums text-sm">
-                                    {selectedMetrics.stopLoss !== undefined
-                                        ? formatInstrumentPrice(selectedMetrics.stopLoss)
-                                        : 'Non impostato'}
-                                </span>
-                                {selectedMetrics.slRiskAmount !== undefined && (
-                                    <span className="block text-xs text-negative mt-0.5 tabular-nums">
-                                        Rischio: {formatMoney(selectedMetrics.slRiskAmount, true)}
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-raised/50 border border-transparent">
-                                <span className="text-xs text-positive block">
-                                    Take Profit (TP)
-                                </span>
-                                <span className="font-semibold text-positive tabular-nums text-sm">
-                                    {selectedMetrics.takeProfit !== undefined
-                                        ? formatInstrumentPrice(selectedMetrics.takeProfit)
-                                        : 'Non impostato'}
-                                </span>
-                                {selectedMetrics.tpTargetAmount !== undefined && (
-                                    <span className="block text-xs text-text mt-0.5 tabular-nums">
-                                        Target: {formatMoney(selectedMetrics.tpTargetAmount, true)}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* ROW 3: Position Size & Risk/Reward */}
-                        <div className="w-full p-3 rounded-xl bg-raised/50 border border-transparent flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-1.5">
-                                <span className="text-muted">Quantità / Size:</span>
-                                <strong className="text-text tabular-nums">
-                                    {selectedMetrics.quantity}
-                                </strong>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                                <span className="text-muted">R:R:</span>
-                                <strong className="text-text tabular-nums">
-                                    {selectedMetrics.rrLabel ||
-                                        activeSelectedTrade.risk_reward ||
-                                        'N/D'}
-                                </strong>
-                            </div>
-                        </div>
-
-                        {/* ROW 4: Quick Close Position CTA for OPEN trades */}
-                        {isTradeOpen(activeSelectedTrade) && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    handleOpenCloseModal(
-                                        activeSelectedTrade,
-                                        selectedMetrics.currentPrice
-                                    )
-                                }
-                                className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
-                            >
-                                <Lock className="w-4 h-4" />
-                                <span>Chiudi Posizione e Consolida P&amp;L</span>
-                            </button>
-                        )}
-
-                        {/* ROW 5: Emotion State */}
-                        <div className="w-full p-3 rounded-xl bg-raised/50 border border-transparent flex items-center justify-between text-xs">
-                            <span className="text-muted">Emotional State:</span>
-                            <span className="px-2.5 py-1 rounded-lg font-bold bg-raised/50 text-text border border-transparent text-xs">
-                                {activeSelectedTrade.psychology ||
-                                    activeSelectedTrade.emotional_state ||
-                                    'CONFIDENCE'}
-                            </span>
-                        </div>
-
-                        {/* ROW 6: Discipline Error */}
-                        <div className="w-full p-3 rounded-xl bg-raised/50 border border-transparent flex items-center justify-between text-xs">
-                            <span className="text-muted">Discipline Error:</span>
-                            <div className="flex items-center gap-1.5">
-                                {activeSelectedTrade.errors &&
-                                activeSelectedTrade.errors.length > 0 ? (
-                                    activeSelectedTrade.errors.map((err) => (
-                                        <span
-                                            key={err}
-                                            className="px-2 py-0.5 rounded text-xs font-semibold bg-negative/[0.06] text-negative border border-negative/30"
-                                        >
-                                            {err}
-                                        </span>
-                                    ))
-                                ) : (
-                                    <span className="px-2 py-0.5 rounded text-xs font-semibold bg-raised text-text border border-transparent flex items-center gap-1">
-                                        <CheckCircle2 className="w-3 h-3" />
-                                        CLEAN EXECUTION
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* ROW 7: Strategic Reason & Notes */}
-                        <div className="w-full p-3.5 rounded-xl bg-raised/50 border border-transparent space-y-1.5">
-                            <div className="flex items-center gap-1.5 text-xs text-muted font-bold">
-                                <FileText className="w-3.5 h-3.5 text-text" />
-                                <span>Strategic Reason &amp; Notes</span>
-                            </div>
-                            <p className="text-xs text-text leading-relaxed">
-                                {activeSelectedTrade.reasoning ||
-                                    activeSelectedTrade.notes ||
-                                    'Institutional entry executed strictly adhering to pre-defined algorithmic risk and volatility boundaries.'}
-                            </p>
-                        </div>
-
-                        {/* ROW 7.2: Contextual Ask Tradyx AI Analysis Button */}
+                    <div className="grid grid-cols-2 gap-2.5">
                         {onAskTradyxAI && (
                             <button
                                 type="button"
                                 onClick={() => handleAskAIForTrade(activeSelectedTrade)}
-                                className="w-full py-2.5 rounded-xl bg-raised hover:bg-raised border border-transparent text-text text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
+                                className={`${CARD_BUTTON} md:!h-11 !text-link`}
                             >
-                                <Sparkles className="w-4 h-4" />
-                                <span>Chiedi a Tradyx AI di analizzare questo trade</span>
+                                <Sparkles className="w-4 h-4" aria-hidden="true" />
+                                Analisi
                             </button>
                         )}
-
-                        {/* ROW 7.5: Delete Trade Button */}
+                        <button
+                            type="button"
+                            onClick={() => setStoryTrade(activeSelectedTrade)}
+                            className={`${CARD_BUTTON} md:!h-11`}
+                        >
+                            <Share2 className="w-4 h-4" aria-hidden="true" />
+                            Condividi
+                        </button>
                         <button
                             type="button"
                             onClick={() => {
@@ -1919,40 +1367,97 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 setSelectedTrade(null);
                                 showToast('Trade spostato nel cestino');
                             }}
-                            className="w-full py-2.5 rounded-xl bg-negative/[0.06] hover:bg-raised border border-negative/30 text-negative text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
+                            className={`${CARD_BUTTON} md:!h-11 !text-negative ${onAskTradyxAI ? 'col-span-2' : ''}`}
                         >
-                            <Trash2 className="w-3.5 h-3.5 text-negative" />
-                            <span>Sposta nel Cestino</span>
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            Sposta nel cestino
                         </button>
-
-                        {/* ROW 8: Actions: Condividi Story 9:16 & Chiudi */}
-                        <div className="grid grid-cols-2 gap-2 mt-1 shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => setStoryTrade(activeSelectedTrade)}
-                                className="h-11 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold transition cursor-pointer active:scale-[0.98] flex items-center justify-center gap-1.5"
-                            >
-                                <Share2 className="w-4 h-4 shrink-0" />
-                                <span>Condividi Story</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setSelectedTrade(null)}
-                                className="h-11 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-text text-xs font-bold transition cursor-pointer active:scale-[0.99]"
-                            >
-                                Chiudi
-                            </button>
-                        </div>
                     </div>
-                </div>
+                </Dialog>
             )}
 
-            {/* VIRAL LOOP: LUXURY 9:16 STORY CARD MODAL */}
+            {/* Quick close */}
+            {closingTrade && (
+                <Dialog
+                    title={`Chiudi ${closingTrade.asset_pair}`}
+                    onClose={() => setClosingTrade(null)}
+                    width="max-w-md"
+                >
+                    <dl>
+                        <InfoRow label="Entrata">
+                            {formatInstrumentPrice(closingTrade.entry_price)}
+                        </InfoRow>
+                        <InfoRow label="Prezzo di ora">
+                            {formatInstrumentPrice(
+                                livePricesByTradeId[closingTrade.id] ?? closingTrade.entry_price
+                            )}
+                        </InfoRow>
+                    </dl>
+
+                    <div>
+                        <div className="flex items-center justify-between gap-3">
+                            <label htmlFor="history-exit" className={FIELD_LABEL}>
+                                Prezzo di uscita
+                            </label>
+                            {livePricesByTradeId[closingTrade.id] && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const p = livePricesByTradeId[closingTrade.id];
+                                        setExitPriceDraft(p.toFixed(p < 5 ? 4 : 2).replace('.', ','));
+                                    }}
+                                    className={TEXT_LINK}
+                                >
+                                    Usa il prezzo di ora
+                                </button>
+                            )}
+                        </div>
+                        <input
+                            id="history-exit"
+                            type="text"
+                            inputMode="decimal"
+                            value={exitPriceDraft}
+                            onChange={(e) => setExitPriceDraft(e.target.value)}
+                            placeholder="0,00"
+                            className={`${FIELD} placeholder:text-muted`}
+                        />
+                    </div>
+
+                    {closePreviewMetrics && (
+                        <div className="flex items-center justify-between gap-3 text-[15px]">
+                            <span className="text-muted">Risultato stimato</span>
+                            <span
+                                className={`font-semibold tabular-nums ${signTone(closePreviewMetrics.floatingPnl)}`}
+                            >
+                                {formatMoney(closePreviewMetrics.floatingPnl, true)} (
+                                {formatPct(closePreviewMetrics.floatingRoiPct)})
+                            </span>
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => setClosingTrade(null)}
+                            className={`${CARD_BUTTON} md:!h-11`}
+                        >
+                            Annulla
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleConfirmCloseTrade}
+                            className={PRIMARY_BUTTON}
+                        >
+                            Conferma
+                        </button>
+                    </div>
+                </Dialog>
+            )}
+
             {storyTrade && (
                 <StoryCardModal trade={storyTrade} onClose={() => setStoryTrade(null)} />
             )}
-        </div>
+        </Page>
     );
 };
 
