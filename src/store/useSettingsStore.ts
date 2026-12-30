@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { StoredDiagnosticProfile } from '../types/onboarding';
 import { fetchProfileFromCloud, syncProfileToCloud } from '../services/authService';
+import { AppTheme, applyTheme, readStoredTheme, storeTheme, THEME_STORAGE_KEY } from '../lib/theme';
 
 export interface Currency {
     code: string;
@@ -97,6 +98,9 @@ interface SettingsState {
     };
     invoices: InvoiceItem[];
     
+    /** Dark / light tone. Device only: never part of saveToCache or syncProfileToCloud. */
+    theme: AppTheme;
+
     // Modal visibility
     isProfileModalOpen: boolean;
     
@@ -112,6 +116,7 @@ interface SettingsState {
     diagnosticProfile: StoredDiagnosticProfile | null;
 
     // Actions
+    setTheme: (theme: AppTheme) => void;
     setProtocolName: (name: string) => void;
     setEmail: (email: string) => void;
     setBaseCurrency: (currency: Currency) => void;
@@ -224,7 +229,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         }
     ],
     
+    theme: readStoredTheme(),
+
     isProfileModalOpen: false,
+
+    setTheme: (theme: AppTheme) => {
+        storeTheme(theme);
+        applyTheme(theme);
+        set({ theme });
+    },
     
     setProtocolName: (name: string) => {
         set({ protocolName: name });
@@ -393,6 +406,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         return `${sign}${absVal} ${baseCurrency.symbol}`;
     }
 }));
+
+// Follow a tone change made in another open tab
+if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (e: StorageEvent) => {
+        if (e.key !== THEME_STORAGE_KEY) return;
+        const theme = readStoredTheme();
+        applyTheme(theme);
+        useSettingsStore.setState({ theme });
+    });
+}
 
 function saveToCache(state: any, pushToCloud = true) {
     if (typeof window !== 'undefined') {

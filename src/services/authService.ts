@@ -2,6 +2,7 @@
 // TRADYX SUPABASE AUTHENTICATION & ADMIN LOGS SERVICE (src/services/authService.ts)
 // ============================================================================
 
+import { clearLocalStorageKeepingTheme } from '../lib/theme';
 import { createClient } from '@supabase/supabase-js';
 import { UserAccount, UserRole, SystemLogEntry, AnomalyReport, LogType, AnomalySeverity, UserTier, UserStatus } from '../types/auth';
 
@@ -183,7 +184,7 @@ export function checkAndEnforceDataRetention(): boolean {
         if (!rawExpiry) return false;
         const expiresAt = Number(rawExpiry);
         if (Number.isFinite(expiresAt) && expiresAt < Date.now()) {
-            localStorage.clear();
+            clearLocalStorageKeepingTheme();
             sessionStorage.clear();
             return true;
         }
@@ -326,12 +327,13 @@ export function logoutKeepDataFor30Days(): number {
 /**
  * Option 2 Logout / Delete Account (Immediate Full Device Wipe):
  * Permanently clears all localStorage and sessionStorage immediately.
+ * Only the dark/light tone survives: it is a device preference with no personal data.
  */
 export function logoutAndWipeAllData(): void {
     if (typeof window === 'undefined') return;
     try {
         clearSupabaseAuthStorageKeys();
-        localStorage.clear();
+        clearLocalStorageKeepingTheme();
         sessionStorage.clear();
     } catch (err) {
         console.warn('[Tradyx Auth] Failed to wipe local storage:', err);

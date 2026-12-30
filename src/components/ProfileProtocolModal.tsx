@@ -1,16 +1,17 @@
 // ============================================================================
 // TRADYX PROFILE & PROTOCOL SETTINGS MODAL (Wide Obsidian Glass Redesign)
 // (src/components/ProfileProtocolModal.tsx)
-// Centered max-w-5xl w-[95vw] max-h-[90vh] flex-col layout:
-// - Fixed Header (T icon, title, plan badge, Chiudi X)
-// - Single-Row 5-Tab Bar (zero truncation on desktop)
-// - Scrollable Body (flex-1 overflow-y-auto p-6) preserving all 5 protocols
+// Centered max-w-4xl w-[95vw] max-h-[90vh] flex-col layout:
+// - Fixed Header (title, close button)
+// - 6 tabs: Identità, Aspetto (dark / light tone), Budget, Abbonamento, Sicurezza, Pagamenti
+// - Scrollable Body (flex-1 overflow-y-auto p-6) with one section per tab
 // - Fixed Footer (VALUTA • PIANO on left, Esci + Salva & Chiudi on right)
 // ============================================================================
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { AppTheme } from '../lib/theme';
 import { CurrencySelector } from './ui/CurrencySelector';
 import {
     X,
@@ -31,7 +32,9 @@ import {
     FileText,
     CheckCircle2,
     Sliders,
-    LogOut
+    LogOut,
+    Moon,
+    Sun
 } from 'lucide-react';
 
 interface ProfileProtocolModalProps {
@@ -40,19 +43,58 @@ interface ProfileProtocolModalProps {
     onRequestLogout?: () => void;
 }
 
-type ProfileSectionId = 'IDENTITY' | 'BUDGET' | 'PLANS' | 'SECURITY' | 'PAYMENTS';
+type ProfileSectionId = 'IDENTITY' | 'APPEARANCE' | 'BUDGET' | 'PLANS' | 'SECURITY' | 'PAYMENTS';
 
-const PROFILE_TABS: Array<{
-    id: ProfileSectionId;
+const PROFILE_TABS: Array<{ id: ProfileSectionId; label: string }> = [
+    { id: 'IDENTITY', label: 'Identità' },
+    { id: 'APPEARANCE', label: 'Aspetto' },
+    { id: 'BUDGET', label: 'Budget' },
+    { id: 'PLANS', label: 'Abbonamento' },
+    { id: 'SECURITY', label: 'Sicurezza' },
+    { id: 'PAYMENTS', label: 'Pagamenti' }
+];
+
+const THEME_OPTIONS: Array<{
+    id: AppTheme;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
 }> = [
-    { id: 'IDENTITY', label: 'Identity & Protocol', icon: User },
-    { id: 'BUDGET', label: 'Budget Allocation', icon: Sliders },
-    { id: 'PLANS', label: 'Subscription Tiers', icon: Star },
-    { id: 'SECURITY', label: 'Encryption & Sessions', icon: Lock },
-    { id: 'PAYMENTS', label: 'Payment Protocols', icon: CreditCard }
+    { id: 'dark', label: 'Scura', icon: Moon },
+    { id: 'light', label: 'Chiara', icon: Sun }
 ];
+
+/** Miniature of the home, drawn with the colours of its own tone whatever the app is using. */
+const ThemePreview: React.FC<{ theme: AppTheme }> = ({ theme }) => (
+    <div
+        data-theme={theme}
+        aria-hidden="true"
+        className="rounded-xl bg-bg border border-line p-3 sm:p-3.5 space-y-3"
+    >
+        <div className="flex gap-2">
+            {[0, 1, 2].map((i) => (
+                <span key={i} className="h-1.5 w-8 rounded-full bg-muted/50" />
+            ))}
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+            <div className="col-span-2 rounded-lg bg-raised/70 p-3">
+                <span className="block h-2.5 w-16 rounded-full bg-muted/50" />
+                <svg viewBox="0 0 180 56" className="w-full h-auto mt-3" fill="none">
+                    <path
+                        d="M2 50 C 24 45, 40 46, 58 36 S 88 32, 108 27 S 136 13, 150 11 S 170 9, 178 5"
+                        stroke="rgb(var(--positive))"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                    />
+                </svg>
+            </div>
+            <div className="rounded-lg bg-raised/70 p-3 flex flex-col justify-between">
+                {[0, 1, 2].map((i) => (
+                    <span key={i} className="h-1.5 w-8 rounded-full bg-muted/50" />
+                ))}
+            </div>
+        </div>
+    </div>
+);
 
 export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
     isOpen,
@@ -80,7 +122,9 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
         setSelectedPlan,
         terminateOtherSessions,
         updatePaymentMethod,
-        formatMoney
+        formatMoney,
+        theme,
+        setTheme
     } = useSettingsStore();
 
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -136,38 +180,26 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
         >
             {/* Wide Obsidian Glass Modal Container */}
             <div
-                className="max-w-5xl w-[95vw] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-[#06080D]/96 backdrop-blur-2xl border border-slate-400/15 shadow-[0_24px_80px_rgba(0,0,0,0.78)] text-slate-100"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="profile-modal-title"
+                className="max-w-4xl w-[95vw] max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-[#06080D]/96 backdrop-blur-2xl border border-slate-400/15 shadow-[0_24px_80px_rgba(0,0,0,0.78)] text-slate-100"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* 1. FIXED HEADER */}
-                <div className="px-5 sm:px-7 py-4 border-b border-white/[0.08] bg-[#080C14]/95 flex items-center justify-between gap-4 shrink-0">
-                    <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-[#0D1422] border border-[#10B981]/30 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.16)] shrink-0">
-                            <span className="font-sans font-black text-base text-[#10B981]">T</span>
-                        </div>
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-wide uppercase truncate">
-                                    PROFILE &amp; PROTOCOL SETTINGS
-                                </h2>
-                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 shrink-0">
-                                    {selectedPlan.toUpperCase()}
-                                </span>
-                            </div>
-                            <p className="text-xs text-slate-400 mt-0.5 truncate">
-                                Identità, Valuta Operativa, Rischio &amp; Abbonamento
-                            </p>
-                        </div>
-                    </div>
+                <div className="px-5 sm:px-7 pt-6 pb-4 flex items-center justify-between gap-4 shrink-0">
+                    <h2 id="profile-modal-title" className="text-xl sm:text-[22px] font-semibold tracking-tight text-text truncate">
+                        Profilo e impostazioni
+                    </h2>
 
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-3.5 py-2 rounded-xl bg-[#0D1320]/90 hover:bg-white/[0.08] border border-slate-400/20 text-slate-200 hover:text-white transition inline-flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
-                        title="Chiudi pannello"
+                        aria-label="Chiudi"
+                        title="Chiudi"
+                        className="w-11 h-11 rounded-xl bg-surface hover:bg-raised text-text transition-colors flex items-center justify-center cursor-pointer shrink-0"
                     >
-                        <span className="text-xs font-medium hidden sm:inline">Chiudi</span>
-                        <X className="w-4 h-4" />
+                        <X className="w-5 h-5" />
                     </button>
                 </div>
 
@@ -179,25 +211,24 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                     </div>
                 )}
 
-                {/* 2. SINGLE-ROW TAB BAR (Zero truncation on desktop) */}
-                <div className="px-5 sm:px-7 pt-4 pb-3 bg-[#06080D] shrink-0">
-                    <div className="flex lg:grid lg:grid-cols-5 items-center gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+                {/* 2. TAB BAR */}
+                <div className="px-5 sm:px-7 shrink-0">
+                    <div className="flex items-stretch overflow-x-auto no-scrollbar border-b border-line">
                         {PROFILE_TABS.map((tab) => {
-                            const Icon = tab.icon;
                             const isActive = activeSection === tab.id;
                             return (
                                 <button
                                     key={tab.id}
                                     type="button"
+                                    aria-current={isActive ? 'page' : undefined}
                                     onClick={() => setActiveSection(tab.id)}
-                                    className={`h-10 px-3.5 rounded-xl text-xs transition-all inline-flex items-center justify-center gap-2 cursor-pointer border whitespace-nowrap shrink-0 ${
+                                    className={`h-12 px-3.5 text-sm font-medium border-b-2 -outline-offset-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                                         isActive
-                                            ? 'bg-[#10B981] text-[#05110C] border-[#10B981] font-bold shadow-[0_0_20px_rgba(16,185,129,0.28)]'
-                                            : 'bg-[#0B101B]/90 hover:bg-white/[0.06] text-slate-300 hover:text-white border-slate-400/15 font-medium'
+                                            ? 'border-primary text-text'
+                                            : 'border-transparent text-muted hover:text-text'
                                     }`}
                                 >
-                                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{tab.label}</span>
+                                    {tab.label}
                                 </button>
                             );
                         })}
@@ -303,6 +334,53 @@ export const ProfileProtocolModal: React.FC<ProfileProtocolModalProps> = ({
                                 </p>
                             </div>
                         </div>
+                    )}
+
+                    {/* SECTION: APPEARANCE (dark / light tone) */}
+                    {activeSection === 'APPEARANCE' && (
+                        <fieldset className="animate-in fade-in duration-150">
+                            <legend className="text-base font-semibold text-text">
+                                Tonalità dell&apos;app
+                            </legend>
+                            <p id="theme-hint" className="text-sm text-muted mt-1">
+                                Vale per tutte le sezioni e resta salvata su questo dispositivo.
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                                {THEME_OPTIONS.map(({ id, label, icon: Icon }) => (
+                                    <label key={id} className="relative cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="app-theme"
+                                            value={id}
+                                            checked={theme === id}
+                                            onChange={() => setTheme(id)}
+                                            aria-describedby="theme-hint"
+                                            className="peer sr-only"
+                                        />
+                                        <span className="block rounded-[20px] border-2 border-line p-3 transition-colors hover:border-muted/60 peer-checked:border-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-primary">
+                                            <ThemePreview theme={id} />
+                                            <span className="flex items-center justify-between px-2 pt-3.5 pb-1.5">
+                                                <span className="flex items-center gap-2.5 text-[15px] font-semibold text-text">
+                                                    <Icon className="w-[18px] h-[18px]" />
+                                                    {label}
+                                                </span>
+                                                <span
+                                                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                                                        theme === id
+                                                            ? 'bg-primary border-primary'
+                                                            : 'border-muted'
+                                                    }`}
+                                                >
+                                                    {theme === id && (
+                                                        <span className="w-2 h-2 rounded-full bg-on-primary" />
+                                                    )}
+                                                </span>
+                                            </span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
                     )}
 
                     {/* SECTION 2: BUDGET ALLOCATION PROTOCOL */}

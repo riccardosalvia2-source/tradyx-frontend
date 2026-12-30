@@ -17,6 +17,18 @@
     <meta name="apple-mobile-web-app-title" content="Tradyx" />
     <meta name="format-detection" content="telephone=no" />
 
+    <!-- Apply the saved tone before the first paint (same key as src/lib/theme.ts) -->
+    <script>
+      (function () {
+        var light = false;
+        try { light = localStorage.getItem('tradyx_theme') === 'light'; } catch (e) { /* ignore */ }
+        var root = document.documentElement;
+        root.setAttribute('data-theme', light ? 'light' : 'dark');
+        root.classList.toggle('dark', !light);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#FFFFFF' : '#000000');
+      })();
+    </script>
+
     <title>Tradyx - Institutional Equity Terminal PWA</title>
 
     <!-- Google Fonts: Inter & Outfit -->
