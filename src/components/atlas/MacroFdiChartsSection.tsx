@@ -1,28 +1,31 @@
 // ============================================================================
-// TRADYX ATLAS — COMPLETE MACRO, FUNDAMENTALS, SOVEREIGN CURVE & FDI SECTION
-// (src/components/atlas/MacroFdiChartsSection.tsx)
-// Drawer-safe vertical layout (zero squishing/overflow), working sub-tabs,
-// complete Monetary Policy, Growth & Labor, Public Finance & External accounts,
-// Sovereign Rating (S&P / Moody's / Fitch) & 2Y/5Y/10Y/30Y Yield Curve chart.
+// TRADYX ATLAS: MACRO TAB (src/components/atlas/MacroFdiChartsSection.tsx)
+// Fundamentals with rating and yield curve, foreign investments, stock market.
 // ============================================================================
 
 import React, { useState, useMemo } from 'react';
-import { Landmark, TrendingUp, Globe2, ShieldCheck, Building2 } from 'lucide-react';
 import {
     ResponsiveContainer,
-    BarChart,
-    Bar,
     XAxis,
     YAxis,
     Tooltip,
     AreaChart,
     Area,
-    CartesianGrid,
-    PieChart,
-    Pie,
-    Cell
+    CartesianGrid
 } from 'recharts';
 import { GlobalHub } from '../../types/atlas';
+import {
+    AssetIcon,
+    CARD_BUTTON,
+    CardTitle,
+    formatDecimal,
+    formatPct,
+    Meter,
+    Segmented,
+    signTone,
+    SplitBar,
+    Swatch
+} from '../ui/kit';
 import { EnrichedMacroResult } from '../../services/atlasMacroService';
 
 type MacroSubTab = 'FUNDAMENTALS' | 'FDI_FLOWS' | 'EQUITY_CAP';
@@ -35,13 +38,36 @@ interface MacroFdiChartsSectionProps {
     onTickerClick: (tickerSymbol: string) => void;
 }
 
-const CHART_PALETTE = [1, 2, 3, 4, 5, 6].map((n) => `rgb(var(--cat-${n}))`);
+const PANEL_CARD = 'w-full min-w-0 rounded-[20px] bg-surface p-4 md:p-[18px]';
+
+const SUB_TABS: Array<{ id: MacroSubTab; label: string }> = [
+    { id: 'FUNDAMENTALS', label: 'Fondamentali' },
+    { id: 'FDI_FLOWS', label: 'Investimenti' },
+    { id: 'EQUITY_CAP', label: 'Borsa' }
+];
+
+const billions = (value: number, showSign = false) =>
+    `${value < 0 ? '−' : showSign && value > 0 ? '+' : ''}${Math.abs(value).toLocaleString('it-IT', {
+        maximumFractionDigits: 1,
+        useGrouping: true
+    })} mld $`;
+
+const AXIS_TICK = { fill: 'rgb(var(--muted))', fontSize: 12 };
+
+const Figure: React.FC<{ label: string; value: string; tone?: string }> = ({ label, value, tone = '' }) => (
+    <div className="min-w-0">
+        <dt className="text-[13px] text-muted leading-snug">{label}</dt>
+        <dd className={`text-[17px] font-semibold tracking-[-0.01em] tabular-nums ${tone}`}>{value}</dd>
+    </div>
+);
+
+const FIGURES = 'mt-3.5 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3.5';
 
 const TOOLTIP_STYLE = {
-    backgroundColor: 'rgb(var(--bg))',
-    border: '1px solid rgb(var(--line))',
+    backgroundColor: 'rgb(var(--raised))',
+    border: 'none',
     borderRadius: '10px',
-    fontSize: '11px',
+    fontSize: '14px',
     color: 'rgb(var(--text))'
 };
 
@@ -70,174 +96,88 @@ function deriveRatingTrio(base: string): { sp: string; moodys: string; fitch: st
 
 function getNextCentralBankMeeting(centralBank: string): string {
     const cb = centralBank.toUpperCase();
-    if (cb.includes('FED')) return 'FOMC · Prossima Finestra (6 sett.)';
-    if (cb.includes('BCE') || cb.includes('ECB')) return 'Consiglio BCE · Giovedì +6 sett.';
-    if (cb.includes('BOE')) return 'MPC Bank of England · Mensile';
-    if (cb.includes('BOJ')) return 'BoJ Policy Board · Prossimo Mese';
-    return `${centralBank} · Calendario Trimestrale`;
+    if (cb.includes('FED')) return 'Fed, ogni 6 settimane circa';
+    if (cb.includes('BCE') || cb.includes('ECB')) return 'BCE, ogni 6 settimane circa';
+    if (cb.includes('BOE')) return 'Bank of England, ogni 6 settimane circa';
+    if (cb.includes('BOJ')) return 'Bank of Japan, il prossimo mese';
+    return 'Calendario trimestrale';
 }
 
-const FdiAreaChartCard = React.memo(
-    ({ data, isLive }: { data: { year: string; inflowBn: number }[]; isLive: boolean }) => (
-        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                    <span className="text-xs font-bold text-text">
-                        Trend Storico Afflussi FDI (5 Anni)
-                    </span>
-                    <h3 className="text-xs font-semibold text-text">
-                        Investimenti Diretti Esteri Netti ($ Miliardi)
-                    </h3>
-                </div>
-                <span className="text-xs text-muted shrink-0">
-                    {isLive ? 'World Bank Live' : 'Dataset Istituzionale'}
-                </span>
-            </div>
-
-            <div className="w-full min-w-0" style={{ height: 200 }}>
-                <ResponsiveContainer width="100%" height={200}>
-                    <AreaChart data={data} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
-                        <defs>
-                            <linearGradient id="atlasStableFdiGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="rgb(var(--cat-1))" stopOpacity={0.42} />
-                                <stop offset="95%" stopColor="rgb(var(--cat-1))" stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" />
-                        <XAxis
-                            dataKey="year"
-                            tick={{ fill: 'rgb(var(--muted))', fontSize: 10 }}
-                            axisLine={false}
-                            tickLine={false}
-                        />
-                        <YAxis
-                            tick={{ fill: 'rgb(var(--muted))', fontSize: 10 }}
-                            axisLine={false}
-                            tickLine={false}
-                            unit="B"
-                        />
-                        <Tooltip
-                            contentStyle={TOOLTIP_STYLE}
-                            formatter={(v: any) => [`$${v}B`, 'FDI Netti']}
-                        />
-                        <Area
-                            type="monotone"
-                            dataKey="inflowBn"
-                            stroke="rgb(var(--cat-1))"
-                            strokeWidth={2.2}
-                            fill="url(#atlasStableFdiGrad)"
-                            isAnimationActive={false}
-                        />
-                    </AreaChart>
-                </ResponsiveContainer>
-            </div>
-        </div>
-    )
+const TrendChart: React.FC<{
+    id: string;
+    data: object[];
+    xKey: string;
+    yKey: string;
+    name: string;
+    format: (value: number) => string;
+    fromZero?: boolean;
+}> = ({ id, data, xKey, yKey, name, format, fromZero }) => (
+    <div className="mt-3 w-full min-w-0 h-[190px]">
+        <ResponsiveContainer width="100%" height={190}>
+            <AreaChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+                <defs>
+                    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="rgb(var(--blue))" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="rgb(var(--blue))" stopOpacity={0} />
+                    </linearGradient>
+                </defs>
+                <CartesianGrid stroke="rgb(var(--line))" vertical={false} />
+                <XAxis dataKey={xKey} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                <YAxis
+                    tick={AXIS_TICK}
+                    axisLine={false}
+                    tickLine={false}
+                    domain={fromZero ? [0, 'auto'] : ['auto', 'auto']}
+                    tickFormatter={(v: number) => v.toLocaleString('it-IT', { maximumFractionDigits: 2 })}
+                />
+                <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    itemStyle={{ color: 'rgb(var(--text))' }}
+                    formatter={(v: any) => [format(Number(v)), name]}
+                />
+                <Area
+                    type="monotone"
+                    dataKey={yKey}
+                    stroke="rgb(var(--blue))"
+                    strokeWidth={2.2}
+                    fill={`url(#${id})`}
+                    isAnimationActive={false}
+                />
+            </AreaChart>
+        </ResponsiveContainer>
+    </div>
 );
-FdiAreaChartCard.displayName = 'FdiAreaChartCard';
 
-const SectorDonutAndBarsCard = React.memo(
-    ({
-        eyebrow,
-        title,
-        data,
-        nameKey,
-        valueKey,
-        tooltipLabel
-    }: {
-        eyebrow: string;
-        title: string;
-        data: Array<Record<string, any>>;
-        nameKey: string;
-        valueKey: string;
-        tooltipLabel: string;
-    }) => (
-        <div className="w-full min-w-0 p-3.5 rounded-2xl bg-surface border border-transparent space-y-3">
-            <div>
-                <span className="text-xs font-bold text-text">
-                    {eyebrow}
-                </span>
-                <h3 className="text-xs font-semibold text-text">{title}</h3>
-            </div>
-
-            {/* Vertical stack keeps both charts 100% readable inside desktop 420px drawer AND mobile */}
-            <div className="flex flex-col gap-3 w-full min-w-0">
-                <div className="w-full min-w-0" style={{ height: 190 }}>
-                    <ResponsiveContainer width="100%" height={190}>
-                        <PieChart>
-                            <Pie
-                                data={data}
-                                dataKey={valueKey}
-                                nameKey={nameKey}
-                                cx="50%"
-                                cy="50%"
-                                innerRadius={44}
-                                outerRadius={76}
-                                paddingAngle={2}
-                                isAnimationActive={false}
-                            >
-                                {data.map((entry, idx) => (
-                                    <Cell
-                                        key={String(entry[nameKey])}
-                                        fill={CHART_PALETTE[idx % CHART_PALETTE.length]}
-                                    />
-                                ))}
-                            </Pie>
-                            <Tooltip
-                                contentStyle={TOOLTIP_STYLE}
-                                formatter={(v: any) => [`${v}%`, tooltipLabel]}
-                            />
-                        </PieChart>
-                    </ResponsiveContainer>
-                </div>
-
-                <div className="w-full min-w-0" style={{ height: Math.max(170, data.length * 34) }}>
-                    <ResponsiveContainer width="100%" height={Math.max(170, data.length * 34)}>
-                        <BarChart
-                            data={data}
-                            layout="vertical"
-                            margin={{ top: 2, right: 16, left: 4, bottom: 2 }}
-                        >
-                            <CartesianGrid
-                                strokeDasharray="3 3"
-                                stroke="rgb(var(--line))"
-                                horizontal={false}
-                            />
-                            <XAxis
-                                type="number"
-                                unit="%"
-                                tick={{ fill: 'rgb(var(--muted))', fontSize: 10 }}
-                                axisLine={false}
-                                tickLine={false}
-                            />
-                            <YAxis
-                                type="category"
-                                dataKey={nameKey}
-                                width={95}
-                                tick={{ fill: 'rgb(var(--text))', fontSize: 10 }}
-                                axisLine={false}
-                                tickLine={false}
-                            />
-                            <Tooltip
-                                contentStyle={TOOLTIP_STYLE}
-                                formatter={(v: any) => [`${v}%`, tooltipLabel]}
-                            />
-                            <Bar dataKey={valueKey} radius={[0, 6, 6, 0]} isAnimationActive={false}>
-                                {data.map((entry, idx) => (
-                                    <Cell
-                                        key={String(entry[nameKey])}
-                                        fill={CHART_PALETTE[idx % CHART_PALETTE.length]}
-                                    />
-                                ))}
-                            </Bar>
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
-        </div>
-    )
-);
-SectorDonutAndBarsCard.displayName = 'SectorDonutAndBarsCard';
+/** One bar for all the sectors, with names and shares; the last colour is what is left to 100 */
+const SectorsCard: React.FC<{ title: string; sectors: Array<{ label: string; pct: number }> }> = ({
+    title,
+    sectors
+}) => {
+    const shown = sectors.slice(0, 5).map((sec, i) => ({
+        label: sec.label.replace(' & ', ' e '),
+        pct: sec.pct,
+        color: `rgb(var(--cat-${i + 1}))`
+    }));
+    const rest = Math.round((100 - shown.reduce((sum, sec) => sum + sec.pct, 0)) * 10) / 10;
+    const parts = rest > 0 ? [...shown, { label: 'Altro', pct: rest, color: 'rgb(var(--cat-6))' }] : shown;
+    return (
+        <section className={PANEL_CARD}>
+            <CardTitle>{title}</CardTitle>
+            <SplitBar className="my-3.5" parts={parts} />
+            <ul className="divide-y divide-line">
+                {parts.map((part) => (
+                    <li key={part.label} className="h-10 flex items-center gap-2.5 text-[15px]">
+                        <Swatch color={part.color} />
+                        <span className="min-w-0 flex-1 truncate">{part.label}</span>
+                        <span className="font-medium tabular-nums">
+                            {part.pct.toLocaleString('it-IT', { maximumFractionDigits: 1 })}%
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+};
 
 export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React.memo(
     ({ hub, macroData, isLoadingMacro, exchangeIsOpen, onTickerClick }) => {
@@ -263,10 +203,10 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
         const yield30Y = Number((hub.bondYields.y10 + 0.38).toFixed(2));
         const yieldCurveData = useMemo(
             () => [
-                { tenor: '2Y', yield: hub.bondYields.y2 },
-                { tenor: '5Y', yield: hub.bondYields.y5 },
-                { tenor: '10Y', yield: hub.bondYields.y10 },
-                { tenor: '30Y', yield: yield30Y }
+                { tenor: '2Y', years: '2 anni', yield: hub.bondYields.y2 },
+                { tenor: '5Y', years: '5 anni', yield: hub.bondYields.y5 },
+                { tenor: '10Y', years: '10 anni', yield: hub.bondYields.y10 },
+                { tenor: '30Y', years: '30 anni', yield: yield30Y }
             ],
             [hub.bondYields, yield30Y]
         );
@@ -274,421 +214,190 @@ export const MacroFdiChartsSection: React.FC<MacroFdiChartsSectionProps> = React
         const spread2s10s = Number(((hub.bondYields.y10 - hub.bondYields.y2) * 100).toFixed(0));
 
         return (
-            <div className="w-full min-w-0 space-y-3.5">
-                {/* 3-Way Interactive Sub-Tab Switch */}
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bg border border-transparent">
-                    {[
-                        { id: 'FUNDAMENTALS' as MacroSubTab, label: 'Fondamentali' },
-                        { id: 'FDI_FLOWS' as MacroSubTab, label: 'Flussi FDI' },
-                        { id: 'EQUITY_CAP' as MacroSubTab, label: 'Equity Cap' }
-                    ].map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setMacroSubTab(tab.id)}
-                            className={`py-2 px-1.5 rounded-lg text-xs font-semibold transition cursor-pointer truncate ${
-                                macroSubTab === tab.id
-                                    ? 'bg-primary text-on-primary'
-                                    : 'text-muted hover:text-text hover:bg-raised'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
+            <div className="w-full min-w-0 flex flex-col gap-3 md:gap-4">
+                <Segmented<MacroSubTab>
+                    label="Dati macro"
+                    stretch
+                    options={SUB_TABS}
+                    value={macroSubTab}
+                    onChange={setMacroSubTab}
+                />
 
-                {/* SUB-TAB 1: COMPLETE STRUCTURED MACRO & SOVEREIGN YIELD CURVE */}
                 {macroSubTab === 'FUNDAMENTALS' && (
-                    <div className="w-full min-w-0 space-y-3.5">
-                        {/* Block 1: Politica Monetaria & Inflazione */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
-                            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
-                                    <Landmark className="w-3.5 h-3.5" />
-                                    <span>Politica Monetaria &amp; Inflazione</span>
-                                </span>
-                                <span className="text-xs text-muted truncate">
-                                    {m.centralBank}
-                                </span>
-                            </div>
+                    <>
+                        <section className={PANEL_CARD}>
+                            <CardTitle>Tassi e inflazione</CardTitle>
+                            <p className="text-[13px] text-muted">{m.centralBank}</p>
+                            <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-3.5">
+                                <Figure label="Tasso centrale" value={formatPct(m.policyRate, 2, false)} />
+                                <Figure label="Inflazione" value={formatPct(m.inflationCpi, 1, false)} />
+                                <Figure label="Inflazione di fondo" value={formatPct(coreCpi, 1, false)} />
+                                <Figure label="Prezzi alla produzione" value={formatPct(ppiYoY)} />
+                            </dl>
+                            <p className="mt-3.5 pt-3.5 border-t border-line text-sm text-muted">
+                                Prossima riunione:{' '}
+                                <span className="text-text">{getNextCentralBankMeeting(m.centralBank)}</span>
+                            </p>
+                        </section>
 
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        Tasso Banca Centrale
-                                    </span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {m.policyRate.toFixed(2)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        Inflazione CPI YoY
-                                    </span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {m.inflationCpi.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        Core CPI YoY
-                                    </span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {coreCpi.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        PPI (Prezzi Prod.)
-                                    </span>
-                                    <strong
-                                        className={`text-sm font-semibold tabular-nums ${
-                                            ppiYoY >= 0 ? 'text-text' : 'text-positive'
-                                        }`}
-                                    >
-                                        {ppiYoY >= 0 ? '+' : ''}
-                                        {ppiYoY.toFixed(1)}%
-                                    </strong>
-                                </div>
-                            </div>
-
-                            <div className="px-2.5 py-2 rounded-xl bg-raised border border-transparent flex items-center justify-between gap-2 text-xs">
-                                <span className="text-muted shrink-0">Prossima Riunione:</span>
-                                <span className="text-text font-bold text-right truncate">
-                                    {getNextCentralBankMeeting(m.centralBank)}
+                        <section className={PANEL_CARD}>
+                            <div className="flex items-baseline justify-between gap-3">
+                                <CardTitle>Crescita e lavoro</CardTitle>
+                                <span className="text-sm text-muted tabular-nums">
+                                    PIL {billions(m.gdpNominalBn)}
                                 </span>
                             </div>
-                        </div>
+                            <dl className={FIGURES}>
+                                <Figure label="PIL annuo" value={formatPct(m.gdpGrowth)} tone={signTone(m.gdpGrowth)} />
+                                <Figure label="PIL trimestrale" value={formatPct(gdpQoQ, 2)} />
+                                <Figure label="Disoccupazione" value={formatPct(m.unemployment, 1, false)} />
+                                <Figure label="PMI manifattura" value={formatDecimal(pmiManuf, 1)} />
+                                <Figure label="PMI servizi" value={formatDecimal(pmiServices, 1)} />
+                                <Figure label="Vendite al dettaglio" value={formatPct(retailSales)} />
+                            </dl>
+                        </section>
 
-                        {/* Block 2: Crescita & Lavoro */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
-                            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
-                                    <TrendingUp className="w-3.5 h-3.5" />
-                                    <span>Crescita &amp; Lavoro</span>
-                                </span>
-                                <span className="text-xs text-muted">
-                                    PIL ${m.gdpNominalBn.toLocaleString('it-IT')}B
-                                </span>
+                        <section className={PANEL_CARD}>
+                            <div className="flex items-baseline justify-between gap-3">
+                                <CardTitle>Conti pubblici ed estero</CardTitle>
+                                {isLoadingMacro && <span className="text-sm text-muted">Aggiorno</span>}
                             </div>
+                            <dl className={FIGURES}>
+                                <Figure label="Debito sul PIL" value={formatPct(m.debtToGdp, 1, false)} />
+                                <Figure label="Deficit sul PIL" value={formatPct(fiscalDeficit)} tone="text-negative" />
+                                <Figure
+                                    label="Bilancia commerciale"
+                                    value={billions(m.tradeBalanceBn, true)}
+                                    tone={signTone(m.tradeBalanceBn)}
+                                />
+                                <Figure
+                                    label="Partite correnti"
+                                    value={formatPct(m.currentAccountToGdp)}
+                                    tone={signTone(m.currentAccountToGdp)}
+                                />
+                                <Figure label="Riserve valutarie" value={billions(m.fxReservesBn)} />
+                                <Figure
+                                    label={`Borsa ${hub.exchangeCode}`}
+                                    value={exchangeIsOpen ? 'Aperta' : 'Chiusa'}
+                                />
+                            </dl>
+                            <dl className="mt-3.5 pt-3.5 border-t border-line grid grid-cols-3 gap-4">
+                                <Figure label="Rating S&P" value={ratings.sp} />
+                                <Figure label="Moody’s" value={ratings.moodys} />
+                                <Figure label="Fitch" value={ratings.fitch} />
+                            </dl>
+                        </section>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">PIL YoY</span>
-                                    <strong
-                                        className={`text-sm font-semibold tabular-nums ${
-                                            m.gdpGrowth >= 0 ? 'text-positive' : 'text-negative'
-                                        }`}
-                                    >
-                                        {m.gdpGrowth >= 0 ? '+' : ''}
-                                        {m.gdpGrowth.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">PIL QoQ</span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {gdpQoQ >= 0 ? '+' : ''}
-                                        {gdpQoQ.toFixed(2)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Disoccupazione</span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {m.unemployment.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">PMI Manifatt.</span>
-                                    <strong
-                                        className="text-sm font-semibold tabular-nums text-text"
-                                    >
-                                        {pmiManuf.toFixed(1)}
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">PMI Servizi</span>
-                                    <strong
-                                        className="text-sm font-semibold tabular-nums text-text"
-                                    >
-                                        {pmiServices.toFixed(1)}
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Vendite Dett.</span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {retailSales >= 0 ? '+' : ''}
-                                        {retailSales.toFixed(1)}%
-                                    </strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Block 3: Finanza Pubblica, Estero & Rating Sovrano */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
-                            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
-                                    <Globe2 className="w-3.5 h-3.5" />
-                                    <span>Finanza Pubblica &amp; Estero</span>
-                                </span>
-                                <span className="text-xs text-muted">
-                                    {isLoadingMacro ? 'Sync...' : 'Audit Sovrano'}
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Debito / PIL</span>
-                                    <strong
-                                        className="text-sm font-semibold tabular-nums text-text"
-                                    >
-                                        {m.debtToGdp.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Deficit / PIL</span>
-                                    <strong className="text-sm font-semibold text-negative tabular-nums">
-                                        {fiscalDeficit.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Bil. Comm.</span>
-                                    <strong
-                                        className={`text-sm font-semibold tabular-nums ${
-                                            m.tradeBalanceBn >= 0 ? 'text-positive' : 'text-negative'
-                                        }`}
-                                    >
-                                        {m.tradeBalanceBn >= 0 ? '+' : ''}${m.tradeBalanceBn}B
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Partite Corr.</span>
-                                    <strong
-                                        className={`text-sm font-semibold tabular-nums ${
-                                            m.currentAccountToGdp >= 0 ? 'text-positive' : 'text-negative'
-                                        }`}
-                                    >
-                                        {m.currentAccountToGdp >= 0 ? '+' : ''}
-                                        {m.currentAccountToGdp.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Riserve FX</span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        ${m.fxReservesBn.toLocaleString('it-IT')}B
-                                    </strong>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-raised/50 border border-transparent">
-                                    <span className="text-xs text-muted block">Borsa</span>
-                                    <strong
-                                        className={`text-xs font-semibold ${
-                                            exchangeIsOpen ? 'text-positive' : 'text-muted'
-                                        }`}
-                                    >
-                                        {hub.exchangeCode}
-                                    </strong>
-                                </div>
-                            </div>
-
-                            {/* Sovereign Credit Ratings Trio */}
-                            <div className="grid grid-cols-3 gap-2 pt-1">
-                                <div className="p-2 rounded-xl bg-raised border border-transparent text-center">
-                                    <span className="text-xs text-muted block">S&amp;P</span>
-                                    <strong className="text-xs font-semibold text-text">{ratings.sp}</strong>
-                                </div>
-                                <div className="p-2 rounded-xl bg-raised border border-transparent text-center">
-                                    <span className="text-xs text-muted block">MOODY&apos;S</span>
-                                    <strong className="text-xs font-semibold text-text">{ratings.moodys}</strong>
-                                </div>
-                                <div className="p-2 rounded-xl bg-raised border border-transparent text-center">
-                                    <span className="text-xs text-muted block">FITCH</span>
-                                    <strong className="text-xs font-semibold text-text">{ratings.fitch}</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Block 4: Curva Rendimenti Sovrani (2Y, 5Y, 10Y, 30Y) */}
-                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-text flex items-center gap-1.5">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-text" />
-                                    <span>Curva Rendimenti Sovrani ({hub.iso2})</span>
-                                </span>
+                        <section className={PANEL_CARD}>
+                            <div className="flex items-baseline justify-between gap-3">
+                                <CardTitle>Rendimenti dei titoli di Stato</CardTitle>
                                 <span
-                                    className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-full ${
-                                        spread2s10s >= 0
-                                            ? 'bg-positive/[0.06] text-positive'
-                                            : 'bg-negative/[0.06] text-negative'
-                                    }`}
+                                    className="text-sm text-muted tabular-nums whitespace-nowrap"
+                                    title="Differenza tra il titolo a 10 anni e quello a 2 anni, in punti base"
                                 >
-                                    2s10s: {spread2s10s >= 0 ? '+' : ''}
-                                    {spread2s10s} bps
+                                    10−2 anni {spread2s10s >= 0 ? '+' : '−'}
+                                    {Math.abs(spread2s10s)} pb
                                 </span>
                             </div>
-
-                            <div className="w-full min-w-0" style={{ height: 170 }}>
-                                <ResponsiveContainer width="100%" height={170}>
-                                    <AreaChart data={yieldCurveData} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
-                                        <defs>
-                                            <linearGradient id="yieldCurveGrad" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="rgb(var(--cat-1))" stopOpacity={0.38} />
-                                                <stop offset="95%" stopColor="rgb(var(--cat-1))" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" />
-                                        <XAxis
-                                            dataKey="tenor"
-                                            tick={{ fill: 'rgb(var(--muted))', fontSize: 10 }}
-                                            axisLine={false}
-                                            tickLine={false}
-                                        />
-                                        <YAxis
-                                            tick={{ fill: 'rgb(var(--muted))', fontSize: 10 }}
-                                            axisLine={false}
-                                            tickLine={false}
-                                            unit="%"
-                                            domain={['auto', 'auto']}
-                                        />
-                                        <Tooltip
-                                            contentStyle={TOOLTIP_STYLE}
-                                            formatter={(v: any) => [`${v}%`, 'Rendimento']}
-                                        />
-                                        <Area
-                                            type="monotone"
-                                            dataKey="yield"
-                                            stroke="rgb(var(--cat-1))"
-                                            strokeWidth={2.3}
-                                            fill="url(#yieldCurveGrad)"
-                                            isAnimationActive={false}
-                                        />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
-
-                            <div className="grid grid-cols-4 gap-1.5">
+                            <TrendChart
+                                id="atlasYieldCurve"
+                                data={yieldCurveData}
+                                xKey="years"
+                                yKey="yield"
+                                name="Rendimento"
+                                format={(v) => formatPct(v, 2, false)}
+                            />
+                            <div className="mt-3 grid grid-cols-4 gap-2">
                                 {yieldCurveData.map((pt) => (
                                     <button
                                         key={pt.tenor}
                                         type="button"
                                         onClick={() => onTickerClick(`${hub.iso2}${pt.tenor}`)}
-                                        className="p-2 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-center transition cursor-pointer"
+                                        aria-label={`Apri il grafico del titolo a ${pt.years}`}
+                                        className={`${CARD_BUTTON} !h-auto py-2 !px-1 flex-col !gap-0`}
                                     >
-                                        <span className="text-xs text-muted block">{pt.tenor}</span>
-                                        <strong className="text-xs font-semibold text-text tabular-nums">
-                                            {pt.yield.toFixed(2)}%
-                                        </strong>
+                                        <span className="text-[13px] text-muted">{pt.years}</span>
+                                        <span className="tabular-nums">{formatPct(pt.yield, 2, false)}</span>
                                     </button>
                                 ))}
                             </div>
-                        </div>
-                    </div>
+                        </section>
+                    </>
                 )}
 
-                {/* SUB-TAB 2: FLUSSI FDI */}
                 {macroSubTab === 'FDI_FLOWS' && (
-                    <div className="w-full min-w-0 space-y-3.5">
-                        <div className="grid grid-cols-3 gap-2">
-                            <div className="p-2.5 rounded-xl bg-bg border border-transparent">
-                                <span className="text-xs text-muted block">FDI Netti</span>
-                                <strong className="text-sm font-semibold text-text tabular-nums">
-                                    ${latestFdiBn.toLocaleString('it-IT')}B
-                                </strong>
-                            </div>
-                            <div className="p-2.5 rounded-xl bg-surface border border-transparent">
-                                <span className="text-xs text-muted block">FDI / PIL</span>
-                                <strong className="text-sm font-semibold text-text tabular-nums">
-                                    {m.fdiToGdpPct.toFixed(2)}%
-                                </strong>
-                            </div>
-                            <div className="p-2.5 rounded-xl bg-surface border border-transparent">
-                                <span className="text-xs text-muted block">CAPEX</span>
-                                <strong className="text-sm font-semibold text-text tabular-nums">
-                                    {m.grossFixedCapexPct.toFixed(1)}%
-                                </strong>
-                            </div>
-                        </div>
-
-                        <FdiAreaChartCard
-                            data={macroData.fdiHistory5Y}
-                            isLive={macroData.isWorldBankLive}
+                    <>
+                        <section className={PANEL_CARD}>
+                            <CardTitle>Investimenti esteri</CardTitle>
+                            <dl className="mt-3.5 grid grid-cols-3 gap-4">
+                                <Figure label="Netti" value={billions(latestFdiBn)} />
+                                <Figure label="Sul PIL" value={formatPct(m.fdiToGdpPct, 2, false)} />
+                                <Figure label="Capitale fisso" value={formatPct(m.grossFixedCapexPct, 1, false)} />
+                            </dl>
+                        </section>
+                        <section className={PANEL_CARD}>
+                            <CardTitle>Ultimi 5 anni</CardTitle>
+                            <p className="text-[13px] text-muted">
+                                Miliardi di dollari, {macroData.isWorldBankLive ? 'dati Banca Mondiale' : 'dati salvati nell’app'}
+                            </p>
+                            <TrendChart
+                                id="atlasFdiHistory"
+                                data={macroData.fdiHistory5Y}
+                                xKey="year"
+                                yKey="inflowBn"
+                                name="Investimenti netti"
+                                format={(v) => billions(v)}
+                            />
+                        </section>
+                        <SectorsCard
+                            title="Per settore"
+                            sectors={hub.fdiSectors.map((sec) => ({ label: sec.sector, pct: sec.share }))}
                         />
-
-                        <SectorDonutAndBarsCard
-                            eyebrow={`Ripartizione Settoriale (${hub.countryName})`}
-                            title="Allocazione Flussi FDI (%)"
-                            data={hub.fdiSectors}
-                            nameKey="sector"
-                            valueKey="share"
-                            tooltipLabel="Quota FDI"
-                        />
-                    </div>
+                    </>
                 )}
 
-                {/* SUB-TAB 3: EQUITY MARKET CAP & TOP BLUE CHIPS */}
                 {macroSubTab === 'EQUITY_CAP' && (
-                    <div className="w-full min-w-0 space-y-3.5">
-                        <div className="grid grid-cols-2 gap-2">
-                            <div className="p-3 rounded-xl bg-bg border border-transparent">
-                                <span className="text-xs text-muted block">
-                                    Market Cap Borsa
-                                </span>
-                                <strong className="text-base font-semibold text-text tabular-nums">
-                                    ${macroData.totalMarketCapBn.toLocaleString('it-IT')}B
-                                </strong>
-                            </div>
-                            <div className="p-3 rounded-xl bg-surface border border-transparent">
-                                <span className="text-xs text-muted block">
-                                    Market Cap / PIL
-                                </span>
-                                <strong className="text-base font-semibold text-text tabular-nums">
-                                    {macroData.marketCapToGdpPct.toFixed(0)}%
-                                </strong>
-                            </div>
-                        </div>
-
-                        <SectorDonutAndBarsCard
-                            eyebrow={`Composizione Borsa (${hub.exchangeCode})`}
-                            title="Peso Settoriale Equity (%)"
-                            data={hub.equityMarket.topSectors}
-                            nameKey="name"
-                            valueKey="weight"
-                            tooltipLabel="Peso Indice"
+                    <>
+                        <section className={PANEL_CARD}>
+                            <CardTitle>Valore della borsa</CardTitle>
+                            <dl className="mt-3.5 grid grid-cols-2 gap-4">
+                                <Figure label="Totale" value={billions(macroData.totalMarketCapBn)} />
+                                <Figure label="Sul PIL" value={formatPct(macroData.marketCapToGdpPct, 0, false)} />
+                            </dl>
+                        </section>
+                        <SectorsCard
+                            title="Settori in borsa"
+                            sectors={hub.equityMarket.topSectors.map((sec) => ({ label: sec.name, pct: sec.weight }))}
                         />
-
-                        <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
-                                <Building2 className="w-3.5 h-3.5 text-text" />
-                                <span>Top Aziende Quotate ({hub.exchangeCode})</span>
-                            </div>
-                            <div className="space-y-2">
+                        <section className={PANEL_CARD}>
+                            <CardTitle>Aziende più grandi</CardTitle>
+                            <ul className="mt-1.5 divide-y divide-line">
                                 {hub.topStocks.map((corp) => (
-                                    <button
-                                        key={corp.symbol}
-                                        type="button"
-                                        onClick={() => onTickerClick(corp.symbol)}
-                                        className="w-full text-left space-y-1 p-2 rounded-xl hover:bg-raised transition cursor-pointer"
-                                    >
-                                        <div className="flex items-center justify-between text-xs">
-                                            <span className="font-bold text-text truncate pr-2">
-                                                {corp.symbol} ·{' '}
-                                                <span className="text-muted font-normal">{corp.name}</span>
+                                    <li key={corp.symbol}>
+                                        <button
+                                            type="button"
+                                            onClick={() => onTickerClick(corp.symbol)}
+                                            className="w-full py-3 flex items-center gap-2.5 text-left cursor-pointer"
+                                        >
+                                            <AssetIcon symbol={corp.symbol} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-baseline justify-between gap-3 text-[14.5px] font-medium">
+                                                    <span className="truncate">{corp.name}</span>
+                                                    <span className="tabular-nums shrink-0">
+                                                        {billions(corp.marketCapBn)}
+                                                    </span>
+                                                </span>
+                                                <Meter
+                                                    className="mt-2"
+                                                    pct={Math.max(4, (corp.marketCapBn / maxCorpCap) * 100)}
+                                                />
                                             </span>
-                                            <span className="font-semibold text-text tabular-nums shrink-0">
-                                                ${corp.marketCapBn}B
-                                            </span>
-                                        </div>
-                                        <div className="w-full h-1.5 rounded-full bg-raised/50 overflow-hidden">
-                                            <div
-                                                className="h-full bg-primary rounded-full"
-                                                style={{
-                                                    width: `${Math.max(10, (corp.marketCapBn / maxCorpCap) * 100)}%`
-                                                }}
-                                            />
-                                        </div>
-                                    </button>
+                                        </button>
+                                    </li>
                                 ))}
-                            </div>
-                        </div>
-                    </div>
+                            </ul>
+                        </section>
+                    </>
                 )}
             </div>
         );

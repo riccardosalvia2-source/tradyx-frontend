@@ -1,21 +1,11 @@
 // ============================================================================
-// TRADYX ATLAS — ISOLATED 1s LIVE MARKETS & BROKER TABLE (MEMOIZED LEAF)
-// (src/components/atlas/LiveMarketsTable.tsx)
-// Owns its own 1000ms tick interval, Binance WS overrides & CoinGecko/FX quotes
-// so neither CountryDrilldownDrawer nor Recharts Macro charts re-render at 1Hz!
+// TRADYX ATLAS: LIVE MARKETS OF A COUNTRY (src/components/atlas/LiveMarketsTable.tsx)
+// Owns its one-second updates, the Binance feed and the CoinGecko/FX quotes, so
+// the rest of the country panel does not redraw every second.
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import {
-    Play,
-    Pause,
-    Search,
-    TrendingUp,
-    TrendingDown,
-    CandlestickChart,
-    Star,
-    ArrowUpRight
-} from 'lucide-react';
+import { Pause, Play, Search, Star } from 'lucide-react';
 import { GlobalHub, AtlasLiveAsset, AtlasAssetCategory } from '../../types/atlas';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 import {
@@ -30,6 +20,18 @@ import {
 } from '../../services/atlasMarketService';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
 import { AtlasBrokerChartPanel } from './AtlasBrokerChartPanel';
+import {
+    AssetIcon,
+    CARD_BUTTON,
+    FIELD,
+    formatDecimal,
+    formatPct,
+    Note,
+    pillClass,
+    SECONDARY_BUTTON,
+    signTone
+} from '../ui/kit';
+import { assetNameParts } from '../../lib/atlasLabels';
 import { getMarketStatusInfo } from '../../lib/api-clients/marketHours';
 
 interface LiveMarketsTableProps {
@@ -42,12 +44,12 @@ interface LiveMarketsTableProps {
 }
 
 const MARKET_SUB_FILTERS: Array<{ id: AtlasAssetCategory; label: string }> = [
-    { id: 'COUNTRY', label: 'Mercati del Paese' },
+    { id: 'COUNTRY', label: 'Del paese' },
     { id: 'INDICES', label: 'Indici' },
     { id: 'STOCKS', label: 'Azioni' },
     { id: 'FOREX', label: 'Forex' },
-    { id: 'BONDS', label: 'Bond' },
-    { id: 'COMMODITIES', label: 'Commodities' },
+    { id: 'BONDS', label: 'Titoli di Stato' },
+    { id: 'COMMODITIES', label: 'Materie prime' },
     { id: 'CRYPTO', label: 'Crypto' },
     { id: 'ETF', label: 'ETF' }
 ];
@@ -248,13 +250,8 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
 
         const formatNum = (val: number, decimals = 2, unit?: string) => {
             if (!Number.isFinite(val) || val <= 0) return '—';
-            const str = val.toLocaleString('it-IT', {
-                minimumFractionDigits: decimals,
-                maximumFractionDigits: decimals
-            });
-            if (unit === '%') return `${str}%`;
-            if (unit === '$' || unit === '€' || unit === '£' || unit === '¥') return `${unit}${str}`;
-            return str;
+            const str = formatDecimal(val, decimals);
+            return unit && '%$€£¥'.includes(unit) ? `${str}${unit === '%' ? '' : ' '}${unit}` : str;
         };
 
         const watchlistSet = useMemo(
@@ -271,12 +268,12 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 assetClass: asset.category,
                 price: asset.price,
                 currency: asset.unit || hub.currencyCode,
-                sourceCountry: `${hub.countryName} · ${hub.city}`
+                sourceCountry: `${hub.countryName}, ${hub.city}`
             });
             setWatchlistToast(
                 added
-                    ? `★ ${asset.symbol} aggiunto alla Watchlist`
-                    : `${asset.symbol} rimosso dalla Watchlist`
+                    ? `${asset.symbol} aggiunto ai preferiti`
+                    : `${asset.symbol} tolto dai preferiti`
             );
             if (watchlistToastTimerRef.current) clearTimeout(watchlistToastTimerRef.current);
             watchlistToastTimerRef.current = setTimeout(() => setWatchlistToast(null), 2400);
@@ -298,86 +295,61 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                 assetClass: asset.category,
                 price: asset.price,
                 currency: asset.unit || hub.currencyCode,
-                sourceCountry: `${hub.countryName} · ${hub.city}`
+                sourceCountry: `${hub.countryName}, ${hub.city}`
             });
         };
 
         return (
-            <div className="space-y-3.5 relative">
-                {/* Watchlist Toast Feedback */}
+            <div className="flex flex-col gap-3 md:gap-4">
                 {watchlistToast && (
-                    <div className="px-3 py-2 rounded-xl bg-bg border border-transparent text-text text-xs font-bold flex items-center gap-2 animate-in fade-in">
-                        <Star className="w-3.5 h-3.5 fill-current text-text shrink-0" />
-                        <span>{watchlistToast}</span>
-                    </div>
+                    <Note tone="amber" icon={Star} role="status">
+                        {watchlistToast}
+                    </Note>
                 )}
 
-                {/* LIVE 1s Controls + Ticker Filter */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-surface border border-transparent">
-                    <div className="flex items-center justify-between sm:justify-start gap-2.5">
-                        <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-raised text-text border-muted/50"
-                        >
-                            <span
-                                className={`w-2 h-2 rounded-full ${
-                                    isLiveRunning ? 'bg-primary animate-pulse' : 'bg-muted'
-                                }`}
-                            />
-                            <span>{isLiveRunning ? 'LIVE 1s' : 'IN PAUSA'}</span>
-                        </span>
-
-                        <span className="text-xs text-muted tabular-nums">
-                            {lastTickTime}
-                        </span>
-
-                        <button
-                            type="button"
-                            onClick={() => setIsLiveRunning((prev) => !prev)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-xs font-bold text-text cursor-pointer"
-                        >
-                            {isLiveRunning ? (
-                                <>
-                                    <Pause className="w-3 h-3 text-text" />
-                                    <span>Pausa</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Play className="w-3 h-3 text-text" />
-                                    <span>Play</span>
-                                </>
-                            )}
-                        </button>
-                    </div>
-
-                    <div className="relative sm:w-56">
-                        <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <div className="flex items-center gap-2">
+                    <div className="relative flex-1 min-w-0">
+                        <Search
+                            className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
+                        />
                         <input
                             type="text"
                             value={assetSearch}
                             onChange={(e) => setAssetSearch(e.target.value)}
-                            placeholder="Filtra ticker o nome..."
-                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-surface border border-transparent text-xs text-text placeholder:text-muted focus:border-primary outline-none"
+                            aria-label="Cerca un mercato"
+                            placeholder="Cerca un mercato"
+                            className={`${FIELD} md:!h-10 !bg-surface !pl-10 !font-normal placeholder:text-muted`}
                         />
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setIsLiveRunning((prev) => !prev)}
+                        title={`Ultimo aggiornamento ${lastTickTime}`}
+                        className={SECONDARY_BUTTON}
+                    >
+                        {isLiveRunning ? (
+                            <Pause className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                            <Play className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        {isLiveRunning ? 'Pausa' : 'Riprendi'}
+                    </button>
                 </div>
 
-                {/* Sub-Filter Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:-mx-5 md:px-5">
                     {MARKET_SUB_FILTERS.map((cat) => (
                         <button
                             key={cat.id}
                             type="button"
+                            aria-pressed={assetCategory === cat.id}
                             onClick={() => {
                                 setAssetCategory(cat.id);
                                 setSelectedChartAssetId(null);
                             }}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition cursor-pointer ${
-                                assetCategory === cat.id
-                                    ? 'bg-raised text-text border-muted/50'
-                                    : 'bg-surface text-muted border-line hover:text-text'
-                            }`}
+                            className={`${pillClass(assetCategory === cat.id)} shrink-0`}
                         >
-                            {cat.id === 'COUNTRY' ? `${hub.flag} ${cat.label}` : cat.label}
+                            {cat.label}
                         </button>
                     ))}
                 </div>
@@ -403,13 +375,13 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                                   price: selectedChartAsset.price,
                                                   currency:
                                                       selectedChartAsset.unit || hub.currencyCode,
-                                                  sourceCountry: `${hub.countryName} · ${hub.city}`
+                                                  sourceCountry: `${hub.countryName}, ${hub.city}`
                                               }
                                           );
                                           setWatchlistToast(
                                               added
-                                                  ? `★ ${selectedChartAsset.symbol} aggiunto alla Watchlist`
-                                                  : `${selectedChartAsset.symbol} rimosso dalla Watchlist`
+                                                  ? `${selectedChartAsset.symbol} aggiunto ai preferiti`
+                                                  : `${selectedChartAsset.symbol} tolto dai preferiti`
                                           );
                                           if (watchlistToastTimerRef.current) {
                                               clearTimeout(watchlistToastTimerRef.current);
@@ -432,7 +404,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         assetClass: selectedChartAsset.category,
                                         price: selectedChartAsset.price,
                                         currency: selectedChartAsset.unit || hub.currencyCode,
-                                        sourceCountry: `${hub.countryName} · ${hub.city}`
+                                        sourceCountry: `${hub.countryName}, ${hub.city}`
                                     });
                                 } else {
                                     onOpenAssetChart(selectedChartAsset);
@@ -443,193 +415,117 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     )}
                 </div>
 
-                {/* Broker-Grade Vertical Asset Cards (Zero Overlap on Any Drawer Width) */}
-                <div className="w-full min-w-0 flex flex-col gap-2.5">
-                    {displayedAssets.map((asset) => {
-                        const isPos = asset.changePct >= 0;
-                        const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
-                        const rangeSpan = Math.max(0.0001, asset.dayHigh - asset.dayLow);
-                        const posPct = Math.max(
-                            4,
-                            Math.min(96, ((asset.price - asset.dayLow) / rangeSpan) * 100)
-                        );
-                        const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
-                        const isSelectedInChart = selectedChartAssetId === asset.id;
-                        const cardStateClass = isSelectedInChart
-                            ? 'bg-raised/50 border-muted/50'
-                            : asset.flash === 'up'
-                            ? 'bg-positive/[0.06] border-positive/30'
-                            : asset.flash === 'down'
-                            ? 'bg-negative/[0.06] border-negative/30'
-                            : 'bg-surface border-line hover:border-muted/50';
+                {displayedAssets.length === 0 ? (
+                    <p className="py-8 text-center text-[15px] text-muted">Nessun mercato trovato</p>
+                ) : (
+                    <ul className="rounded-[20px] bg-surface px-4 md:px-[18px] divide-y divide-line">
+                        {displayedAssets.map((asset) => {
+                            const { title, detail } = assetNameParts(asset);
+                            const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
+                            const hasPrice = Number.isFinite(asset.price) && asset.price > 0;
+                            const rangeSpan = Math.max(0.0001, asset.dayHigh - asset.dayLow);
+                            const posPct = Math.max(
+                                2,
+                                Math.min(98, ((asset.price - asset.dayLow) / rangeSpan) * 100)
+                            );
+                            const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
+                            const isShown = selectedChartAssetId === asset.id;
+                            const isClosed = !getMarketStatusInfo(asset.category).isOpen;
 
-                        return (
-                            <div
-                                key={asset.id}
-                                onClick={() => handleSelectAssetForChart(asset)}
-                                className={`w-full min-w-0 flex flex-col gap-2.5 p-3.5 rounded-xl border transition-colors duration-200 cursor-pointer overflow-hidden ${cardStateClass}`}
-                            >
-                                {/* Row 1: Ticker + Name | Price + %24h | TRADE + Star */}
-                                <div className="w-full min-w-0 flex items-center justify-between gap-2.5">
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                                            <span className="text-xs font-semibold text-text truncate">
-                                                {asset.symbol}
-                                            </span>
-                                            <span className="px-1.5 py-0.5 rounded text-xs bg-raised text-muted shrink-0">
-                                                {asset.category}
-                                            </span>
-                                            {(() => {
-                                                const mkt = getMarketStatusInfo(asset.category);
-                                                if (!mkt.isOpen) {
-                                                    return (
-                                                        <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-raised text-text border border-transparent shrink-0">
-                                                            CHIUSO • Ultima seduta
-                                                        </span>
-                                                    );
-                                                }
-                                                if (asset.price > 0 && asset.isRealQuote) {
-                                                    return (
-                                                        <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-raised text-text border border-transparent shrink-0">
-                                                            LIVE • {asset.source.replace('_ws', '').toUpperCase()}
-                                                        </span>
-                                                    );
-                                                }
-                                                return null;
-                                            })()}
-                                        </div>
-                                        <p className="text-xs text-muted truncate mt-0.5">
-                                            {asset.name}
-                                        </p>
-                                    </div>
-
-                                    <div className="text-right tabular-nums shrink-0">
-                                        <div
-                                            className={`text-xs font-semibold transition-colors duration-200 ${
-                                                asset.flash === 'up'
-                                                    ? 'text-positive'
-                                                    : asset.flash === 'down'
-                                                    ? 'text-negative'
-                                                    : 'text-text'
-                                            }`}
+                            return (
+                                <li key={asset.id} className="py-3.5 space-y-2.5">
+                                    <div className="flex items-center gap-2.5">
+                                        <button
+                                            type="button"
+                                            aria-pressed={isShown}
+                                            title="Mostra nel grafico"
+                                            onClick={() => handleSelectAssetForChart(asset)}
+                                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left cursor-pointer"
                                         >
-                                            {formatNum(asset.price, dec, asset.unit)}
-                                        </div>
-                                        <div
-                                            className={`text-xs font-bold inline-flex items-center justify-end gap-0.5 ${
-                                                isPos ? 'text-positive' : 'text-negative'
-                                            }`}
-                                        >
-                                            {isPos ? (
-                                                <TrendingUp className="w-2.5 h-2.5 shrink-0" />
-                                            ) : (
-                                                <TrendingDown className="w-2.5 h-2.5 shrink-0" />
+                                            <AssetIcon symbol={asset.symbol} />
+                                            <span className="min-w-0">
+                                                <span
+                                                    className={`block text-[14.5px] font-medium truncate ${isShown ? 'text-link' : ''}`}
+                                                >
+                                                    {title}
+                                                </span>
+                                                <span className="block text-[13px] text-muted truncate">
+                                                    {asset.symbol}, {detail}
+                                                </span>
+                                            </span>
+                                        </button>
+                                        <div className="text-right tabular-nums shrink-0">
+                                            <div
+                                                className={`text-[14.5px] font-medium transition-colors ${
+                                                    asset.flash === 'up'
+                                                        ? 'text-positive'
+                                                        : asset.flash === 'down'
+                                                        ? 'text-negative'
+                                                        : ''
+                                                }`}
+                                            >
+                                                {formatNum(asset.price, dec, asset.unit)}
+                                            </div>
+                                            {hasPrice && (
+                                                <div className={`text-[13px] ${signTone(asset.changePct)}`}>
+                                                    {formatPct(asset.changePct, 2)}
+                                                </div>
                                             )}
-                                            <span>
-                                                {isPos ? '+' : ''}
-                                                {asset.changePct.toFixed(2)}%
-                                            </span>
                                         </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        {onToggleWatchlist && (
+                                            <button
+                                                type="button"
+                                                aria-pressed={isStarred}
+                                                onClick={(e) => handleStarClick(e, asset)}
+                                                aria-label={`${asset.symbol} tra i preferiti`}
+                                                title={isStarred ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}
+                                                className={`w-11 h-11 md:w-7 md:h-9 -mx-1.5 md:mx-0 inline-flex items-center justify-center shrink-0 cursor-pointer ${
+                                                    isStarred ? 'text-amber' : 'text-muted hover:text-text'
+                                                }`}
+                                            >
+                                                <Star
+                                                    className={`w-4 h-4 ${isStarred ? 'fill-current' : ''}`}
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={(e) => handleTradeClick(e, asset)}
-                                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95"
-                                            title={`Apri ${asset.symbol} in TRADE`}
+                                            aria-label={`Trade su ${title}`}
+                                            className={`${CARD_BUTTON} md:!h-[34px] !px-[11px] !text-link`}
                                         >
-                                            <span>Trade</span>
-                                            <ArrowUpRight className="w-3 h-3 shrink-0" />
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={(e) => handleStarClick(e, asset)}
-                                            aria-label={
-                                                isStarred
-                                                    ? `Rimuovi ${asset.symbol} dalla Watchlist`
-                                                    : `Aggiungi ${asset.symbol} alla Watchlist`
-                                            }
-                                            title={
-                                                isStarred
-                                                    ? 'Rimuovi dalla Watchlist'
-                                                    : 'Salva in Watchlist'
-                                            }
-                                            className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition cursor-pointer active:scale-90 ${
-                                                isStarred
-                                                    ? 'bg-raised border-muted/50 text-text'
-                                                    : 'bg-raised/50 border-line text-muted hover:text-text hover:border-muted/50'
-                                            }`}
-                                        >
-                                            <Star
-                                                className={`w-3.5 h-3.5 ${
-                                                    isStarred ? 'fill-current' : ''
-                                                }`}
-                                            />
+                                            Trade
                                         </button>
                                     </div>
-                                </div>
 
-                                {/* Row 2: Dedicated Day Range Min/Max Bar (Left) + Bounded Sparkline (Right) */}
-                                <div className="w-full min-w-0 flex items-center justify-between gap-3 pt-2 border-t border-line overflow-hidden">
-                                    <div className="flex-1 min-w-[100px] flex flex-col gap-1">
-                                        <div className="flex items-center justify-between gap-2 text-xs text-muted tabular-nums">
-                                            <span className="truncate">
-                                                Min{' '}
-                                                <strong className="text-text">
-                                                    {asset.dayLow.toLocaleString('it-IT', {
-                                                        maximumFractionDigits: dec > 2 ? 3 : 1
-                                                    })}
-                                                </strong>
-                                            </span>
-                                            <span className="truncate">
-                                                Max{' '}
-                                                <strong className="text-text">
-                                                    {asset.dayHigh.toLocaleString('it-IT', {
-                                                        maximumFractionDigits: dec > 2 ? 3 : 1
-                                                    })}
-                                                </strong>
-                                            </span>
-                                        </div>
-                                        <div className="w-full h-1.5 rounded-full bg-raised relative">
-                                            <div
-                                                className="absolute inset-y-0 left-0 rounded-full bg-primary"
-                                                style={{ width: `${posPct}%` }}
-                                            />
-                                            <div
-                                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary"
-                                                style={{ left: `calc(${posPct}% - 4px)` }}
+                                    {hasPrice && (
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex-1 min-w-0">
+                                                <div className="h-1.5 rounded-full bg-raised relative" aria-hidden="true">
+                                                    <span
+                                                        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-blue"
+                                                        style={{ left: `${posPct}%` }}
+                                                    />
+                                                </div>
+                                                <div className="mt-1.5 flex justify-between gap-2 text-[13px] text-muted tabular-nums">
+                                                    <span>Min {formatDecimal(asset.dayLow, dec)}</span>
+                                                    <span>
+                                                        {isClosed && 'Chiuso, '}Max {formatDecimal(asset.dayHigh, dec)}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <MiniSparkline
+                                                data={asset.sparkline}
+                                                isPositive={asset.changePct >= 0}
                                             />
                                         </div>
-                                    </div>
-
-                                    <div className="w-20 h-7 shrink-0 overflow-hidden flex items-center justify-end rounded-md bg-raised/50 px-0.5">
-                                        <MiniSparkline
-                                            data={asset.sparkline}
-                                            isPositive={isPos}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    {displayedAssets.length === 0 && (
-                        <div className="p-6 rounded-xl bg-surface border border-transparent text-center text-xs text-muted">
-                            Nessuno strumento trovato per &quot;{assetSearch}&quot;.
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex items-center text-xs text-muted px-1">
-                    <span className="inline-flex items-center gap-1.5">
-                        <CandlestickChart className="w-3.5 h-3.5 text-text" />
-                        <span>
-                            Tocca qualsiasi strumento per aprire il grafico live e registrare un trade in Tradyx History
-                        </span>
-                    </span>
-                </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </div>
         );
     }

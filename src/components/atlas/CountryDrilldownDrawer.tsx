@@ -1,34 +1,25 @@
 // ============================================================================
-// TRADYX ATLAS — FULL-ISOLATION COUNTRY DRILL-DOWN PANEL (ZERO OVERLAP)
-// (src/components/atlas/CountryDrilldownDrawer.tsx)
-// Rendered in a dedicated fixed inset-0 z-[100] bg-[#08090C] container while
-// Mapbox3DGlobe is completely hidden (display: none) -> physically impossible
-// for map lights or canvas elements to overlap charts or tables.
-// ZERO 1-second setInterval in this component (delegated strictly to LiveMarketsTable).
+// TRADYX ATLAS: COUNTRY PANEL (src/components/atlas/CountryDrilldownDrawer.tsx)
+// Overview, live markets, news and macro of one country. Beside the globe on a
+// computer, full screen on a phone (the globe is hidden while it is open).
+// The one-second updates stay inside LiveMarketsTable.
 // ============================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
     ArrowLeft,
-    Activity,
-    Newspaper,
-    BarChart3,
-    ExternalLink,
-    Sparkles,
-    Search,
-    RefreshCw,
-    Zap,
-    Clock,
-    Cpu,
     ChevronDown,
-    ChevronUp,
-    GitBranch,
+    ExternalLink,
+    Landmark,
+    LucideIcon,
+    RefreshCw,
+    ScrollText,
+    Search,
+    ShoppingBasket,
+    Sparkles,
     Star,
-    ArrowUpRight,
-    LayoutGrid,
-    X,
     TrendingUp,
-    TrendingDown
+    X
 } from 'lucide-react';
 import { GlobalHub, AtlasLiveAsset, AtlasNewsItem } from '../../types/atlas';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
@@ -43,11 +34,77 @@ import { LiveMarketsTable } from './LiveMarketsTable';
 import { MacroFdiChartsSection } from './MacroFdiChartsSection';
 import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 import { motion } from 'framer-motion';
+import {
+    AssetIcon,
+    CARD_BUTTON,
+    CardTitle,
+    FIELD,
+    formatDecimal,
+    formatPct,
+    pillClass,
+    PRIMARY_BUTTON,
+    SECONDARY_BUTTON,
+    Segmented,
+    signTone,
+    SplitBar,
+    Swatch,
+    TEXT_LINK,
+    Tone
+} from '../ui/kit';
+import {
+    assetNameParts,
+    centralBankShortName,
+    sentimentLabel,
+    sentimentTone
+} from '../../lib/atlasLabels';
 
 type DrawerMainTab = 'OVERVIEW' | 'MARKETS' | 'NEWS' | 'MACRO';
 
 const STATIC_GLOBAL_ASSETS = buildGlobalBaselineAssets();
-const FDI_RING_COLORS = [1, 2, 3, 4, 5, 6].map((n) => `rgb(var(--cat-${n}))`);
+const PANEL_CARD = 'w-full min-w-0 rounded-[20px] bg-surface p-4 md:p-[18px]';
+
+const DRAWER_TABS: Array<{ id: DrawerMainTab; label: string }> = [
+    { id: 'OVERVIEW', label: 'Panoramica' },
+    { id: 'MARKETS', label: 'Mercati' },
+    { id: 'NEWS', label: 'Notizie' },
+    { id: 'MACRO', label: 'Macro' }
+];
+
+const NEWS_FILTERS = [
+    { id: 'ALL', label: 'Tutte' },
+    { id: 'BULLISH', label: 'Rialziste' },
+    { id: 'BEARISH', label: 'Ribassiste' },
+    { id: 'VOLATILITÀ', label: 'Volatili' }
+] as const;
+
+const IndicatorTile: React.FC<{
+    label: string;
+    value: string;
+    icon: LucideIcon;
+    tone: Tone;
+    title?: string;
+}> = ({ label, value, icon: Icon, tone, title }) => (
+    <div
+        title={title}
+        className={`tone-${tone} tint min-w-0 rounded-2xl px-3 md:px-[15px] py-[13px] flex items-center gap-3`}
+    >
+        <span className="tone-fill w-9 h-9 rounded-[11px] inline-flex items-center justify-center shrink-0">
+            <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+            <div className="text-[13.5px] leading-snug text-text/80">{label}</div>
+            <div className="text-xl font-semibold tracking-[-0.02em] leading-tight tabular-nums">{value}</div>
+        </div>
+    </div>
+);
+
+const SentimentTag: React.FC<{ sentiment: string }> = ({ sentiment }) => (
+    <span
+        className={`tone-${sentimentTone(sentiment)} tint-strong tone-text rounded-lg px-2 py-1 text-[13px] leading-none font-semibold shrink-0`}
+    >
+        {sentimentLabel(sentiment)}
+    </span>
+);
 
 function buildSafeNewsUrl(rawUrl?: string | null, title?: string): string {
     const trimmed = (rawUrl || '').trim();
@@ -120,7 +177,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 assetClass: match.category,
                 price: match.price,
                 currency: match.unit || hub.currencyCode,
-                sourceCountry: `${hub.countryName} · ${hub.city}`
+                sourceCountry: `${hub.countryName}, ${hub.city}`
             };
         }
         return {
@@ -128,7 +185,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
             name: `${clean} (${hub.countryName})`,
             assetClass: clean.includes('/') ? 'FOREX' : 'MARKET',
             currency: hub.currencyCode,
-            sourceCountry: `${hub.countryName} · ${hub.city}`
+            sourceCountry: `${hub.countryName}, ${hub.city}`
         };
     };
 
@@ -149,30 +206,71 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
         () => new Set(watchlist.map((s) => s.toUpperCase())),
         [watchlist]
     );
-    const fdiDonutSegments = useMemo(() => {
-        const sectors = (hub.fdiSectors || []).slice(0, 5);
-        const total = sectors.reduce((acc, s) => acc + s.share, 0) || 100;
-        const r = 34;
-        const c = 2 * Math.PI * r;
-        let offset = 0;
-        return sectors.map((sec, idx) => {
-            const pct = sec.share / total;
-            const dash = pct * c;
-            const seg = {
-                ...sec,
-                color: FDI_RING_COLORS[idx % FDI_RING_COLORS.length],
-                dash,
-                circumference: c,
-                offset
-            };
-            offset += dash;
-            return seg;
-        });
+    // Five main sectors; "Altro" is what is left to reach 100
+    const fdiParts = useMemo(() => {
+        const parts = (hub.fdiSectors || []).slice(0, 5).map((sec, idx) => ({
+            label: sec.sector.replace(' & ', ' e '),
+            pct: sec.share,
+            color: `rgb(var(--cat-${idx + 1}))`
+        }));
+        const rest = Math.round((100 - parts.reduce((sum, p) => sum + p.pct, 0)) * 10) / 10;
+        if (rest > 0) parts.push({ label: 'Altro', pct: rest, color: 'rgb(var(--cat-6))' });
+        return parts;
     }, [hub.fdiSectors]);
+    const latestFdiBn = macroData.fdiHistory5Y[macroData.fdiHistory5Y.length - 1]?.inflowBn ?? 0;
 
-    const ratingLabel = macroData.macro.sovereignRating.includes(' ')
-        ? macroData.macro.sovereignRating
-        : `${macroData.macro.sovereignRating} Stable`;
+    const ratingLabel = macroData.macro.sovereignRating.split(' ')[0];
+    const centralBankName = centralBankShortName(macroData.macro.centralBank);
+
+    const toPreselected = (asset: AtlasLiveAsset): PreselectedTradeAsset => ({
+        symbol: asset.symbol,
+        name: asset.name,
+        assetClass: asset.category,
+        price: asset.price,
+        currency: asset.unit || hub.currencyCode,
+        sourceCountry: `${hub.countryName}, ${hub.city}`
+    });
+
+    const openAssetTrade = (asset: AtlasLiveAsset) => {
+        if (onOpenInlineTrade) onOpenInlineTrade(asset);
+        else if (onTradeFromAtlas) onTradeFromAtlas(toPreselected(asset));
+        else onOpenAssetChart(asset);
+    };
+
+    /** Trade window for a ticker named in a news item */
+    const openTickerTrade = (ticker: string) => {
+        const resolved = resolveTickerToPreselected(ticker);
+        if (!onOpenInlineTrade) {
+            if (onTradeFromAtlas) onTradeFromAtlas(resolved);
+            else onTickerClick(ticker);
+            return;
+        }
+        const symbol = resolved.symbol.toUpperCase();
+        const known = [...buildCountryLocalAssets(hub), ...STATIC_GLOBAL_ASSETS].find(
+            (a) => a.symbol.toUpperCase() === symbol
+        );
+        const price = resolved.price ?? 100;
+        onOpenInlineTrade(
+            known || {
+                id: `news-${resolved.symbol}`,
+                symbol: resolved.symbol,
+                name: resolved.name,
+                category: 'STOCKS',
+                price,
+                prevPrice: price,
+                bid: price * 0.9995,
+                ask: price * 1.0005,
+                dayLow: price * 0.985,
+                dayHigh: price * 1.015,
+                changePct: 0.45,
+                changePts: 0.45,
+                flash: null,
+                decimals: price < 5 ? 4 : 2,
+                sparkline: [99, 99.4, 99.8, 100],
+                source: 'live_engine'
+            }
+        );
+    };
 
     const isEmbedded = layoutMode === 'embedded';
 
@@ -231,488 +329,424 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
         });
     }, [newsItems, newsSentimentFilter, newsSearch]);
 
+    const starButton = (symbol: string, meta: PreselectedTradeAsset) => {
+        const isStarred = watchlistSet.has(symbol.toUpperCase());
+        return (
+            <button
+                type="button"
+                aria-pressed={isStarred}
+                aria-label={`${symbol} tra i preferiti`}
+                title={isStarred ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleWatchlist?.(symbol, meta);
+                }}
+                className={`w-11 h-11 md:w-7 md:h-9 -mx-1.5 md:mx-0 inline-flex items-center justify-center shrink-0 cursor-pointer ${
+                    isStarred ? 'text-amber' : 'text-muted hover:text-text'
+                }`}
+            >
+                <Star className={`w-4 h-4 ${isStarred ? 'fill-current' : ''}`} aria-hidden="true" />
+            </button>
+        );
+    };
+
+    const articleLink = (item: AtlasNewsItem) => (
+        <a
+            href={buildSafeNewsUrl(item.url, item.title)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-0 text-sm font-medium text-link hover:underline underline-offset-4"
+        >
+            Leggi l’articolo
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+        </a>
+    );
+
+    const overview = (
+        <div className="flex flex-col gap-3 md:gap-4">
+            <div className="grid grid-cols-2 gap-3">
+                <IndicatorTile
+                    label="PIL annuo"
+                    value={formatPct(macroData.macro.gdpGrowth)}
+                    icon={TrendingUp}
+                    tone="teal"
+                />
+                <IndicatorTile
+                    label="Inflazione"
+                    value={formatPct(macroData.macro.inflationCpi, 1, false)}
+                    icon={ShoppingBasket}
+                    tone="amber"
+                />
+                <IndicatorTile
+                    label={centralBankName ? `Tasso ${centralBankName}` : 'Tasso centrale'}
+                    title={macroData.macro.centralBank}
+                    value={formatPct(macroData.macro.policyRate, 2, false)}
+                    icon={Landmark}
+                    tone="blue"
+                />
+                <IndicatorTile
+                    label="Bond 10 anni"
+                    value={formatPct(hub.bondYields.y10, 2, false)}
+                    icon={ScrollText}
+                    tone="violet"
+                />
+            </div>
+
+            <section className={PANEL_CARD}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <CardTitle>Investimenti esteri</CardTitle>
+                    <span className="text-sm text-muted tabular-nums">
+                        <strong className="font-semibold text-text">
+                            {latestFdiBn.toLocaleString('it-IT', { maximumFractionDigits: 0 })} mld $
+                        </strong>
+                        , {formatPct(macroData.macro.fdiToGdpPct, 1, false)} del PIL
+                    </span>
+                </div>
+                <SplitBar className="my-3.5" parts={fdiParts} />
+                <ul className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-x-3 md:gap-x-5 gap-y-2">
+                    {fdiParts.map((part) => (
+                        <li key={part.label} className="min-w-0 flex items-center gap-2 text-sm">
+                            <Swatch color={part.color} />
+                            <span className="min-w-0 flex-1 truncate text-muted" title={part.label}>
+                                {part.label}
+                            </span>
+                            <span className="font-medium tabular-nums">
+                                {part.pct.toLocaleString('it-IT', { maximumFractionDigits: 1 })}%
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section className={PANEL_CARD}>
+                <div className="flex items-center justify-between gap-3">
+                    <CardTitle>Mercati principali</CardTitle>
+                    <button type="button" onClick={() => setActiveTab('MARKETS')} className={TEXT_LINK}>
+                        Vedi tutti
+                    </button>
+                </div>
+                <ul className="mt-1.5 divide-y divide-line">
+                    {previewAssets.map((asset) => {
+                        const { title, detail } = assetNameParts(asset);
+                        const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
+                        const hasPrice = Number.isFinite(asset.price) && asset.price > 0;
+                        return (
+                            <li key={asset.id} className="min-h-[58px] py-2 flex items-center gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('MARKETS')}
+                                    className="min-w-0 flex-1 flex items-center gap-2.5 text-left cursor-pointer"
+                                >
+                                    <AssetIcon symbol={asset.symbol} />
+                                    <span className="min-w-0">
+                                        <span className="block text-[14.5px] font-medium truncate">{title}</span>
+                                        <span className="block text-[13px] text-muted truncate">{detail}</span>
+                                    </span>
+                                </button>
+                                <div className="text-right tabular-nums shrink-0">
+                                    <div className="text-[14.5px] font-medium">
+                                        {hasPrice ? formatDecimal(asset.price, dec) : '—'}
+                                        {hasPrice && asset.unit === '%' && '%'}
+                                    </div>
+                                    {hasPrice && (
+                                        <div className={`text-[13px] ${signTone(asset.changePct)}`}>
+                                            {formatPct(asset.changePct, 2)}
+                                        </div>
+                                    )}
+                                </div>
+                                {onToggleWatchlist && starButton(asset.symbol, toPreselected(asset))}
+                                <button
+                                    type="button"
+                                    onClick={() => openAssetTrade(asset)}
+                                    aria-label={`Trade su ${title}`}
+                                    className={`${CARD_BUTTON} md:!h-[34px] !px-[11px] !text-link`}
+                                >
+                                    Trade
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
+
+            <section className={PANEL_CARD}>
+                <div className="flex items-center justify-between gap-3">
+                    <CardTitle>Notizie</CardTitle>
+                    <button type="button" onClick={() => setActiveTab('NEWS')} className={TEXT_LINK}>
+                        Vedi tutte
+                    </button>
+                </div>
+                {isLoadingNews ? (
+                    <p className="py-6 text-center text-sm text-muted" role="status">
+                        Carico le notizie
+                    </p>
+                ) : (
+                    <ul className="mt-1.5 divide-y divide-line">
+                        {newsItems.slice(0, 3).map((item) => (
+                            <li key={item.id} className="py-3.5 space-y-2">
+                                <div className="flex items-start gap-3">
+                                    <h3 className="min-w-0 flex-1 text-[15px] font-medium leading-snug break-words">
+                                        {item.title}
+                                    </h3>
+                                    <SentimentTag sentiment={item.aiImpact.sentiment} />
+                                </div>
+                                <p className="text-sm text-muted leading-relaxed break-words">
+                                    {item.aiImpact.operationalImpact}
+                                </p>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {item.aiImpact.impactedTickers.slice(0, 3).map((ticker) => (
+                                            <button
+                                                key={ticker}
+                                                type="button"
+                                                onClick={() => openTickerTrade(ticker)}
+                                                aria-label={`Trade su ${ticker}`}
+                                                className={`${CARD_BUTTON} md:!h-8 !px-2.5 !text-[13px]`}
+                                            >
+                                                {ticker}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {articleLink(item)}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+        </div>
+    );
+
+    const newsTab = (
+        <div className="flex flex-col gap-3 md:gap-4">
+            <div className="relative">
+                <Search
+                    className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                />
+                <input
+                    type="text"
+                    value={newsSearch}
+                    onChange={(e) => setNewsSearch(e.target.value)}
+                    aria-label="Cerca nelle notizie"
+                    placeholder="Cerca nelle notizie"
+                    className={`${FIELD} !bg-surface !pl-10 !font-normal placeholder:text-muted`}
+                />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                {NEWS_FILTERS.map((filter) => (
+                    <button
+                        key={filter.id}
+                        type="button"
+                        aria-pressed={newsSentimentFilter === filter.id}
+                        onClick={() => setNewsSentimentFilter(filter.id)}
+                        className={pillClass(newsSentimentFilter === filter.id)}
+                    >
+                        {filter.label}
+                    </button>
+                ))}
+            </div>
+
+            {isLoadingNews ? (
+                <div className="py-12 flex flex-col items-center gap-3 text-sm text-muted" role="status">
+                    <RefreshCw className="w-5 h-5 motion-safe:animate-spin" aria-hidden="true" />
+                    Carico le notizie su {hub.countryName}
+                </div>
+            ) : filteredNews.length === 0 ? (
+                <p className="py-10 text-center text-[15px] text-muted">Nessuna notizia trovata</p>
+            ) : (
+                filteredNews.map((news) => {
+                    const impact = news.aiImpact;
+                    const isReasoningOpen = !!expandedNewsReasoning[news.id];
+                    const openTicker =
+                        selectedNewsTickerPopover?.newsId === news.id ? selectedNewsTickerPopover.ticker : null;
+                    const resolved = openTicker ? resolveTickerToPreselected(openTicker) : null;
+                    return (
+                        <article key={news.id} className={`${PANEL_CARD} space-y-3`}>
+                            <div className="flex items-center justify-between gap-3">
+                                <span className="min-w-0 truncate text-[13px] text-muted">
+                                    {news.source}, {news.timeAgo}
+                                </span>
+                                <SentimentTag sentiment={impact.sentiment} />
+                            </div>
+                            <h3 className="text-base font-semibold leading-snug break-words">{news.title}</h3>
+                            {articleLink(news)}
+
+                            <div className="rounded-[14px] bg-bg p-3.5 space-y-2.5">
+                                <div className="flex items-center justify-between gap-3 text-sm">
+                                    <span className="font-medium">L’analisi di Alice</span>
+                                    {impact.horizon && (
+                                        <span className="text-muted">
+                                            {impact.horizon === 'Multi-day' ? 'Più giorni' : 'In giornata'}
+                                        </span>
+                                    )}
+                                </div>
+                                {impact.transmissionMechanism && (
+                                    <p className="text-sm break-words">{impact.transmissionMechanism}</p>
+                                )}
+                                <p className="text-sm text-muted leading-relaxed break-words">
+                                    {impact.operationalImpact}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {impact.impactedTickers.map((ticker) => (
+                                        <button
+                                            key={ticker}
+                                            type="button"
+                                            aria-expanded={openTicker === ticker}
+                                            onClick={() =>
+                                                setSelectedNewsTickerPopover(
+                                                    openTicker === ticker ? null : { newsId: news.id, ticker }
+                                                )
+                                            }
+                                            className={`${pillClass(openTicker === ticker, true)} md:!h-8`}
+                                        >
+                                            {ticker}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {openTicker && resolved && (
+                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                        {(onOpenInlineTrade || onTradeFromAtlas) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedNewsTickerPopover(null);
+                                                    openTickerTrade(openTicker);
+                                                }}
+                                                className={`${PRIMARY_BUTTON} md:!h-9 md:!px-3.5 !text-sm`}
+                                            >
+                                                Trade su {resolved.symbol}
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedNewsTickerPopover(null);
+                                                onTickerClick(openTicker);
+                                            }}
+                                            className={`${CARD_BUTTON} md:!h-9`}
+                                        >
+                                            Grafico
+                                        </button>
+                                        {onToggleWatchlist && starButton(resolved.symbol, resolved)}
+                                    </div>
+                                )}
+
+                                {impact.internalReasoning && impact.internalReasoning.length > 0 && (
+                                    <div>
+                                        <button
+                                            type="button"
+                                            aria-expanded={isReasoningOpen}
+                                            onClick={() =>
+                                                setExpandedNewsReasoning((prev) => ({
+                                                    ...prev,
+                                                    [news.id]: !prev[news.id]
+                                                }))
+                                            }
+                                            className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text cursor-pointer"
+                                        >
+                                            Come ci è arrivata
+                                            <ChevronDown
+                                                className={`w-4 h-4 transition-transform ${isReasoningOpen ? 'rotate-180' : ''}`}
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                        {isReasoningOpen && (
+                                            <ol className="mt-2 pl-5 list-decimal space-y-1.5 text-sm text-muted">
+                                                {impact.internalReasoning.map((step, i) => (
+                                                    <li key={i}>{step.replace(/^\d+[.)]\s*/, '')}</li>
+                                                ))}
+                                            </ol>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </article>
+                    );
+                })
+            )}
+        </div>
+    );
+
     const drawerInner = (
         <div className="w-full min-h-full flex flex-col">
-            {/* ========================================================= */}
-            {/* FIXED OBSIDIAN GLASS COUNTRY HEADER                       */}
-            {/* ========================================================= */}
             <header
-                className={`sticky top-0 z-20 px-4 ${
-                    isEmbedded
-                        ? 'pt-3.5 pb-3'
-                        : 'sm:px-6 pt-[max(env(safe-area-inset-top,14px),14px)] pb-3.5'
-                } border-b border-line bg-surface space-y-2.5`}
+                className={`sticky top-0 z-20 bg-bg space-y-4 ${
+                    isEmbedded ? 'px-5 pt-5 pb-4' : 'px-4 pt-3.5 pb-3'
+                }`}
             >
-                {/* Row 1: Country Flag + Name • City + Rating + Close */}
-                <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-raised/50 border border-transparent flex items-center justify-center text-xl shrink-0">
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-[34px] leading-none shrink-0" aria-hidden="true">
                             {hub.flag}
-                        </div>
+                        </span>
                         <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                                <h2 className="text-sm sm:text-base font-semibold text-text tracking-tight truncate">
-                                    {hub.countryName.toUpperCase()} • {hub.city.toUpperCase()}
-                                </h2>
-                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-raised text-text border border-transparent shrink-0">
-                                    {ratingLabel}
+                            <h2 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.01em]">
+                                <span className="truncate">{hub.countryName}</span>
+                                <span
+                                    title={exchangeStatus.isOpen ? 'Borsa aperta' : 'Borsa chiusa'}
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                        exchangeStatus.isOpen ? 'bg-positive' : 'bg-muted/50'
+                                    }`}
+                                >
+                                    <span className="sr-only">
+                                        {exchangeStatus.isOpen ? 'Borsa aperta' : 'Borsa chiusa'}
+                                    </span>
                                 </span>
-                            </div>
-                            <p className="text-xs text-muted truncate mt-0.5">
-                                {hub.exchangeCode} · {macroData.macro.centralBank} ({macroData.macro.policyRate.toFixed(2)}%) ·{' '}
-                                <span className={exchangeStatus.isOpen ? 'text-positive' : 'text-muted'}>
-                                    {exchangeStatus.label}
-                                </span>
+                            </h2>
+                            <p className="text-sm text-muted leading-snug">
+                                {hub.city}, {hub.exchangeCode}, rating {ratingLabel}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                         {onAskTradyxAI && (
                             <button
                                 type="button"
                                 onClick={() => {
                                     const prompt = `Valuta opportunità, rischi macro e correlazioni su ${hub.countryName} (${hub.city}, indice ${hub.primaryIndex.symbol}, ${hub.macro.centralBank} al ${hub.macro.policyRate}%, CPI ${hub.macro.inflationCpi}%, rendimento ${hub.iso2}10Y al ${hub.bondYields.y10}%, cambio ${hub.fxPairLabel}) in relazione al mio portafoglio, al mio drawdown attuale e al mio stile di trading.`;
-                                    onAskTradyxAI(prompt, `ATLAS (${hub.countryName})`);
+                                    onAskTradyxAI(prompt, `Atlas (${hub.countryName})`);
                                 }}
-                                title="Chiedi a Tradyx AI su questo paese"
-                                className="h-8 px-2.5 rounded-xl bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border border-transparent text-xs font-semibold inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                                aria-label="Chiedi ad Alice un parere su questo paese"
+                                title="Chiedi ad Alice"
+                                className={`${SECONDARY_BUTTON} !text-link ${isEmbedded ? '' : '!w-11 !px-0'}`}
                             >
-                                <Sparkles className="w-3 h-3" />
-                                <span className="hidden sm:inline">AI</span>
+                                <Sparkles className="w-4 h-4" aria-hidden="true" />
+                                {isEmbedded && 'AI'}
                             </button>
                         )}
                         <button
                             type="button"
                             onClick={onClose}
-                            title={isEmbedded ? 'Chiudi pannello paese' : 'Torna alla Mappa'}
-                            className="h-8 px-2.5 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-xs font-bold text-text inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                            aria-label={isEmbedded ? 'Chiudi il pannello' : 'Torna alla mappa'}
+                            className={`${SECONDARY_BUTTON} ${isEmbedded ? '!w-10 !px-0' : ''}`}
                         >
                             {isEmbedded ? (
-                                <X className="w-3.5 h-3.5" />
+                                <X className="w-[18px] h-[18px]" aria-hidden="true" />
                             ) : (
                                 <>
-                                    <ArrowLeft className="w-3.5 h-3.5 text-text" />
-                                    <span className="text-xs">Mappa</span>
+                                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                                    Mappa
                                 </>
                             )}
                         </button>
                     </div>
                 </div>
 
-                {/* Row 2: 4 Clean Institutional Tabs */}
-                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface border border-transparent">
-                    {[
-                        { id: 'OVERVIEW' as DrawerMainTab, label: 'PANORAMICA & FDI' },
-                        { id: 'MARKETS' as DrawerMainTab, label: 'MERCATI LIVE (1s)' },
-                        { id: 'NEWS' as DrawerMainTab, label: 'NEWS & AI IMPACT' },
-                        { id: 'MACRO' as DrawerMainTab, label: 'MACRO & FONDAMENTALI' }
-                    ].map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`py-1.5 px-1 rounded-lg text-xs sm:text-xs font-semibold tracking-tight text-center leading-tight transition cursor-pointer ${
-                                activeTab === tab.id
-                                    ? 'bg-primary text-on-primary'
-                                    : 'text-muted hover:text-text hover:bg-raised'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
+                <Segmented<DrawerMainTab>
+                    label="Sezioni del paese"
+                    stretch
+                    options={DRAWER_TABS}
+                    value={activeTab}
+                    onChange={setActiveTab}
+                />
             </header>
 
-            {/* ========================================================= */}
-            {/* TAB CONTENT BODY                                          */}
-            {/* ========================================================= */}
-            <main className="flex-1 px-4 py-3.5 space-y-3.5 overflow-x-hidden">
+            <div className={`flex-1 pb-5 overflow-x-hidden ${isEmbedded ? 'px-5' : 'px-4'}`}>
                 <SmoothViewTransition viewKey={`${hub.id}-${activeTab}`}>
-                    {/* TAB 0: PANORAMICA & FDI (ALL-IN-ONE COMMAND SUMMARY) */}
-                    {activeTab === 'OVERVIEW' && (
-                        <div className="w-full min-w-0 flex flex-col gap-4">
-                            {/* Macro Key Indicators Grid (Spacious 2x2) */}
-                            <div className="grid grid-cols-2 gap-2.5">
-                                <div className="p-3 rounded-xl bg-surface border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        PIL YoY
-                                    </span>
-                                    <strong
-                                        className={`text-sm font-semibold tabular-nums ${
-                                            macroData.macro.gdpGrowth >= 0
-                                                ? 'text-positive'
-                                                : 'text-negative'
-                                        }`}
-                                    >
-                                        {macroData.macro.gdpGrowth >= 0 ? '+' : ''}
-                                        {macroData.macro.gdpGrowth.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-3 rounded-xl bg-surface border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        Inflazione CPI
-                                    </span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {macroData.macro.inflationCpi.toFixed(1)}%
-                                    </strong>
-                                </div>
-                                <div className="p-3 rounded-xl bg-surface border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        Tasso Centrale
-                                    </span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {macroData.macro.policyRate.toFixed(2)}%
-                                    </strong>
-                                </div>
-                                <div className="p-3 rounded-xl bg-surface border border-transparent">
-                                    <span className="text-xs text-muted block">
-                                        Bond 10Y
-                                    </span>
-                                    <strong className="text-sm font-semibold text-text tabular-nums">
-                                        {hub.bondYields.y10.toFixed(2)}%
-                                    </strong>
-                                </div>
-                            </div>
-
-                            {/* FDI Donut Ring + Sectoral Horizontal Bars */}
-                            <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5">
-                                        <LayoutGrid className="w-3.5 h-3.5 text-text" />
-                                        <span className="text-xs font-semibold text-text">
-                                            FLUSSI FDI &amp; ALLOCAZIONE SETTORIALE
-                                        </span>
-                                    </div>
-                                    <span className="text-xs font-bold text-text tabular-nums">
-                                        FDI/PIL {macroData.macro.fdiToGdpPct.toFixed(1)}%
-                                    </span>
-                                </div>
-
-                                <div className="flex items-center gap-4">
-                                    {/* Crisp SVG Donut Ring */}
-                                    <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
-                                        <svg className="w-full h-full -rotate-90" viewBox="0 0 88 88">
-                                            <circle
-                                                cx="44"
-                                                cy="44"
-                                                r="34"
-                                                fill="transparent"
-                                                stroke="rgb(var(--line))"
-                                                strokeWidth="10"
-                                            />
-                                            {fdiDonutSegments.map((seg) => (
-                                                <circle
-                                                    key={seg.sector}
-                                                    cx="44"
-                                                    cy="44"
-                                                    r="34"
-                                                    fill="transparent"
-                                                    stroke={seg.color}
-                                                    strokeWidth="10"
-                                                    strokeDasharray={`${seg.dash} ${seg.circumference}`}
-                                                    strokeDashoffset={-seg.offset}
-                                                />
-                                            ))}
-                                        </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                            <span className="text-xs font-semibold text-text tabular-nums">
-                                                ${(macroData.fdiHistory5Y[macroData.fdiHistory5Y.length - 1]?.inflowBn ?? 24).toFixed(0)}B
-                                            </span>
-                                            <span className="text-xs text-muted">
-                                                FDI NET
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Sectoral Horizontal Bars */}
-                                    <div className="flex-1 min-w-0 space-y-2">
-                                        {fdiDonutSegments.map((seg) => (
-                                            <div key={seg.sector} className="space-y-0.5">
-                                                <div className="flex items-center justify-between text-xs">
-                                                    <span className="text-muted truncate pr-2">
-                                                        {seg.sector}
-                                                    </span>
-                                                    <span className="font-bold text-text tabular-nums shrink-0">
-                                                        {seg.share}%
-                                                    </span>
-                                                </div>
-                                                <div className="w-full h-1.5 rounded-full bg-raised/50 overflow-hidden">
-                                                    <div
-                                                        className="h-full rounded-full"
-                                                        style={{
-                                                            width: `${Math.min(100, seg.share * 1.6)}%`,
-                                                            backgroundColor: seg.color
-                                                        }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Compact Markets Table with Green/Red Mini-Sparklines */}
-                            <div className="p-3.5 rounded-2xl bg-surface border border-transparent space-y-2.5">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                                        <span className="text-xs font-semibold text-text">
-                                            MERCATI PRINCIPALI ({hub.exchangeCode})
-                                        </span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('MARKETS')}
-                                        className="text-xs font-bold text-text hover:underline cursor-pointer"
-                                    >
-                                        Apri Terminal 1s →
-                                    </button>
-                                </div>
-
-                                <div className="divide-y divide-line">
-                                    {previewAssets.map((asset) => {
-                                        const isPos = asset.changePct >= 0;
-                                        const dec = asset.decimals ?? (asset.price < 5 ? 4 : 2);
-                                        const sparkMin = Math.min(...asset.sparkline);
-                                        const sparkMax = Math.max(...asset.sparkline);
-                                        const sparkSpan = sparkMax - sparkMin || 1;
-                                        const sparkPts = asset.sparkline
-                                            .map((v, idx) => {
-                                                const x = (idx / Math.max(1, asset.sparkline.length - 1)) * 52;
-                                                const y = 18 - ((v - sparkMin) / sparkSpan) * 14 - 2;
-                                                return `${x.toFixed(1)},${y.toFixed(1)}`;
-                                            })
-                                            .join(' ');
-                                        const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
-
-                                        return (
-                                            <div
-                                                key={asset.id}
-                                                onClick={() => setActiveTab('MARKETS')}
-                                                className="py-2 flex items-center justify-between gap-2 hover:bg-raised px-1 rounded-lg transition cursor-pointer"
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="text-xs font-semibold text-text truncate">
-                                                        {asset.symbol}
-                                                    </div>
-                                                    <div className="text-xs text-muted truncate">
-                                                        {asset.name}
-                                                    </div>
-                                                </div>
-
-                                                <div className="w-14 h-5 shrink-0 overflow-hidden flex items-center justify-center">
-                                                    <svg width="52" height="18" viewBox="0 0 52 18" className="w-14 h-5 block overflow-hidden">
-                                                        <polyline
-                                                            fill="none"
-                                                            stroke={isPos ? 'rgb(var(--positive))' : 'rgb(var(--negative))'}
-                                                            strokeWidth="1.6"
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            points={sparkPts}
-                                                        />
-                                                    </svg>
-                                                </div>
-
-                                                <div className="text-right shrink-0 w-20">
-                                                    <div className="text-xs font-semibold text-text tabular-nums">
-                                                        {asset.price.toLocaleString('it-IT', {
-                                                            minimumFractionDigits: dec,
-                                                            maximumFractionDigits: dec
-                                                        })}
-                                                    </div>
-                                                    <div
-                                                        className={`text-xs font-bold tabular-nums inline-flex items-center justify-end gap-0.5 ${
-                                                            isPos ? 'text-positive' : 'text-negative'
-                                                        }`}
-                                                    >
-                                                        {isPos ? (
-                                                            <TrendingUp className="w-2.5 h-2.5" />
-                                                        ) : (
-                                                            <TrendingDown className="w-2.5 h-2.5" />
-                                                        )}
-                                                        {isPos ? '+' : ''}
-                                                        {asset.changePct.toFixed(2)}%
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-1 shrink-0">
-                                                    {onToggleWatchlist && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                onToggleWatchlist(asset.symbol, {
-                                                                    symbol: asset.symbol,
-                                                                    name: asset.name,
-                                                                    assetClass: asset.category,
-                                                                    price: asset.price,
-                                                                    currency: asset.unit || hub.currencyCode,
-                                                                    sourceCountry: `${hub.countryName} · ${hub.city}`
-                                                                });
-                                                            }}
-                                                            className={`w-6 h-6 rounded-lg border flex items-center justify-center cursor-pointer ${
-                                                                isStarred
-                                                                    ? 'bg-raised border-muted/50 text-text'
-                                                                    : 'bg-raised/50 border-line text-muted hover:text-text'
-                                                            }`}
-                                                        >
-                                                            <Star className={`w-3 h-3 ${isStarred ? 'fill-current' : ''}`} />
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            if (onOpenInlineTrade) {
-                                                                onOpenInlineTrade(asset);
-                                                            } else if (onTradeFromAtlas) {
-                                                                onTradeFromAtlas({
-                                                                    symbol: asset.symbol,
-                                                                    name: asset.name,
-                                                                    assetClass: asset.category,
-                                                                    price: asset.price,
-                                                                    currency: asset.unit || hub.currencyCode,
-                                                                    sourceCountry: `${hub.countryName} · ${hub.city}`
-                                                                });
-                                                            } else {
-                                                                onOpenAssetChart(asset);
-                                                            }
-                                                        }}
-                                                        className="h-6 px-2 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold cursor-pointer"
-                                                    >
-                                                        Trade
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* NEWS & AI IMPACT (ALICE & CORRADO) PREVIEW BOX */}
-                            <div className="p-3.5 rounded-2xl bg-bg border border-transparent space-y-2.5">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                        <Sparkles className="w-3.5 h-3.5 text-text shrink-0" />
-                                        <span className="text-xs font-semibold text-text truncate">
-                                            NEWS &amp; AI IMPACT (ALICE &amp; CORRADO)
-                                        </span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab('NEWS')}
-                                        className="text-xs font-bold text-text hover:underline shrink-0 cursor-pointer"
-                                    >
-                                        Tutte ({newsItems.length}) →
-                                    </button>
-                                </div>
-
-                                {isLoadingNews ? (
-                                    <div className="py-4 text-center text-xs text-muted">
-                                        Analisi AI news {hub.countryName} in corso...
-                                    </div>
-                                ) : (
-                                    <div className="space-y-2.5">
-                                        {newsItems.slice(0, 3).map((item) => {
-                                            const safeHref = buildSafeNewsUrl(item.url, item.title);
-                                            return (
-                                                <div
-                                                    key={item.id}
-                                                    className="p-3 rounded-xl bg-surface border border-transparent space-y-1.5"
-                                                >
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <a
-                                                            href={safeHref}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            className="text-xs font-bold text-text hover:text-text leading-snug break-words whitespace-normal transition flex-1 min-w-0"
-                                                        >
-                                                            {item.title}
-                                                        </a>
-                                                        <span
-                                                            className={`px-1.5 py-0.5 rounded text-xs font-semibold shrink-0 ${
-                                                                item.aiImpact.sentiment === 'BULLISH'
-                                                                    ? 'bg-positive/[0.06] text-positive'
-                                                                    : item.aiImpact.sentiment === 'BEARISH'
-                                                                    ? 'bg-negative/[0.06] text-negative'
-                                                                    : 'bg-raised text-text'
-                                                            }`}
-                                                        >
-                                                            {item.aiImpact.sentiment}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-xs text-muted leading-relaxed break-words whitespace-normal">
-                                                        {item.aiImpact.operationalImpact}
-                                                    </p>
-                                                    <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-                                                        <div className="flex items-center gap-1 flex-wrap">
-                                                            {item.aiImpact.impactedTickers.slice(0, 3).map((tk) => (
-                                                                <button
-                                                                    key={tk}
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        const resolved = resolveTickerToPreselected(tk);
-                                                                        if (onOpenInlineTrade) {
-                                                                            const localMatch = previewAssets.find(
-                                                                                (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
-                                                                            ) || STATIC_GLOBAL_ASSETS.find(
-                                                                                (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
-                                                                            );
-                                                                            onOpenInlineTrade(
-                                                                                localMatch || {
-                                                                                    id: `news-${resolved.symbol}`,
-                                                                                    symbol: resolved.symbol,
-                                                                                    name: resolved.name,
-                                                                                    category: 'STOCKS',
-                                                                                    price: resolved.price ?? 100,
-                                                                                    prevPrice: resolved.price ?? 100,
-                                                                                    bid: (resolved.price ?? 100) * 0.9995,
-                                                                                    ask: (resolved.price ?? 100) * 1.0005,
-                                                                                    dayLow: (resolved.price ?? 100) * 0.985,
-                                                                                    dayHigh: (resolved.price ?? 100) * 1.015,
-                                                                                    changePct: 0.45,
-                                                                                    changePts: 0.45,
-                                                                                    flash: null,
-                                                                                    decimals: (resolved.price ?? 100) < 5 ? 4 : 2,
-                                                                                    sparkline: [99, 99.4, 99.8, 100],
-                                                                                    source: 'live_engine'
-                                                                                }
-                                                                            );
-                                                                        } else if (onTradeFromAtlas) {
-                                                                            onTradeFromAtlas(resolved);
-                                                                        } else {
-                                                                            onTickerClick(tk);
-                                                                        }
-                                                                    }}
-                                                                    className="px-1.5 py-0.5 rounded bg-raised hover:bg-raised border border-transparent text-xs font-bold text-text hover:text-text cursor-pointer transition"
-                                                                >
-                                                                    {tk} ↗
-                                                                </button>
-                                                            ))}
-                                                        </div>
-                                                        <a
-                                                            href={safeHref}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            className="inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-text transition shrink-0"
-                                                        >
-                                                            <span>Leggi articolo</span>
-                                                            <ExternalLink className="w-3 h-3" />
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* TAB 1: ISOLATED 1s LIVE MARKETS & BROKER LEAF */}
+                    {activeTab === 'OVERVIEW' && overview}
                     {activeTab === 'MARKETS' && (
                         <LiveMarketsTable
                             hub={hub}
@@ -723,337 +757,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                             onToggleWatchlist={onToggleWatchlist}
                         />
                     )}
-
-                    {/* TAB 2: NEWS & AI IMPACT (CANONICAL PUBLISHER URLs, ZERO GOOGLE BLOCK) */}
-                    {activeTab === 'NEWS' && (
-                        <div className="space-y-3.5">
-                            <div className="p-3 rounded-2xl bg-raised/50 border border-transparent space-y-2.5">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <Sparkles className="w-4 h-4 text-text" />
-                                        <span className="text-xs font-bold text-text">
-                                            {filteredNews.length} / {newsItems.length} Notizie · AI
-                                            Market Impact
-                                        </span>
-                                    </div>
-
-                                    <div className="flex items-center gap-1 flex-wrap">
-                                        {(['ALL', 'BULLISH', 'BEARISH', 'VOLATILITÀ'] as const).map(
-                                            (sent) => (
-                                                <button
-                                                    key={sent}
-                                                    type="button"
-                                                    onClick={() => setNewsSentimentFilter(sent)}
-                                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-                                                        newsSentimentFilter === sent
-                                                            ? 'bg-primary text-on-primary border-primary'
-                                                            : 'bg-raised/50 text-muted border-line hover:text-text'
-                                                    }`}
-                                                >
-                                                    {sent === 'ALL' ? 'TUTTE' : sent}
-                                                </button>
-                                            )
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="relative">
-                                    <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                                    <input
-                                        type="text"
-                                        value={newsSearch}
-                                        onChange={(e) => setNewsSearch(e.target.value)}
-                                        placeholder="Cerca notizie, banche centrali, ticker o settori..."
-                                        className="w-full h-9 pl-8 pr-3 rounded-xl bg-bg border border-transparent text-xs text-text placeholder:text-muted focus:border-primary outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            {isLoadingNews ? (
-                                <div className="py-12 flex flex-col items-center justify-center gap-3 text-xs text-muted">
-                                    <RefreshCw className="w-5 h-5 text-text animate-spin" />
-                                    <span>
-                                        Caricamento notizie e analisi AI per {hub.countryName}...
-                                    </span>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col gap-3 w-full min-w-0">
-                                    {filteredNews.map((news) => {
-                                        const displaySent =
-                                            news.aiImpact.sentiment === 'NEUTRAL'
-                                                ? 'NEUTRAL'
-                                                : news.aiImpact.sentiment;
-                                        const sentClasses =
-                                            displaySent === 'BULLISH'
-                                                ? 'bg-positive/[0.06] text-positive border-positive/30'
-                                                : displaySent === 'BEARISH'
-                                                ? 'bg-negative/[0.06] text-negative border-negative/30'
-                                                : 'bg-raised text-text border-muted/50';
-                                        const isReasoningOpen = !!expandedNewsReasoning[news.id];
-                                        const safeArticleUrl = buildSafeNewsUrl(news.url, news.title);
-
-                                        return (
-                                            <article
-                                                key={news.id}
-                                                className="w-full min-w-0 p-3.5 rounded-xl bg-surface border border-transparent flex flex-col gap-2.5"
-                                            >
-                                                {/* Row 1: Source + Time + Sentiment Badge */}
-                                                <div className="w-full min-w-0 flex items-center justify-between gap-2 text-xs text-muted">
-                                                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                                        <span className="px-1.5 py-0.5 rounded bg-raised text-text font-bold shrink-0">
-                                                            {news.source}
-                                                        </span>
-                                                        <span className="text-muted shrink-0">
-                                                            {news.timeAgo}
-                                                        </span>
-                                                    </div>
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${sentClasses}`}
-                                                    >
-                                                        {displaySent}
-                                                    </span>
-                                                </div>
-
-                                                {/* Row 2: Complete Readable Headline + Direct Leggi Articolo Link */}
-                                                <div className="w-full min-w-0 space-y-1.5">
-                                                    <a
-                                                        href={safeArticleUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        onClick={(e) => e.stopPropagation()}
-                                                        className="group w-full min-w-0 flex items-start justify-between gap-2 text-xs sm:text-[13px] font-semibold text-text hover:text-text leading-snug transition"
-                                                    >
-                                                        <span className="break-words whitespace-normal min-w-0">
-                                                            {news.title}
-                                                        </span>
-                                                        <ExternalLink className="w-3.5 h-3.5 text-muted group-hover:text-text shrink-0 mt-0.5" />
-                                                    </a>
-                                                    <div>
-                                                        <a
-                                                            href={safeArticleUrl}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-raised/50 hover:bg-raised border border-transparent hover:border-muted/50 text-xs font-bold text-text hover:text-text transition"
-                                                        >
-                                                            <span>Leggi articolo</span>
-                                                            <ExternalLink className="w-2.5 h-2.5" />
-                                                        </a>
-                                                    </div>
-                                                </div>
-
-                                                {/* Row 3: Alice & Corrado AI Summary Box + Clickable Asset Pills */}
-                                                <div className="w-full min-w-0 p-3 rounded-xl bg-bg border border-transparent space-y-2">
-                                                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                                                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
-                                                            <Zap className="w-3 h-3 text-text" />
-                                                            <span>AI IMPACT · ALICE &amp; CORRADO</span>
-                                                        </span>
-                                                        {news.aiImpact.horizon && (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-raised/50 text-muted border border-transparent">
-                                                                <Clock className="w-2.5 h-2.5 text-text" />
-                                                                {news.aiImpact.horizon}
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    {news.aiImpact.transmissionMechanism && (
-                                                        <div className="w-full min-w-0 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-raised border border-transparent text-xs text-text leading-snug">
-                                                            <GitBranch className="w-3 h-3 text-text shrink-0 mt-0.5" />
-                                                            <span className="break-words whitespace-normal min-w-0">
-                                                                {news.aiImpact.transmissionMechanism}
-                                                            </span>
-                                                        </div>
-                                                    )}
-
-                                                    <p className="w-full min-w-0 text-xs text-muted leading-relaxed break-words whitespace-normal">
-                                                        {news.aiImpact.operationalImpact}
-                                                    </p>
-
-                                                    <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                                            {news.aiImpact.impactedTickers.map(
-                                                                (ticker) => {
-                                                                    const isPopoverTarget =
-                                                                        selectedNewsTickerPopover?.newsId ===
-                                                                            news.id &&
-                                                                        selectedNewsTickerPopover?.ticker ===
-                                                                            ticker;
-                                                                    return (
-                                                                        <button
-                                                                            key={ticker}
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                setSelectedNewsTickerPopover(
-                                                                                    isPopoverTarget
-                                                                                        ? null
-                                                                                        : {
-                                                                                              newsId: news.id,
-                                                                                              ticker
-                                                                                          }
-                                                                                )
-                                                                            }
-                                                                            className={`px-2 py-0.5 rounded-md border text-xs font-semibold transition cursor-pointer ${
-                                                                                isPopoverTarget
-                                                                                    ? 'bg-primary text-on-primary border-primary'
-                                                                                    : 'bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border-muted/50'
-                                                                            }`}
-                                                                        >
-                                                                            {ticker}
-                                                                        </button>
-                                                                    );
-                                                                }
-                                                            )}
-                                                        </div>
-
-                                                        {news.aiImpact.internalReasoning &&
-                                                            news.aiImpact.internalReasoning.length > 0 && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setExpandedNewsReasoning((prev) => ({
-                                                                            ...prev,
-                                                                            [news.id]: !prev[news.id]
-                                                                        }))
-                                                                    }
-                                                                    className="inline-flex items-center gap-1 text-xs text-muted hover:text-text transition cursor-pointer"
-                                                                >
-                                                                    <Cpu className="w-3 h-3 text-text" />
-                                                                    <span>
-                                                                        {isReasoningOpen
-                                                                            ? 'Nascondi Catena AI'
-                                                                            : 'Catena Causale AI'}
-                                                                    </span>
-                                                                    {isReasoningOpen ? (
-                                                                        <ChevronUp className="w-3 h-3" />
-                                                                    ) : (
-                                                                        <ChevronDown className="w-3 h-3" />
-                                                                    )}
-                                                                </button>
-                                                            )}
-                                                    </div>
-
-                                                    {/* Micro-Popover Actions when clicking an AI News Impacted Ticker */}
-                                                    {selectedNewsTickerPopover?.newsId === news.id && (() => {
-                                                        const activeTicker = selectedNewsTickerPopover.ticker;
-                                                        const resolved = resolveTickerToPreselected(activeTicker);
-                                                        const isStarred = watchlist.includes(
-                                                            resolved.symbol.toUpperCase()
-                                                        );
-                                                        return (
-                                                            <div className="mt-1.5 p-2 rounded-xl bg-bg border border-transparent flex items-center justify-between gap-2 flex-wrap animate-in fade-in">
-                                                                <div className="text-xs">
-                                                                    <span className="text-text font-semibold">
-                                                                        {resolved.symbol}
-                                                                    </span>
-                                                                    {resolved.price != null && (
-                                                                        <span className="text-muted ml-1.5">
-                                                                            @ {resolved.price}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex items-center gap-1.5">
-                                                                    {(onOpenInlineTrade || onTradeFromAtlas) && (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                setSelectedNewsTickerPopover(null);
-                                                                                if (onOpenInlineTrade) {
-                                                                                    const localMatch = buildCountryLocalAssets(hub).find(
-                                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
-                                                                                    ) || STATIC_GLOBAL_ASSETS.find(
-                                                                                        (a) => a.symbol.toUpperCase() === resolved.symbol.toUpperCase()
-                                                                                    );
-                                                                                    onOpenInlineTrade(
-                                                                                        localMatch || {
-                                                                                            id: `news-pop-${resolved.symbol}`,
-                                                                                            symbol: resolved.symbol,
-                                                                                            name: resolved.name,
-                                                                                            category: 'STOCKS',
-                                                                                            price: resolved.price ?? 100,
-                                                                                            prevPrice: resolved.price ?? 100,
-                                                                                            bid: (resolved.price ?? 100) * 0.9995,
-                                                                                            ask: (resolved.price ?? 100) * 1.0005,
-                                                                                            dayLow: (resolved.price ?? 100) * 0.985,
-                                                                                            dayHigh: (resolved.price ?? 100) * 1.015,
-                                                                                            changePct: 0.45,
-                                                                                            changePts: 0.45,
-                                                                                            flash: null,
-                                                                                            decimals: (resolved.price ?? 100) < 5 ? 4 : 2,
-                                                                                            sparkline: [99, 99.4, 99.8, 100],
-                                                                                            source: 'live_engine'
-                                                                                        }
-                                                                                    );
-                                                                                } else if (onTradeFromAtlas) {
-                                                                                    onTradeFromAtlas(resolved);
-                                                                                }
-                                                                            }}
-                                                                            className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-95"
-                                                                        >
-                                                                            <span>Trade</span>
-                                                                            <ArrowUpRight className="w-3 h-3" />
-                                                                        </button>
-                                                                    )}
-                                                                    {onToggleWatchlist && (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                onToggleWatchlist(
-                                                                                    resolved.symbol,
-                                                                                    resolved
-                                                                                )
-                                                                            }
-                                                                            className={`px-2 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
-                                                                                isStarred
-                                                                                    ? 'bg-raised border-muted/50 text-text'
-                                                                                    : 'bg-raised/50 border-line text-muted hover:text-text'
-                                                                            }`}
-                                                                        >
-                                                                            <Star
-                                                                                className={`w-3 h-3 ${
-                                                                                    isStarred ? 'fill-current' : ''
-                                                                                }`}
-                                                                            />
-                                                                            <span>{isStarred ? 'Salvato' : 'Watchlist'}</span>
-                                                                        </button>
-                                                                    )}
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => {
-                                                                            setSelectedNewsTickerPopover(null);
-                                                                            onTickerClick(activeTicker);
-                                                                        }}
-                                                                        className="px-2 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted text-xs font-bold cursor-pointer"
-                                                                    >
-                                                                        Grafico
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    })()}
-
-                                                    {isReasoningOpen && news.aiImpact.internalReasoning && (
-                                                        <div className="mt-1.5 p-2 rounded-lg bg-bg/50 border border-transparent space-y-1 text-xs text-muted animate-in fade-in">
-                                                            {news.aiImpact.internalReasoning.map((step, sIdx) => (
-                                                                <div key={sIdx} className="leading-snug">
-                                                                    <span className="text-text font-bold mr-1">
-                                                                        [{sIdx + 1}]
-                                                                    </span>
-                                                                    {step.replace(/^\d+[.)]\s*/, '')}
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </article>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* TAB 3: STABLE MEMOIZED MACRO, FDI & EQUITY MARKET CAP */}
+                    {activeTab === 'NEWS' && newsTab}
                     {activeTab === 'MACRO' && (
                         <MacroFdiChartsSection
                             hub={hub}
@@ -1064,7 +768,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                         />
                     )}
                 </SmoothViewTransition>
-            </main>
+            </div>
         </div>
     );
 
@@ -1075,7 +779,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full h-full bg-surface border-l border-line overflow-y-auto text-text"
+                className="w-full h-full bg-bg border-l border-line overflow-y-auto scrollbar-thin text-text"
             >
                 {drawerInner}
             </motion.aside>
@@ -1084,7 +788,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
 
     return (
         <div
-            className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex justify-end text-text"
+            className="fixed inset-x-0 bottom-0 top-[calc(env(safe-area-inset-top,0px)+2rem)] sm:top-[calc(env(safe-area-inset-top,0px)+2.25rem)] z-[100] bg-bg flex justify-end text-text"
             onClick={onClose}
         >
             <motion.div
@@ -1092,7 +796,7 @@ export const CountryDrilldownDrawer: React.FC<CountryDrilldownDrawerProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full h-full bg-surface overflow-y-auto pb-28 text-text"
+                className="w-full h-full bg-bg overflow-y-auto pb-28 text-text"
             >
                 {drawerInner}
             </motion.div>

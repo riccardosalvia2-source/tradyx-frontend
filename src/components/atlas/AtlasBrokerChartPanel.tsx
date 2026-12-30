@@ -1,17 +1,11 @@
 // ============================================================================
-// TRADYX ATLAS — FULL-WIDTH INSTITUTIONAL 1s LIVE BROKER CHART PANEL
-// (src/components/atlas/AtlasBrokerChartPanel.tsx)
-// 100% responsive full-width SVG chart via ResizeObserver (zero truncation),
-// working 1H / 1D / 1W / 1M / 1Y timeframes, right-side Price Y-axis with
-// dashed live price line + highlighted pill, bottom Date/Time X-axis,
-// desktop/touch crosshair + floating tooltip, 1000ms live tick sync,
-// and direct BUY / LONG & SELL / SHORT order buttons connected to TRADE.
+// TRADYX ATLAS: SMALL PRICE CHART (src/components/atlas/AtlasBrokerChartPanel.tsx)
+// The last point is the live price; the past is an indicative curve built from
+// it (buildTimeframeSeries), not a real price history.
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-    TrendingUp,
-    TrendingDown,
     Star,
     Maximize2,
     X,
@@ -19,6 +13,8 @@ import {
     ArrowDownRight
 } from 'lucide-react';
 import { AtlasLiveAsset, GlobalHub } from '../../types/atlas';
+import { assetNameParts } from '../../lib/atlasLabels';
+import { formatDecimal, formatPct, ICON_BUTTON, Segmented, signTone } from '../ui/kit';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 
 export type AtlasChartTimeframe = '1H' | '1D' | '1W' | '1M' | '1Y';
@@ -40,6 +36,14 @@ interface AtlasBrokerChartPanelProps {
 }
 
 const TIMEFRAMES: AtlasChartTimeframe[] = ['1H', '1D', '1W', '1M', '1Y'];
+
+const TIMEFRAME_LABELS: Record<AtlasChartTimeframe, { label: string; name: string }> = {
+    '1H': { label: '1h', name: 'Un’ora' },
+    '1D': { label: '1G', name: 'Un giorno' },
+    '1W': { label: '1S', name: 'Una settimana' },
+    '1M': { label: '1M', name: 'Un mese' },
+    '1Y': { label: '1A', name: 'Un anno' }
+};
 
 const TF_CONFIG: Record<
     AtlasChartTimeframe,
@@ -182,14 +186,10 @@ function formatTooltipTime(ts: number, tf: AtlasChartTimeframe): string {
 }
 
 function formatAssetPrice(val: number, decimals: number, unit?: string): string {
-    if (!Number.isFinite(val)) return '—';
-    const str = val.toLocaleString('it-IT', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-    });
+    if (!Number.isFinite(val) || val <= 0) return '—';
+    const str = formatDecimal(val, decimals);
     if (unit === '%') return `${str}%`;
-    if (unit === '$' || unit === '€') return `${unit}${str}`;
-    return str;
+    return unit === '$' || unit === '€' ? `${str} ${unit}` : str;
 }
 
 export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
@@ -304,7 +304,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
     const padTop = 18;
     const padBottom = 28;
     const padLeft = 10;
-    const padRight = chartSize.width < 420 ? 64 : 74;
+    const padRight = formatDecimal(lastPrice, dec).length * 7 + 16;
     const plotW = Math.max(80, chartSize.width - padLeft - padRight);
     const plotH = Math.max(120, chartSize.height - padTop - padBottom);
 
@@ -400,7 +400,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
             assetClass: asset.category,
             price: asset.price,
             currency: asset.unit || hub.currencyCode,
-            sourceCountry: `${hub.countryName} · ${hub.city}`,
+            sourceCountry: `${hub.countryName}, ${hub.city}`,
             direction
         });
     };
@@ -412,37 +412,16 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
         : periodDelta;
     const headerDeltaPct =
         firstPrice > 0 ? (headerDelta / firstPrice) * 100 : periodDeltaPct;
-    const headerPos = headerDelta >= 0;
 
     return (
-        <div className="w-full min-w-0 rounded-2xl bg-bg border border-transparent overflow-hidden">
-            {/* 1. ASSET HEADER */}
-            <div className="px-3.5 sm:px-4 pt-3.5 pb-3 border-b border-line space-y-2.5">
+        <div className="w-full min-w-0 rounded-[20px] bg-surface overflow-hidden">
+            <div className="p-4 md:p-[18px] pb-3 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-base sm:text-lg font-semibold text-text tracking-tight">
-                                {asset.symbol}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded bg-raised text-muted text-xs font-bold">
-                                {asset.category}
-                            </span>
-                            <span
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border bg-raised text-text border-muted/50"
-                            >
-                                <span
-                                    className={`w-1.5 h-1.5 rounded-full ${
-                                        isLiveRunning ? 'bg-primary animate-pulse' : 'bg-muted'
-                                    }`}
-                                />
-                                <span>{isLiveRunning ? 'LIVE 1s' : 'PAUSA'}</span>
-                            </span>
-                        </div>
-                        <p className="text-xs text-muted truncate mt-0.5">
-                            {asset.name} ·{' '}
-                            <span className="text-muted">
-                                {hub.exchangeCode} · {hub.countryName}
-                            </span>
+                        <h3 className="text-base font-semibold tracking-[-0.01em] truncate">{asset.symbol}</h3>
+                        <p className="text-[13px] text-muted truncate">
+                            {assetNameParts(asset).title}
+                            {!isLiveRunning && ', in pausa'}
                         </p>
                     </div>
 
@@ -450,120 +429,76 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                         {onToggleWatchlist && (
                             <button
                                 type="button"
+                                aria-pressed={isStarred}
                                 onClick={onToggleWatchlist}
-                                title={isStarred ? 'Rimuovi da Watchlist' : 'Salva in Watchlist'}
-                                className={`w-8 h-8 rounded-lg border flex items-center justify-center transition cursor-pointer active:scale-90 ${
-                                    isStarred
-                                        ? 'bg-raised border-muted/50 text-text'
-                                        : 'bg-raised/50 border-line text-muted hover:text-text'
-                                }`}
+                                aria-label={`${asset.symbol} tra i preferiti`}
+                                title={isStarred ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}
+                                className={`${ICON_BUTTON} md:!w-9 md:!h-9 ${isStarred ? '!text-amber' : ''}`}
                             >
-                                <Star
-                                    className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`}
-                                />
+                                <Star className={`w-4 h-4 ${isStarred ? 'fill-current' : ''}`} aria-hidden="true" />
                             </button>
                         )}
                         {onOpenFullscreenChart && (
                             <button
                                 type="button"
                                 onClick={() => onOpenFullscreenChart(asset)}
-                                title="Apri Grafico Candele Fullscreen"
-                                className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-text flex items-center justify-center transition cursor-pointer active:scale-90"
+                                aria-label="Apri il grafico a tutto schermo"
+                                title="A tutto schermo"
+                                className={`${ICON_BUTTON} md:!w-9 md:!h-9`}
                             >
-                                <Maximize2 className="w-3.5 h-3.5" />
+                                <Maximize2 className="w-4 h-4" aria-hidden="true" />
                             </button>
                         )}
                         {onClose && (
                             <button
                                 type="button"
                                 onClick={onClose}
-                                title="Nascondi Grafico"
-                                className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-text flex items-center justify-center transition cursor-pointer active:scale-90"
+                                aria-label="Torna al primo mercato"
+                                title="Torna al primo mercato"
+                                className={`${ICON_BUTTON} md:!w-9 md:!h-9`}
                             >
-                                <X className="w-3.5 h-3.5" />
+                                <X className="w-4 h-4" aria-hidden="true" />
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Big Live Price + Day High/Low + Timeframe Selector */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-                    <div className="">
-                        <div className="flex items-baseline gap-2.5 flex-wrap">
-                            <span
-                                className={`text-2xl sm:text-3xl font-semibold tabular-nums tracking-tight transition-colors duration-200 ${
-                                    hoveredCoord
-                                        ? 'text-text'
-                                        : asset.flash === 'up'
-                                        ? 'text-positive'
-                                        : asset.flash === 'down'
-                                        ? 'text-negative'
-                                        : 'text-text'
-                                }`}
-                            >
-                                {formatAssetPrice(headerDisplayPrice, dec, asset.unit)}
-                            </span>
-
-                            <span
-                                className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums px-2 py-0.5 rounded-lg ${
-                                    headerPos
-                                        ? 'bg-positive/[0.06] text-positive'
-                                        : 'bg-negative/[0.06] text-negative'
-                                }`}
-                            >
-                                {headerPos ? (
-                                    <TrendingUp className="w-3 h-3" />
-                                ) : (
-                                    <TrendingDown className="w-3 h-3" />
-                                )}
-                                <span>
-                                    {headerPos ? '+' : ''}
-                                    {headerDelta.toFixed(dec)} ({headerPos ? '+' : ''}
-                                    {headerDeltaPct.toFixed(2)}%)
-                                </span>
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-3 text-xs text-muted mt-1 tabular-nums">
-                            <span>
-                                H:{' '}
-                                <strong className="text-text">
-                                    {formatAssetPrice(asset.dayHigh, dec, asset.unit)}
-                                </strong>
-                            </span>
-                            <span>
-                                L:{' '}
-                                <strong className="text-text">
-                                    {formatAssetPrice(asset.dayLow, dec, asset.unit)}
-                                </strong>
-                            </span>
-                            <span className="hidden xs:inline">
-                                Bid/Ask:{' '}
-                                <strong className="text-muted">
-                                    {asset.bid.toFixed(dec)} / {asset.ask.toFixed(dec)}
-                                </strong>
-                            </span>
-                        </div>
+                <div>
+                    <div className="flex items-baseline gap-2.5 flex-wrap tabular-nums">
+                        <span
+                            className={`text-[27px] leading-tight font-semibold tracking-[-0.03em] transition-colors ${
+                                hoveredCoord
+                                    ? ''
+                                    : asset.flash === 'up'
+                                    ? 'text-positive'
+                                    : asset.flash === 'down'
+                                    ? 'text-negative'
+                                    : ''
+                            }`}
+                        >
+                            {formatAssetPrice(headerDisplayPrice, dec, asset.unit)}
+                        </span>
+                        <span className={`text-sm font-medium ${signTone(headerDelta)}`}>
+                            {formatPct(headerDeltaPct, 2)}
+                        </span>
                     </div>
-
-                    {/* Working Timeframes: 1H | 1D | 1W | 1M | 1Y */}
-                    <div className="flex items-center gap-1 bg-raised/50 p-1 rounded-xl border border-transparent self-start sm:self-end">
-                        {TIMEFRAMES.map((tf) => (
-                            <button
-                                key={tf}
-                                type="button"
-                                onClick={() => setTimeframe(tf)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                                    timeframe === tf
-                                        ? 'bg-primary text-on-primary'
-                                        : 'text-muted hover:text-text hover:bg-raised'
-                                }`}
-                            >
-                                {tf}
-                            </button>
-                        ))}
-                    </div>
+                    <p className="mt-1 flex flex-wrap gap-x-3 text-[13px] text-muted tabular-nums">
+                        <span>Min {formatAssetPrice(asset.dayLow, dec, asset.unit)}</span>
+                        <span>Max {formatAssetPrice(asset.dayHigh, dec, asset.unit)}</span>
+                        <span>
+                            Denaro e lettera {formatDecimal(asset.bid, dec)} / {formatDecimal(asset.ask, dec)}
+                        </span>
+                    </p>
                 </div>
+
+                <Segmented<(typeof TIMEFRAMES)[number]>
+                    label="Periodo del grafico"
+                    on="card"
+                    stretch
+                    options={TIMEFRAMES.map((tf) => ({ id: tf, ...TIMEFRAME_LABELS[tf] }))}
+                    value={timeframe}
+                    onChange={setTimeframe}
+                />
             </div>
 
             {/* 2. 100% FULL-WIDTH INTERACTIVE SVG BROKER CANVAS */}
@@ -578,7 +513,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 }}
                 onPointerLeave={() => setHoverIndex(null)}
                 onPointerCancel={() => setHoverIndex(null)}
-                className="w-full h-[300px] sm:h-[360px] min-w-0 relative bg-bg select-none touch-none cursor-crosshair overflow-hidden"
+                className="w-full h-[300px] sm:h-[360px] min-w-0 relative select-none touch-none cursor-crosshair overflow-hidden"
             >
                 <svg
                     width={chartSize.width}
@@ -607,12 +542,12 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             />
                             <text
                                 x={padLeft + plotW + 6}
-                                y={tick.y + 3}
+                                y={tick.y + 4}
                                 fill="rgb(var(--muted))"
-                                fontSize="10"
+                                fontSize="12"
                                 fontFamily="Inter, ui-sans-serif, sans-serif"
                             >
-                                {tick.value.toFixed(dec)}
+                                {formatDecimal(tick.value, dec)}
                             </text>
                         </g>
                     ))}
@@ -639,7 +574,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                         : 'middle'
                                 }
                                 fill="rgb(var(--muted))"
-                                fontSize="10"
+                                fontSize="12"
                                 fontFamily="Inter, ui-sans-serif, sans-serif"
                             >
                                 {tick.label}
@@ -704,21 +639,21 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             {/* Highlighted Live Price Badge on Right Y-Axis */}
                             <rect
                                 x={padLeft + plotW + 2}
-                                y={Math.max(4, Math.min(padTop + plotH - 16, lastCoord.y - 9))}
+                                y={Math.max(4, Math.min(padTop + plotH - 16, lastCoord.y - 10))}
                                 width={padRight - 4}
-                                height={18}
+                                height={20}
                                 rx={4}
                                 fill={strokeColor}
                             />
                             <text
                                 x={padLeft + plotW + 6}
-                                y={Math.max(16, Math.min(padTop + plotH - 4, lastCoord.y + 3))}
-                                fill="rgb(var(--on-primary))"
-                                fontSize="9.5"
-                                fontWeight="800"
+                                y={Math.max(16, Math.min(padTop + plotH - 4, lastCoord.y + 4))}
+                                fill="rgb(var(--bg))"
+                                fontSize="12"
+                                fontWeight="600"
                                 fontFamily="Inter, ui-sans-serif, sans-serif"
                             >
-                                {lastPrice.toFixed(dec)}
+                                {formatDecimal(lastPrice, dec)}
                             </text>
                         </g>
                     )}
@@ -759,7 +694,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 {/* Floating Crosshair Tooltip (Clamped safely inside chart container) */}
                 {hoveredCoord && (
                     <div
-                        className="pointer-events-none absolute top-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-surface border border-line text-xs"
+                        className="pointer-events-none absolute top-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-raised text-sm"
                         style={{
                             left: Math.max(
                                 8,
@@ -770,31 +705,32 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                         <div className="text-text font-semibold tabular-nums">
                             {formatAssetPrice(hoveredCoord.point.price, dec, asset.unit)}
                         </div>
-                        <div className="text-muted text-xs tabular-nums">
+                        <div className="text-muted text-[13px] tabular-nums">
                             {formatTooltipTime(hoveredCoord.point.timestamp, timeframe)}
                         </div>
                     </div>
                 )}
             </div>
 
-            {/* 3. DIRECT EXECUTION BAR: BUY / LONG & SELL / SHORT */}
-            <div className="px-3.5 sm:px-4 py-3 bg-surface border-t border-line grid grid-cols-2 gap-2.5">
+            <p className="px-4 md:px-[18px] pt-2 text-[13px] text-muted">
+                Il prezzo di ora è reale quando disponibile, l’andamento passato è indicativo.
+            </p>
+            <div className="p-4 md:p-[18px] pt-3 grid grid-cols-2 gap-2.5">
                 <button
                     type="button"
                     onClick={() => launchTrade('LONG')}
-                    className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-bg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                    className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-bg text-[15px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                    <ArrowUpRight className="w-4 h-4 shrink-0" />
-                    <span>BUY / LONG</span>
+                    <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Long
                 </button>
-
                 <button
                     type="button"
                     onClick={() => launchTrade('SHORT')}
-                    className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-bg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                    className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-bg text-[15px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                    <ArrowDownRight className="w-4 h-4 shrink-0" />
-                    <span>SELL / SHORT</span>
+                    <ArrowDownRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Short
                 </button>
             </div>
         </div>

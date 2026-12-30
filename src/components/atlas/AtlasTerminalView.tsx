@@ -1,21 +1,11 @@
 // ============================================================================
-// TRADYX ATLAS — 3-COLUMN BALANCED OBSIDIAN GLASS TERMINAL ORCHESTRATOR
-// (src/components/atlas/AtlasTerminalView.tsx)
-// Desktop (lg+): Collapsible Left Directory (105+ Paesi) | Center 3D Globe | Right 4-Tab Country Panel
-// Mobile (< lg): Full-screen 3D Globe + floating search/directory; country drawer opens full-screen
+// TRADYX TAB 7: ATLAS (src/components/atlas/AtlasTerminalView.tsx)
+// Desktop: country list on the left, globe in the centre, country panel on the
+// right. Phone: full-screen globe with search; the country opens full screen.
 // ============================================================================
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import {
-    Globe,
-    Search,
-    X,
-    MapPin,
-    ChevronRight,
-    PanelLeftClose,
-    PanelLeftOpen,
-    PanelRightOpen
-} from 'lucide-react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { ChevronRight, PanelLeftClose, PanelLeftOpen, PanelRightOpen, Search, X } from 'lucide-react';
 import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT, getExchangeStatus } from '../../data/globalHubs';
 import { GlobalHub, AtlasLiveAsset } from '../../types/atlas';
 import { WatchlistAsset } from '../../types/market';
@@ -30,6 +20,7 @@ import { CountryDrawer } from './CountryDrawer';
 import { TradingViewChartModal } from '../TradingViewChartModal';
 import { AtlasInlineTradeModal } from './AtlasInlineTradeModal';
 import { useNeuralTelemetryStore } from '../../services/tradyxNeuralContext';
+import { SECONDARY_BUTTON, Segmented } from '../ui/kit';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 
 type DirectoryFilter = 'ALL' | 'G10' | 'EMERGING';
@@ -120,6 +111,18 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
         }
     }, [externalSelectedHub]);
 
+    // Bring the chosen country into view in the list
+    const directoryRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const list = directoryRef.current;
+        const row = list?.querySelector<HTMLElement>('[aria-current]');
+        if (!list || !row) return;
+        const top = row.offsetTop;
+        if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) {
+            list.scrollTop = Math.max(0, top - list.clientHeight / 3);
+        }
+    }, [selectedHub, isDirectoryOpen, isDesktop]);
+
     const filteredHubs = useMemo(() => {
         const byGroup =
             directoryFilter === 'ALL'
@@ -181,7 +184,7 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
             const synthetic: AtlasLiveAsset = {
                 id: `sym-${clean}`,
                 symbol: clean,
-                name: `${clean} · Global Market Quote`,
+                name: clean,
                 category: clean.includes('/') ? 'FOREX' : 'STOCKS',
                 price: 100.0,
                 prevPrice: 99.6,
@@ -220,139 +223,114 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
             {/* MAIN 3-COLUMN BALANCED DESKTOP WORKSPACE / FULLSCREEN MOBILE    */}
             {/* =============================================================== */}
             <div className="relative flex-1 min-h-0 w-full flex overflow-hidden">
-                {/* COLUMN 1 (LEFT — DESKTOP): COLLAPSIBLE OBSIDIAN GLASS ATLAS DIRECTORY */}
+                {/* Country list (computer) */}
                 {isDesktop && isDirectoryOpen && (
-                    <aside className="w-[268px] xl:w-[292px] shrink-0 h-full p-3 pr-0 z-20 flex flex-col">
-                        <div className="w-full h-full rounded-xl bg-surface border border-transparent flex flex-col overflow-hidden">
-                            {/* Directory Header */}
-                            <div className="p-3 border-b border-line space-y-2.5">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2 min-w-0">
-                                        <Globe className="w-3.5 h-3.5 text-text shrink-0" />
-                                        <span className="text-xs font-semibold text-text truncate">
-                                            ATLAS DIRECTORY
-                                        </span>
-                                        <span className="px-1.5 py-0.5 rounded-md bg-raised/50 text-xs font-bold text-muted">
-                                            {UNIQUE_COUNTRIES_COUNT}
-                                        </span>
-                                    </div>
+                    <aside
+                        aria-label="Elenco dei paesi"
+                        className="w-[268px] xl:w-[292px] shrink-0 h-full bg-bg border-r border-line z-20 flex flex-col"
+                    >
+                        <div className="px-4 pt-5 pb-3.5 space-y-3.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <h1 className="text-base font-semibold tracking-[-0.01em] text-text">
+                                    {UNIQUE_COUNTRIES_COUNT} paesi
+                                </h1>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsDirectoryOpen(false)}
+                                    aria-label="Nascondi l’elenco dei paesi"
+                                    title="Nascondi l’elenco"
+                                    className="w-9 h-9 -m-2 rounded-lg inline-flex items-center justify-center text-text hover:bg-surface cursor-pointer"
+                                >
+                                    <PanelLeftClose className="w-[18px] h-[18px]" aria-hidden="true" />
+                                </button>
+                            </div>
+                            <Segmented<DirectoryFilter>
+                                label="Gruppo di paesi"
+                                stretch
+                                options={DIRECTORY_FILTERS}
+                                value={directoryFilter}
+                                onChange={setDirectoryFilter}
+                            />
+                            <div className="relative">
+                                <Search
+                                    className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    aria-label="Filtra paese o città"
+                                    placeholder="Filtra paese o città"
+                                    className="w-full h-10 pl-10 pr-9 rounded-xl bg-surface text-sm text-text placeholder:text-muted border border-transparent focus:border-link outline-none"
+                                />
+                                {searchQuery && (
                                     <button
                                         type="button"
-                                        onClick={() => setIsDirectoryOpen(false)}
-                                        title="Comprimi Directory"
-                                        className="w-7 h-7 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-text flex items-center justify-center transition cursor-pointer"
+                                        onClick={() => setSearchQuery('')}
+                                        aria-label="Cancella il filtro"
+                                        className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center text-muted hover:text-text cursor-pointer"
                                     >
-                                        <PanelLeftClose className="w-3.5 h-3.5" />
+                                        <X className="w-4 h-4" aria-hidden="true" />
                                     </button>
-                                </div>
-
-                                {/* Filter Pills: Tutti | G10 | Emergenti */}
-                                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface border border-transparent">
-                                    {DIRECTORY_FILTERS.map((f) => (
-                                        <button
-                                            key={f.id}
-                                            type="button"
-                                            onClick={() => setDirectoryFilter(f.id)}
-                                            className={`py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                                directoryFilter === f.id
-                                                    ? 'bg-primary text-on-primary font-semibold'
-                                                    : 'text-muted hover:text-text'
-                                            }`}
-                                        >
-                                            {f.label}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                {/* Quick Filter Input */}
-                                <div className="relative">
-                                    <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                    <input
-                                        type="text"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Filtra paese o città..."
-                                        className="w-full h-8 pl-8 pr-7 rounded-xl bg-bg border border-transparent focus:border-primary text-xs text-text placeholder:text-muted outline-none font-sans"
-                                    />
-                                    {searchQuery && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSearchQuery('')}
-                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-text cursor-pointer"
-                                        >
-                                            <X className="w-3 h-3" />
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Country List with Green • LIVE Badges */}
-                            <div className="flex-1 overflow-y-auto divide-y divide-line p-1.5">
-                                {filteredHubs.map((hub) => {
-                                    const isActive = selectedHub?.id === hub.id;
-                                    const st = getExchangeStatus(hub);
-                                    return (
-                                        <button
-                                            key={hub.id}
-                                            type="button"
-                                            onClick={() => handleSelectHub(hub)}
-                                            className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition cursor-pointer ${
-                                                isActive
-                                                    ? 'bg-raised border border-muted/50'
-                                                    : 'border border-transparent hover:bg-raised'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <span className="text-base shrink-0">{hub.flag}</span>
-                                                <div className="min-w-0">
-                                                    <div className="text-xs font-bold text-text truncate">
-                                                        {hub.countryName}
-                                                    </div>
-                                                    <div className="text-xs text-muted truncate">
-                                                        {hub.city} · {hub.primaryIndex.symbol}
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <span
-                                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
-                                                    st.isOpen
-                                                        ? 'bg-raised text-text'
-                                                        : 'bg-raised/50 text-muted'
-                                                }`}
-                                            >
-                                                <span
-                                                    className={`w-1.5 h-1.5 rounded-full ${
-                                                        st.isOpen
-                                                            ? 'bg-primary animate-pulse'
-                                                            : 'bg-muted'
-                                                    }`}
-                                                />
-                                                <span>{st.isOpen ? 'LIVE' : '24H'}</span>
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-
-                                {filteredHubs.length === 0 && (
-                                    <div className="p-6 text-center text-xs text-muted">
-                                        Nessun paese trovato.
-                                    </div>
                                 )}
                             </div>
+                        </div>
+
+                        <div ref={directoryRef} className="relative flex-1 overflow-y-auto px-4 pb-4 scrollbar-thin">
+                            {filteredHubs.map((hub) => {
+                                const isActive = selectedHub?.id === hub.id;
+                                const isOpen = getExchangeStatus(hub).isOpen;
+                                return (
+                                    <button
+                                        key={hub.id}
+                                        type="button"
+                                        aria-current={isActive || undefined}
+                                        onClick={() => handleSelectHub(hub)}
+                                        className={`w-full h-14 px-2.5 rounded-xl flex items-center gap-3 text-left cursor-pointer ${
+                                            isActive ? 'nav-active' : 'hover:bg-surface'
+                                        }`}
+                                    >
+                                        <span className="text-[23px] leading-none shrink-0" aria-hidden="true">
+                                            {hub.flag}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-[14.5px] font-medium text-text truncate">
+                                                {hub.countryName}
+                                            </span>
+                                            <span className="block text-[13px] text-muted truncate">
+                                                {hub.city}, {hub.primaryIndex.symbol}
+                                            </span>
+                                        </span>
+                                        <span
+                                            title={isOpen ? 'Borsa aperta' : 'Borsa chiusa'}
+                                            className={`w-2 h-2 rounded-full shrink-0 ${
+                                                isOpen ? 'bg-positive' : 'bg-muted/50'
+                                            }`}
+                                        >
+                                            <span className="sr-only">
+                                                {isOpen ? 'Borsa aperta' : 'Borsa chiusa'}
+                                            </span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+
+                            {filteredHubs.length === 0 && (
+                                <p className="p-6 text-center text-sm text-muted">Nessun paese trovato</p>
+                            )}
                         </div>
                     </aside>
                 )}
 
-                {/* Collapsed Directory Re-Open Button (Desktop) */}
                 {isDesktop && !isDirectoryOpen && (
                     <button
                         type="button"
                         onClick={() => setIsDirectoryOpen(true)}
-                        className="absolute left-3.5 top-3.5 z-30 h-9 px-3 rounded-xl bg-surface hover:bg-raised border border-line hover:border-muted/50 text-xs font-bold text-text hover:text-text inline-flex items-center gap-1.5 cursor-pointer transition"
+                        className={`${SECONDARY_BUTTON} absolute left-4 top-4 z-30`}
                     >
-                        <PanelLeftOpen className="w-3.5 h-3.5 text-text" />
-                        <span>ATLAS DIRECTORY ({UNIQUE_COUNTRIES_COUNT})</span>
+                        <PanelLeftOpen className="w-[18px] h-[18px]" aria-hidden="true" />
+                        {UNIQUE_COUNTRIES_COUNT} paesi
                     </button>
                 )}
 
@@ -370,94 +348,90 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsDrawerOpen(true)}
-                            className="absolute right-3.5 top-28 lg:top-3.5 z-30 bg-surface hover:bg-raised border border-line hover:border-muted/50 px-3.5 py-2 rounded-xl text-xs font-bold text-text inline-flex items-center gap-2 cursor-pointer transition active:scale-95"
-                            title={`Riapri pannello ${selectedHub.countryName} (${selectedHub.city})`}
+                            className={`${SECONDARY_BUTTON} absolute right-4 top-32 lg:top-4 z-30`}
                         >
-                            <PanelRightOpen className="w-4 h-4 text-text shrink-0" />
-                            <span className="truncate max-w-[200px]">
-                                Apri Pannello • {selectedHub.city}
-                            </span>
+                            <PanelRightOpen className="w-[18px] h-[18px]" aria-hidden="true" />
+                            <span className="truncate max-w-[200px]">Apri {selectedHub.countryName}</span>
                         </button>
                     )}
 
                     {/* Mobile-Only Floating Search & Group Pills (Hidden whenever Country Drawer is open) */}
                     {!isDesktop && !isDrawerOpen && (
-                        <div className="absolute top-3 left-3 right-3 z-30 space-y-2 pointer-events-auto">
-                            <div className="relative flex items-center gap-2">
-                                <div className="relative flex-1">
-                                    <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                    <input
-                                        type="text"
-                                        value={searchQuery}
-                                        onFocus={() => setIsMobileSearchOpen(true)}
-                                        onChange={(e) => {
-                                            setSearchQuery(e.target.value);
-                                            setIsMobileSearchOpen(true);
+                        <div className="absolute top-3 left-4 right-4 z-30 space-y-3">
+                            <div className="relative">
+                                <Search
+                                    className="w-[18px] h-[18px] text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onFocus={() => setIsMobileSearchOpen(true)}
+                                    onChange={(e) => {
+                                        setSearchQuery(e.target.value);
+                                        setIsMobileSearchOpen(true);
+                                    }}
+                                    aria-label="Cerca paese o città"
+                                    placeholder={`Cerca tra ${UNIQUE_COUNTRIES_COUNT} paesi`}
+                                    className="w-full h-12 pl-11 pr-12 rounded-xl bg-surface text-base text-text placeholder:text-muted border border-transparent focus:border-link outline-none"
+                                />
+                                {(searchQuery || isMobileSearchOpen) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchQuery('');
+                                            setIsMobileSearchOpen(false);
                                         }}
-                                        placeholder={`Cerca paese, città o asset (${UNIQUE_COUNTRIES_COUNT}+ paesi)...`}
-                                        className="w-full h-11 pl-10 pr-9 rounded-2xl bg-bg border border-transparent focus:border-primary text-xs text-text placeholder:text-muted outline-none font-sans"
-                                    />
-                                    {(searchQuery || isMobileSearchOpen) && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setSearchQuery('');
-                                                setIsMobileSearchOpen(false);
-                                            }}
-                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-muted hover:text-text cursor-pointer"
-                                        >
-                                            <X className="w-4 h-4" />
-                                        </button>
-                                    )}
+                                        aria-label="Chiudi la ricerca"
+                                        className="absolute right-0.5 top-0.5 w-11 h-11 inline-flex items-center justify-center text-muted cursor-pointer"
+                                    >
+                                        <X className="w-[18px] h-[18px]" aria-hidden="true" />
+                                    </button>
+                                )}
 
-                                    {isMobileSearchOpen && (
-                                        <div className="absolute left-0 right-0 mt-1.5 max-h-72 overflow-y-auto rounded-2xl bg-bg border border-line divide-y divide-line z-50">
-                                            {filteredHubs.slice(0, 18).map((hub) => (
-                                                <button
-                                                    key={hub.id}
-                                                    type="button"
-                                                    onClick={() => handleSelectHub(hub)}
-                                                    className="w-full px-3.5 py-2.5 hover:bg-raised transition flex items-center justify-between gap-2 text-left cursor-pointer"
-                                                >
-                                                    <div className="flex items-center gap-2.5 min-w-0">
-                                                        <span className="text-lg shrink-0">{hub.flag}</span>
-                                                        <div className="min-w-0">
-                                                            <div className="text-xs font-semibold text-text truncate">
-                                                                {hub.countryName}
-                                                            </div>
-                                                            <div className="text-xs text-muted truncate flex items-center gap-1">
-                                                                <MapPin className="w-2.5 h-2.5 text-text shrink-0" />
-                                                                <span>
-                                                                    {hub.city} · {hub.primaryIndex.symbol}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
+                                {isMobileSearchOpen && (
+                                    <div className="absolute left-0 right-0 mt-2 max-h-[50dvh] overflow-y-auto rounded-[20px] bg-surface p-2 z-50">
+                                        {filteredHubs.slice(0, 18).map((hub) => (
+                                            <button
+                                                key={hub.id}
+                                                type="button"
+                                                onClick={() => handleSelectHub(hub)}
+                                                className="w-full h-14 px-2.5 rounded-xl hover:bg-raised flex items-center gap-3 text-left cursor-pointer"
+                                            >
+                                                <span className="text-[23px] leading-none shrink-0" aria-hidden="true">
+                                                    {hub.flag}
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-[15px] font-medium text-text truncate">
+                                                        {hub.countryName}
+                                                    </span>
+                                                    <span className="block text-[13px] text-muted truncate">
+                                                        {hub.city}, {hub.primaryIndex.symbol}
+                                                    </span>
+                                                </span>
+                                                <ChevronRight
+                                                    className="w-4 h-4 text-muted shrink-0"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        ))}
+                                        {filteredHubs.length === 0 && (
+                                            <p className="p-5 text-center text-sm text-muted">
+                                                Nessun paese trovato
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             {!isMobileSearchOpen && (
-                                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                                    {DIRECTORY_FILTERS.map((f) => (
-                                        <button
-                                            key={f.id}
-                                            type="button"
-                                            onClick={() => setDirectoryFilter(f.id)}
-                                            className={`px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                                                directoryFilter === f.id
-                                                    ? 'bg-primary text-on-primary border-primary'
-                                                    : 'bg-bg text-muted border-line'
-                                            }`}
-                                        >
-                                            {f.label}
-                                        </button>
-                                    ))}
-                                </div>
+                                <Segmented<DirectoryFilter>
+                                    label="Gruppo di paesi"
+                                    stretch
+                                    options={DIRECTORY_FILTERS}
+                                    value={directoryFilter}
+                                    onChange={setDirectoryFilter}
+                                />
                             )}
                         </div>
                     )}
@@ -510,8 +484,8 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                     asset={inlineTradeAsset}
                     countryLabel={
                         selectedHub
-                            ? `${selectedHub.countryName} · ${selectedHub.city}`
-                            : 'ATLAS Global'
+                            ? `${selectedHub.countryName}, ${selectedHub.city}`
+                            : 'Atlas'
                     }
                     onClose={() => setInlineTradeAsset(null)}
                 />
@@ -528,8 +502,8 @@ export const AtlasTerminalView: React.FC<AtlasTerminalViewProps> = ({
                         const activePrice = chartAsset.current_price;
                         const activeName = chartAsset.name;
                         const hubLabel = selectedHub
-                            ? `${selectedHub.countryName} · ${selectedHub.city}`
-                            : 'ATLAS Global';
+                            ? `${selectedHub.countryName}, ${selectedHub.city}`
+                            : 'Atlas';
                         setChartAsset(null);
                         if (!isDesktop) setSelectedHub(null);
                         if (onTradeFromAtlas) {
