@@ -3,12 +3,12 @@
 // (src/components/atlas/AtlasInlineTradeModal.tsx)
 // Opens directly inside ATLAS over a blurred backdrop when clicking TRADE:
 // 1. Top bar: Ticker, asset name, real live/last-close price, honest badge
-//    (LIVE • BINANCE / CHIUSO • Ultima seduta / CACHE / ERRORE FEED),
+//    (In diretta da Binance / CHIUSO • Ultima seduta / CACHE / ERRORE FEED),
 //    full timeframes (1m..ALL), Candele/Linea, Close
 // 2. Always-mounted interactive TradingView `lightweight-charts` v5 canvas
 //    (h-[290px], zoom, pan, crosshair OHLCV, lazy-loading history on pan left,
 //    ZERO blocking overlays, ZERO fake candles, ZERO synthetic random jitter!)
-// 3. Big side-by-side LONG (Buy) & SHORT (Sell) directional buttons
+// 3. Big side-by-side Long & Short directional buttons
 // 4. Expandable inline order section persisting directly into HISTORY
 // ============================================================================
 
@@ -59,6 +59,8 @@ import {
 import { getMarketStatusInfo } from '../../lib/api-clients/marketHours';
 import { parseTradeNumber, parseOptionalTradeNumber } from '../../utils/tradeMath';
 import { triggerHaptic } from '../../services/circuitBreakerService';
+import { DirectionTag, FIELD, FIELD_LABEL } from '../ui/kit';
+import { createPortal } from 'react-dom';
 
 export type InlineTimeframe = ChartTimeframe;
 export type InlineChartMode = 'CANDLE' | 'LINE';
@@ -112,13 +114,13 @@ function getSourceBadge(
         return {
             label: 'ERRORE FEED',
             dot: 'bg-negative',
-            pill: 'bg-negative/[0.06] border-negative/30 text-negative',
+            pill: 'bg-raised border-transparent text-negative',
             pulse: false
         };
     }
     if (source === 'cache') {
         return {
-            label: marketStatus === 'closed' ? 'CHIUSO • CACHE' : 'CACHE',
+            label: marketStatus === 'closed' ? 'Chiuso, dati salvati' : 'Dati salvati',
             dot: 'bg-primary',
             pill: 'bg-raised border-muted/50 text-text',
             pulse: false
@@ -126,21 +128,21 @@ function getSourceBadge(
     }
     if (marketStatus === 'closed') {
         return {
-            label: 'CHIUSO • Ultima seduta',
+            label: 'Chiuso, ultima seduta',
             dot: 'bg-muted',
             pill: 'bg-raised border-line text-muted',
             pulse: false
         };
     }
     const labelMap: Record<ChartDataSource, string> = {
-        binance: 'LIVE • BINANCE',
-        eodhd: 'LIVE • EODHD',
-        twelvedata: 'LIVE • TWELVE DATA',
-        yahoo: 'LIVE • YAHOO',
-        cnbc: 'LIVE • CNBC',
-        coingecko: 'LIVE • COINGECKO',
-        cache: 'CACHE',
-        error: 'ERRORE FEED'
+        binance: 'In diretta da Binance',
+        eodhd: 'In diretta da EODHD',
+        twelvedata: 'In diretta da Twelve Data',
+        yahoo: 'In diretta da Yahoo',
+        cnbc: 'In diretta da CNBC',
+        coingecko: 'In diretta da CoinGecko',
+        cache: 'Dati salvati',
+        error: 'Dati non disponibili'
     };
     return {
         label: source ? labelMap[source] : 'LIVE',
@@ -702,7 +704,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
             triggerHaptic('success');
             setConfirmationBanner(
-                `✓ Trade ${selectedSide} su ${symbol} (Entry ${formatNum(parsedEntry, dec)}, Qty ${parsedQty}, Leva ${leverage}) aggiunto a HISTORY!`
+                `✓ Trade ${selectedSide === 'LONG' ? 'long' : 'short'} su ${symbol} salvato in History`
             );
         } catch {
             setConfirmationBanner('Errore durante il salvataggio del trade.');
@@ -716,9 +718,9 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
     const badge = getSourceBadge(dataSource, marketStatus, isLoading, candles.length > 0);
     const displayedPrice = hoveredCandle ? hoveredCandle.close : livePrice;
 
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-[140] bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+            className="fixed inset-0 z-[9000] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
             onClick={onClose}
         >
             <motion.div
@@ -726,21 +728,18 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-3xl max-h-[94dvh] bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden text-text"
+                className="w-full max-w-3xl max-h-[94dvh] bg-bg rounded-t-[20px] sm:rounded-[20px] flex flex-col overflow-hidden text-text"
             >
                 {/* 1. TOP CONTROLS BAR: Ticker, Asset Name, Honest Badge, TF, Candele/Linea, Close */}
                 <div className="px-4 sm:px-5 py-3.5 bg-bg border-b border-line space-y-2.5 shrink-0">
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-base sm:text-lg font-semibold text-text">
+                                <span className="text-lg font-semibold text-text">
                                     {asset.symbol}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded bg-raised text-xs font-bold text-muted">
-                                    {asset.category}
-                                </span>
                                 <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs font-semibold ${badge.pill}`}
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[13px] font-semibold ${badge.pill}`}
                                 >
                                     <span
                                         className={`w-1.5 h-1.5 rounded-full ${badge.dot} ${
@@ -750,15 +749,15 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     {badge.label}
                                 </span>
                                 {isLoadingMore && (
-                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-raised/50 text-xs text-muted">
-                                        <Database className="w-2.5 h-2.5 animate-spin text-text" />
-                                        Storico...
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-raised text-[13px] text-muted">
+                                        <Database className="w-3.5 h-3.5 animate-spin text-text" />
+                                        Carico lo storico
                                     </span>
                                 )}
                             </div>
-                            <p className="text-xs text-muted truncate mt-0.5">
+                            <p className="text-[13px] text-muted truncate mt-0.5">
                                 {asset.name}
-                                {countryLabel ? ` · ${countryLabel}` : ''}
+                                {countryLabel ? `, ${countryLabel}` : ''}
                             </p>
                         </div>
 
@@ -777,14 +776,14 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 </div>
                                 {displayedPrice > 0 && (
                                     <div
-                                        className={`text-xs font-bold tabular-nums inline-flex items-center gap-0.5 ${
+                                        className={`text-[13px] font-medium tabular-nums inline-flex items-center gap-0.5 ${
                                             changePct >= 0 ? 'text-positive' : 'text-negative'
                                         }`}
                                     >
                                         {changePct >= 0 ? (
-                                            <TrendingUp className="w-3 h-3" />
+                                            <TrendingUp className="w-4 h-4" />
                                         ) : (
-                                            <TrendingDown className="w-3 h-3" />
+                                            <TrendingDown className="w-4 h-4" />
                                         )}
                                         <span>
                                             {changePct >= 0 ? '+' : ''}
@@ -798,7 +797,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 type="button"
                                 onClick={onClose}
                                 aria-label="Chiudi modale ordine"
-                                className="w-9 h-9 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-negative flex items-center justify-center transition cursor-pointer"
+                                className="w-9 h-9 rounded-xl bg-raised hover:bg-line text-muted hover:text-negative flex items-center justify-center transition cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -813,10 +812,10 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     key={tf}
                                     type="button"
                                     onClick={() => setTimeframe(tf)}
-                                    className={`px-2 py-1 rounded-lg text-xs font-semibold transition cursor-pointer shrink-0 ${
+                                    className={`px-2 py-1 rounded-lg text-[13px] font-semibold transition cursor-pointer shrink-0 ${
                                         timeframe === tf
                                             ? 'bg-primary text-on-primary'
-                                            : 'bg-raised/50 text-muted hover:text-text hover:bg-raised'
+                                            : 'bg-raised text-muted hover:text-text hover:bg-raised'
                                     }`}
                                 >
                                     {tf}
@@ -828,53 +827,56 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => handleZoom(ZOOM_BUTTON_FACTOR)}
-                                title="Zoom In"
-                                className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-text cursor-pointer"
+                                title="Ingrandisci"
+                                aria-label="Ingrandisci"
+                                className="p-1.5 rounded-lg bg-raised hover:bg-line text-muted hover:text-text cursor-pointer"
                             >
-                                <ZoomIn className="w-3 h-3" />
+                                <ZoomIn className="w-4 h-4" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => handleZoom(1 / ZOOM_BUTTON_FACTOR)}
-                                title="Zoom Out"
-                                className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-text cursor-pointer"
+                                title="Riduci"
+                                aria-label="Riduci"
+                                className="p-1.5 rounded-lg bg-raised hover:bg-line text-muted hover:text-text cursor-pointer"
                             >
-                                <ZoomOut className="w-3 h-3" />
+                                <ZoomOut className="w-4 h-4" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setReloadNonce((n) => n + 1)}
-                                title="Ricarica candele reali"
-                                className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-transparent text-muted hover:text-text cursor-pointer"
+                                title="Ricarica"
+                                aria-label="Ricarica"
+                                className="p-1.5 rounded-lg bg-raised hover:bg-line text-muted hover:text-text cursor-pointer"
                             >
                                 <RefreshCw
-                                    className={`w-3 h-3 ${isLoading ? 'animate-spin text-text' : ''}`}
+                                    className={`w-4 h-4 ${isLoading ? 'animate-spin text-text' : ''}`}
                                 />
                             </button>
 
-                            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-raised/50 border border-transparent">
+                            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-raised">
                                 <button
                                     type="button"
                                     onClick={() => setChartMode('CANDLE')}
-                                    className={`px-2 py-1 rounded-md text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                                    className={`px-2 py-1 rounded-md text-[13px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
                                         chartMode === 'CANDLE'
                                             ? 'bg-raised text-text'
                                             : 'text-muted hover:text-text'
                                     }`}
                                 >
-                                    <CandlestickChart className="w-3 h-3" />
+                                    <CandlestickChart className="w-4 h-4" />
                                     <span>Candele</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setChartMode('LINE')}
-                                    className={`px-2 py-1 rounded-md text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                                    className={`px-2 py-1 rounded-md text-[13px] font-medium inline-flex items-center gap-1 transition cursor-pointer ${
                                         chartMode === 'LINE'
                                             ? 'bg-raised text-text'
                                             : 'text-muted hover:text-text'
                                     }`}
                                 >
-                                    <Activity className="w-3 h-3" />
+                                    <Activity className="w-4 h-4" />
                                     <span>Linea</span>
                                 </button>
                             </div>
@@ -893,7 +895,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
                         {/* OHLC Crosshair HUD */}
                         {hoveredCandle && (
-                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2.5 py-1 rounded-lg bg-bg border border-line text-xs text-muted flex items-center gap-2.5 tabular-nums">
+                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2.5 py-1 rounded-lg bg-bg border border-line text-[13px] text-muted flex items-center gap-2.5 tabular-nums">
                                 <span>
                                     O <strong className="text-text">{hoveredCandle.open.toFixed(dec)}</strong>
                                 </span>
@@ -911,39 +913,39 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
                         {/* Non-blocking subtle hint when intraday pan-left history is available */}
                         {hasMoreHistory && isChartIntraday(timeframe) && candles.length > 0 && !hoveredCandle && (
-                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2 py-0.5 rounded bg-bg border border-line text-xs text-muted">
-                                ← Trascina a sinistra per caricare storico
+                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2 py-0.5 rounded bg-bg border border-line text-[13px] text-muted">
+                                Trascina per vedere lo storico
                             </div>
                         )}
                     </div>
 
-                    {/* 3. TWO BIG DIRECTIONAL BUTTONS: LONG (Buy) & SHORT (Sell) */}
+                    {/* 3. TWO BIG DIRECTIONAL BUTTONS: Long & Short */}
                     <div className="p-4 sm:p-5 space-y-4">
                         <div className="grid grid-cols-2 gap-3">
                             <button
                                 type="button"
                                 onClick={() => handleSelectSide('LONG')}
-                                className={`h-12 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
+                                className={`h-12 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                                     selectedSide === 'LONG'
                                         ? 'bg-positive text-bg border-positive'
-                                        : 'bg-positive/[0.06] hover:bg-raised text-positive border-positive/30'
+                                        : 'bg-surface hover:bg-raised text-positive border-transparent'
                                 }`}
                             >
                                 <ArrowUpRight className="w-4 h-4" />
-                                <span>LONG (Buy)</span>
+                                <span>Long</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => handleSelectSide('SHORT')}
-                                className={`h-12 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
+                                className={`h-12 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                                     selectedSide === 'SHORT'
                                         ? 'bg-negative text-bg border-negative'
-                                        : 'bg-negative/[0.06] hover:bg-raised text-negative border-negative/30'
+                                        : 'bg-surface hover:bg-raised text-negative border-transparent'
                                 }`}
                             >
                                 <ArrowDownRight className="w-4 h-4" />
-                                <span>SHORT (Sell)</span>
+                                <span>Short</span>
                             </button>
                         </div>
 
@@ -957,32 +959,24 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     exit={{ opacity: 0, y: -6 }}
                                     transition={{ duration: 0.2 }}
                                     onSubmit={handleAddTrade}
-                                    className="p-4 rounded-2xl bg-bg border border-transparent space-y-3.5"
+                                    className="p-4 rounded-[20px] bg-surface space-y-4"
                                 >
                                     <div className="flex items-center justify-between border-b border-line pb-2">
-                                        <span className="text-xs font-semibold text-text flex items-center gap-2">
-                                            <span
-                                                className={`px-2 py-0.5 rounded text-xs ${
-                                                    selectedSide === 'LONG'
-                                                        ? 'bg-positive/[0.06] text-positive'
-                                                        : 'bg-negative/[0.06] text-negative'
-                                                }`}
-                                            >
-                                                {selectedSide}
-                                            </span>
-                                            <span>Ordine Inline · {asset.symbol}</span>
+                                        <span className="text-[13px] font-semibold text-text flex items-center gap-2">
+                                            <DirectionTag direction={selectedSide} />
+                                            <span>Trade su {asset.symbol}</span>
                                         </span>
                                         {rrPreview?.rrLabel && (
-                                            <span className="text-xs font-semibold text-text bg-raised px-2 py-0.5 rounded">
-                                                R:R {rrPreview.rrLabel}
+                                            <span className="text-[13px] font-semibold text-text bg-raised px-2 py-0.5 rounded">
+                                                Rischio/rendimento {rrPreview.rrLabel}
                                             </span>
                                         )}
                                     </div>
 
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[13px]">
                                         <div className="space-y-1">
-                                            <label className="text-xs text-muted font-bold block">
-                                                Prezzo Entrata
+                                            <label className={FIELD_LABEL}>
+                                                Prezzo di entrata
                                             </label>
                                             <input
                                                 type="text"
@@ -990,14 +984,14 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                 value={entryInput}
                                                 onChange={(e) => setEntryInput(e.target.value)}
                                                 placeholder={livePrice > 0 ? livePrice.toFixed(dec) : '0.00'}
-                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-transparent text-text font-bold tabular-nums focus:border-primary outline-none"
+                                                className={FIELD}
                                                 required
                                             />
                                         </div>
 
                                         <div className="space-y-1">
-                                            <label className="text-xs text-muted font-bold block">
-                                                Size / Lotti
+                                            <label className={FIELD_LABEL}>
+                                                Quantità
                                             </label>
                                             <input
                                                 type="text"
@@ -1005,14 +999,14 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                 value={qtyInput}
                                                 onChange={(e) => setQtyInput(e.target.value)}
                                                 placeholder="1.0"
-                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-transparent text-text font-bold tabular-nums focus:border-primary outline-none"
+                                                className={FIELD}
                                                 required
                                             />
                                         </div>
 
                                         <div className="space-y-1">
-                                            <label className="text-xs text-negative font-bold block">
-                                                Stop Loss (SL)
+                                            <label className={FIELD_LABEL}>
+                                                Stop loss
                                             </label>
                                             <input
                                                 type="text"
@@ -1026,13 +1020,13 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                             : (livePrice * 1.015).toFixed(dec)
                                                         : '—'
                                                 }
-                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-transparent text-text font-bold tabular-nums focus:border-primary outline-none"
+                                                className={FIELD}
                                             />
                                         </div>
 
                                         <div className="space-y-1">
-                                            <label className="text-xs text-positive font-bold block">
-                                                Take Profit (TP)
+                                            <label className={FIELD_LABEL}>
+                                                Take profit
                                             </label>
                                             <input
                                                 type="text"
@@ -1046,15 +1040,15 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                             : (livePrice * 0.97).toFixed(dec)
                                                         : '—'
                                                 }
-                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-transparent text-text font-bold tabular-nums focus:border-primary outline-none"
+                                                className={FIELD}
                                             />
                                         </div>
                                     </div>
 
                                     {/* Leverage Selector */}
                                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                                        <span className="text-xs text-muted font-bold">
-                                            Leva Operativa
+                                        <span className="text-[13px] text-muted font-medium">
+                                            Leva
                                         </span>
                                         <div className="flex items-center gap-1 flex-wrap">
                                             {LEVERAGE_PRESETS.map((lev) => (
@@ -1062,10 +1056,10 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                     key={lev}
                                                     type="button"
                                                     onClick={() => setLeverage(lev)}
-                                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                                    className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold transition cursor-pointer ${
                                                         leverage === lev
-                                                            ? 'bg-raised text-text border border-muted/50'
-                                                            : 'bg-raised/50 text-muted border border-transparent hover:text-text'
+                                                            ? 'bg-primary text-on-primary'
+                                                            : 'bg-raised text-muted hover:text-text'
                                                     }`}
                                                 >
                                                     {lev}
@@ -1076,25 +1070,25 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
                                     {/* Notes / Setup */}
                                     <div className="space-y-1">
-                                        <label className="text-xs text-muted font-bold block">
-                                            Note / Setup
+                                        <label className={FIELD_LABEL}>
+                                            Nota
                                         </label>
                                         <input
                                             type="text"
                                             value={notesInput}
                                             onChange={(e) => setNotesInput(e.target.value)}
                                             placeholder="Es. Breakout su catalizzatore macro / retest supporto"
-                                            className="w-full h-10 px-3 rounded-xl bg-bg border border-transparent text-xs text-text focus:border-primary outline-none font-sans"
+                                            className={FIELD}
                                         />
                                     </div>
 
                                     {/* Visual Confirmation Banner */}
                                     {confirmationBanner && (
                                         <div
-                                            className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                                            className={`p-3 rounded-xl text-[13px] font-medium flex items-center gap-2 ${
                                                 confirmationBanner.startsWith('✓')
                                                     ? 'bg-raised border border-muted/50 text-text'
-                                                    : 'bg-negative/[0.06] border border-negative/30 text-negative'
+                                                    : 'tint tone-negative text-text'
                                             }`}
                                         >
                                             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1105,14 +1099,14 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     <button
                                         type="submit"
                                         disabled={isSaving}
-                                        className={`w-full h-12 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] ${
+                                        className={`w-full h-12 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] ${
                                             selectedSide === 'LONG'
                                                 ? 'bg-positive hover:bg-positive/90 text-bg'
                                                 : 'bg-negative hover:bg-negative/90 text-bg'
                                         }`}
                                     >
                                         <Zap className="w-4 h-4" />
-                                        <span>{isSaving ? 'Salvataggio...' : 'Aggiungi Trade'}</span>
+                                        <span>{isSaving ? 'Salvataggio' : 'Registra il trade'}</span>
                                     </button>
                                 </motion.form>
                             )}
@@ -1120,7 +1114,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                     </div>
                 </div>
             </motion.div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

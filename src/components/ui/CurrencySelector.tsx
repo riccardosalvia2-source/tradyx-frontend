@@ -154,31 +154,31 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                     width: coords.width,
                     maxHeight: coords.maxHeight
                 }}
-                className="z-[9999] flex flex-col rounded-2xl bg-bg border border-transparent overflow-hidden text-text"
+                className="z-[9999] flex flex-col rounded-2xl bg-bg overflow-hidden text-text"
             >
                 {/* Header + Live Rate Status */}
                 <div className="px-3.5 py-2.5 border-b border-line bg-surface flex items-center justify-between gap-2 shrink-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                         <Globe className="w-3.5 h-3.5 text-text shrink-0" />
-                        <span className="text-xs font-semibold text-text truncate">
-                            Valuta Preferita
+                        <span className="text-[13px] font-semibold text-text truncate">
+                            Valuta
                         </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                            className={`px-1.5 py-0.5 rounded text-xs font-semibold border ${
+                            className={`px-1.5 py-0.5 rounded text-[13px] font-semibold border ${
                                 ratesStatus === 'LIVE'
                                     ? 'bg-raised text-text border-muted/50'
                                     : ratesStatus === 'CACHE'
                                     ? 'bg-raised text-text border-muted/50'
-                                    : 'bg-negative/[0.06] text-negative border-negative/30'
+                                    : 'bg-raised text-muted border-transparent'
                             }`}
                         >
                             {ratesStatus === 'LIVE'
-                                ? 'FX LIVE'
+                                ? 'Cambi aggiornati'
                                 : ratesStatus === 'CACHE'
-                                ? 'FX CACHE'
-                                : 'FX OFFLINE'}
+                                ? 'Cambi salvati'
+                                : 'Cambi non aggiornati'}
                         </span>
                         <button
                             type="button"
@@ -199,9 +199,9 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
 
                 {/* Active FX reference strip */}
                 {usdToSelected !== null && (
-                    <div className="px-3.5 py-1.5 bg-bg border-b border-line flex items-center justify-between text-xs text-muted tabular-nums shrink-0">
+                    <div className="px-3.5 py-1.5 bg-bg border-b border-line flex items-center justify-between text-[13px] text-muted tabular-nums shrink-0">
                         <span>Tasso BCE / Frankfurter</span>
-                        <span className="text-text font-bold">
+                        <span className="text-text font-medium">
                             1 USD = {usdToSelected.toFixed(usdToSelected > 20 ? 2 : 4)}{' '}
                             {currency.code}
                         </span>
@@ -221,7 +221,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                         setCurrencyCode(c.code);
                                         setIsOpen(false);
                                     }}
-                                    className={`px-2 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                                    className={`px-2 py-1.5 rounded-lg text-[13px] font-medium border transition cursor-pointer flex items-center justify-center gap-1 ${
                                         active
                                             ? 'bg-raised border-muted/50 text-text'
                                             : 'bg-surface border-line text-text hover:bg-raised hover:text-text'
@@ -243,8 +243,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cerca valuta (es. PLN, SEK, BRL, AED)..."
-                            className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-bg border border-transparent focus:border-primary text-xs text-text placeholder:text-muted outline-none"
+                            placeholder="Cerca una valuta"
+                            className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-bg text-[13px] text-text placeholder:text-muted"
                         />
                     </div>
                 </div>
@@ -272,19 +272,19 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                     <span className="text-sm shrink-0">{c.flag}</span>
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                            <span className="text-xs font-semibold text-text">
+                                            <span className="text-[13px] font-semibold text-text">
                                                 {c.code}
                                             </span>
-                                            <span className="text-xs text-text">
+                                            <span className="text-[13px] text-text">
                                                 {c.symbol}
                                             </span>
                                         </div>
-                                        <div className="text-xs text-muted truncate">
+                                        <div className="text-[13px] text-muted truncate">
                                             {c.name}
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2 shrink-0 text-xs tabular-nums">
+                                <div className="flex items-center gap-2 shrink-0 text-[13px] tabular-nums">
                                     {rateFromUsd && (
                                         <span className="text-muted">
                                             {rateFromUsd.toFixed(rateFromUsd > 20 ? 1 : 3)}
@@ -302,8 +302,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                     onSubmit={handleAddCustom}
                     className="p-2.5 border-t border-line bg-bg space-y-1.5 shrink-0"
                 >
-                    <label className="text-xs font-bold text-muted block">
-                        Altra valuta ISO 4217 personalizzata
+                    <label className="text-[13px] font-medium text-muted block">
+                        Altra valuta, codice di tre lettere
                     </label>
                     <div className="flex items-center gap-1.5">
                         <input
@@ -315,18 +315,18 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                 setCustomError(null);
                             }}
                             placeholder="Es. SEK, PLN, ARS"
-                            className="flex-1 h-8 px-2.5 rounded-lg bg-surface border border-transparent focus:border-primary text-xs font-bold text-text uppercase placeholder:text-muted outline-none"
+                            className="flex-1 h-8 px-2.5 rounded-lg bg-surface text-[13px] font-medium text-text placeholder:text-muted"
                         />
                         <button
                             type="submit"
-                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer shrink-0"
                         >
                             <Plus className="w-3 h-3" />
                             <span>Usa</span>
                         </button>
                     </div>
                     {customError && (
-                        <p className="text-xs text-negative">{customError}</p>
+                        <p className="text-[13px] text-negative">{customError}</p>
                     )}
                 </form>
             </div>
@@ -343,7 +343,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 } px-3 rounded-xl bg-surface hover:bg-raised text-text text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer`}
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
-                title="Valuta preferita globale (conversione tassi live Frankfurter)"
+                title="Valuta dell’app"
                 aria-label={`Valuta: ${currency.code}`}
             >
                 <span>{fullWidth ? `${currency.code}, ${currency.name}` : currency.code}</span>

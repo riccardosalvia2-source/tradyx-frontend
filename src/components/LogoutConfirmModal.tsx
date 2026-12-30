@@ -42,7 +42,7 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
             aria-labelledby="logout-modal-title"
         >
             <div
-                className="w-full max-w-md rounded-3xl bg-bg border border-transparent p-5 sm:p-6 space-y-5 text-text relative"
+                className="w-full max-w-md rounded-3xl bg-bg p-5 sm:p-6 space-y-5 text-text relative"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Close Icon */}
@@ -50,23 +50,23 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                     type="button"
                     onClick={onCancel}
                     aria-label="Chiudi modale"
-                    className="absolute top-4 right-4 p-1.5 rounded-xl bg-raised/50 hover:bg-raised text-muted hover:text-text transition cursor-pointer"
+                    className="absolute top-4 right-4 p-1.5 rounded-xl bg-raised hover:bg-line text-muted hover:text-text transition cursor-pointer"
                 >
                     <X className="w-4 h-4" />
                 </button>
 
                 {/* Header */}
                 <div className="flex items-start gap-3.5 pr-6">
-                    <div className="w-11 h-11 rounded-2xl bg-negative/[0.06] border border-negative/30 flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-2xl tint tone-negative flex items-center justify-center shrink-0">
                         <LogOut className="w-5 h-5 text-negative" />
                     </div>
                     <div className="space-y-1">
-                        <span className="text-xs font-semibold text-muted">
-                            GDPR DATA RETENTION · 30 GIORNI
+                        <span className="text-[13px] font-semibold text-muted">
+                            I dati restano 30 giorni
                         </span>
                         <h2
                             id="logout-modal-title"
-                            className="text-base sm:text-lg font-semibold text-text leading-snug"
+                            className="text-lg font-semibold text-text leading-snug"
                         >
                             Sei sicuro di voler uscire dal tuo account?
                         </h2>
@@ -75,39 +75,39 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
 
                 {/* Active Account Summary Pill */}
                 {authUser && (
-                    <div className="p-3 rounded-2xl bg-raised/50 border border-transparent flex items-center justify-between gap-2">
+                    <div className="p-3 rounded-2xl bg-raised flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-xl bg-raised border border-transparent flex items-center justify-center text-text shrink-0">
+                            <div className="w-8 h-8 rounded-xl bg-raised flex items-center justify-center text-text shrink-0">
                                 <User className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-text truncate">
+                                <p className="text-[13px] font-medium text-text truncate">
                                     {authUser.full_name || authUser.email.split('@')[0]}
                                 </p>
-                                <p className="text-xs text-muted truncate">
+                                <p className="text-[13px] text-muted truncate">
                                     {authUser.email}
                                 </p>
                             </div>
                         </div>
                         <span
-                            className="px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 bg-raised text-text border-muted/50"
+                            className="px-2 py-0.5 rounded-full text-[13px] font-semibold border shrink-0 bg-raised text-text border-muted/50"
                         >
-                            {isCloud ? 'Account Cloud Supabase' : 'Account Locale'}
+                            {isCloud ? 'Account online' : 'Account locale'}
                         </span>
                     </div>
                 )}
 
                 {/* Description */}
                 <div className="space-y-2.5">
-                    <p className="text-xs sm:text-[13px] text-muted leading-relaxed">
+                    <p className="text-sm text-muted leading-relaxed">
                         Puoi conservare i tuoi dati operativi (storico trade, saldo e impostazioni)
                         fino a 30 giorni per riprenderli al prossimo accesso, oppure eliminarli
                         subito.
                     </p>
-                    <div className="px-3 py-2 rounded-xl bg-raised border border-transparent flex items-center gap-2 text-xs text-text">
+                    <div className="px-3 py-2 rounded-xl bg-raised flex items-center gap-2 text-[13px] text-text">
                         <Clock className="w-3.5 h-3.5 text-text shrink-0" />
                         <span>
-                            Scadenza automatica dati locali: <strong>{expiryDateFormatted}</strong>
+                            I dati locali scadono il <strong>{expiryDateFormatted}</strong>
                         </span>
                     </div>
                 </div>
@@ -118,7 +118,7 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                     <button
                         type="button"
                         onClick={() => void onConfirmLogout('keep_30d')}
-                        className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-sans font-semibold text-xs sm:text-[13px] transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                        className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                     >
                         <ShieldCheck className="w-4 h-4 shrink-0" />
                         <span>Esci e conserva i dati per 30 giorni</span>
@@ -128,7 +128,7 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                     <button
                         type="button"
                         onClick={() => void onConfirmLogout('wipe_now')}
-                        className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-negative hover:bg-negative/90 text-bg font-sans font-bold text-xs sm:text-[13px] transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                        className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-negative hover:bg-negative/90 text-bg font-medium text-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                     >
                         <Trash2 className="w-4 h-4 shrink-0" />
                         <span>Esci e cancella tutti i dati subito</span>
@@ -138,7 +138,7 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                     <button
                         type="button"
                         onClick={onCancel}
-                        className="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-raised/50 hover:bg-raised border border-transparent text-text hover:text-text font-bold text-xs transition cursor-pointer active:scale-[0.98]"
+                        className="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-raised hover:bg-line text-text hover:text-text font-medium text-[13px] transition cursor-pointer active:scale-[0.98]"
                     >
                         Annulla
                     </button>

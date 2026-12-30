@@ -121,7 +121,7 @@ const VectorOrbitalFallback: React.FC<GlobeViewProps> = ({
                             strokeWidth="1"
                         />
                         <title>
-                            {hub.countryName} · {hub.city} ({hub.primaryIndex.symbol})
+                            {hub.countryName}, {hub.city} ({hub.primaryIndex.symbol})
                         </title>
                     </g>
                 ))}
@@ -131,7 +131,7 @@ const VectorOrbitalFallback: React.FC<GlobeViewProps> = ({
                 <Globe className="w-3 h-3 text-[#10B981]" />
                 <span className="w-1.5 h-1.5 rounded-full bg-[#FDE047]" />
                 <span>
-                    {UNIQUE_COUNTRIES_COUNT} PAESI · {hubs.length} HUB · VECTOR FALLBACK
+                    {UNIQUE_COUNTRIES_COUNT} paesi, mappa semplice
                 </span>
             </div>
         </div>

@@ -363,10 +363,10 @@ export const App: React.FC = () => {
                     </div>
                     <div className="space-y-1">
                         <span className="text-xs font-semibold text-text block">
-                            TRADYX TERMINAL
+                            TradyX
                         </span>
                         <span className="text-xs font-semibold text-muted animate-pulse block">
-                            Verifica sessione...
+                            Controllo l’accesso
                         </span>
                     </div>
                 </div>

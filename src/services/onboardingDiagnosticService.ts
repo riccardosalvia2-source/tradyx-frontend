@@ -99,12 +99,12 @@ export function evaluateDiagnosticProfile(
     if (riskScore >= 76) {
         riskLevel = 'CRITICO';
         if (answers.lossTrigger === 'OVERSIZE_RECOVERY' || answers.mainEnemy === 'MOVING_SL') {
-            riskBadgeTitle = 'Critico — Rischio Tilt Esplosivo & Oversizing';
+            riskBadgeTitle = 'Critico, Rischio Tilt Esplosivo & Oversizing';
             archetypeLabel = 'Sequestro Amigdalico ad Alto Impatto';
             riskSummary =
                 'Dopo una perdita il Sistema 1 prende il controllo con impulsi di recupero rapido e alterazione del rischio. Serve una barriera fisica pre-esecuzione prima che un singolo episodio bruci il capitale.';
         } else {
-            riskBadgeTitle = 'Critico — Elevata Vulnerabilità a Revenge Trading';
+            riskBadgeTitle = 'Critico, Elevata Vulnerabilità a Revenge Trading';
             archetypeLabel = 'Loop Dopaminergico di Recupero';
             riskSummary =
                 'Il divario empatico caldo-freddo ti porta a forzare ingressi fuori piano sotto stress. Tradyx interverrà con frizione cognitiva attiva per spezzare la sequenza impulsiva.';
@@ -112,17 +112,17 @@ export function evaluateDiagnosticProfile(
     } else if (riskScore >= 54) {
         riskLevel = 'ALTO';
         if (answers.lossTrigger === 'REVENGE_IMMEDIATE' || answers.mainEnemy === 'OVERTRADING') {
-            riskBadgeTitle = 'Alto — Vulnerabilità a Revenge Trading & Impulsività';
+            riskBadgeTitle = 'Alto, Vulnerabilità a Revenge Trading & Impulsività';
             archetypeLabel = 'Reattività Emotiva Post-Loss';
             riskSummary =
                 'La tua operatività perde efficienza nelle fasi di drawdown o stress. L\'attivazione del Protocollo Ulysses bloccherà l\'overtrading prima che intacchi l\'equity mensile.';
         } else if (answers.mainEnemy === 'FOMO_CHASING') {
-            riskBadgeTitle = 'Alto — Bias FOMO & Rottura delle Regole';
+            riskBadgeTitle = 'Alto, Bias FOMO & Rottura delle Regole';
             archetypeLabel = 'Inseguimento Impulsivo della Volatilità';
             riskSummary =
                 'La paura di restare fuori dai movimenti ti porta a entrare su candele estese con R:R sfavorevole. Tradyx calibrerà check razionali pre-ingresso.';
         } else {
-            riskBadgeTitle = 'Alto — Rischio Tail-Loss & Violazione Stop';
+            riskBadgeTitle = 'Alto, Rischio Tail-Loss & Violazione Stop';
             archetypeLabel = 'Erosione Asimmetrica del Capitale';
             riskSummary =
                 'Anche poche infrazioni concentrate nelle giornate difficili possono cancellare settimane di profitti. La protezione automatica limiterà il danno sul nascere.';
@@ -130,19 +130,19 @@ export function evaluateDiagnosticProfile(
     } else if (riskScore >= 34) {
         riskLevel = 'MODERATO';
         if (answers.lossTrigger === 'EARLY_PROFIT_CUT') {
-            riskBadgeTitle = 'Moderato — Rischio Loss Aversion & Chiusura Anticipata';
+            riskBadgeTitle = 'Moderato, Rischio Loss Aversion & Chiusura Anticipata';
             archetypeLabel = 'Avversione alla Perdita Asimmetrica';
             riskSummary =
                 'Mantieni un buon controllo di base, ma l\'ansia di restituire i guadagni ti spinge a tagliare i winner troppo presto. L\'AI Coach misurerà il tuo Costo delle Emozioni reale.';
         } else {
-            riskBadgeTitle = 'Moderato — Frizione di Disciplina sotto Stress';
+            riskBadgeTitle = 'Moderato, Frizione di Disciplina sotto Stress';
             archetypeLabel = 'Operatore Strutturato con Picchi Emotivi';
             riskSummary =
                 'Hai già fondamenta solide, ma nei momenti di alta pressione emergono micro-deviazioni dal piano. Tradyx consoliderà la tua costanza con telemetria comportamentale.';
         }
     } else {
         riskLevel = 'CONTROLLATO';
-        riskBadgeTitle = 'Controllato — Profilo Disciplinato ad Alto Potenziale';
+        riskBadgeTitle = 'Controllato, Profilo Disciplinato ad Alto Potenziale';
         archetypeLabel = 'Esecuzione Analitica (Sistema 2 Dominante)';
         riskSummary =
             'Mostri un eccellente controllo della corteccia prefrontale. Tradyx lavorerà come esoscheletro quantitativo per tracciare edge, expectancy e proteggere i tuoi standard istituzionali.';
@@ -177,7 +177,7 @@ export function evaluateDiagnosticProfile(
                 : answers.lossTrigger === 'EARLY_PROFIT_CUT'
                 ? 'Check comportamentale mirato contro la Loss Aversion per proteggere il tuo Risk/Reward medio sui trade in profitto.'
                 : 'Intercetta il revenge trading in tempo reale e richiede verifica razionale prima di riaprire nuove posizioni.',
-        tag: riskScore >= 72 ? 'STRICT MODE' : 'ULYSSES OS',
+        tag: riskScore >= 72 ? 'Severo' : 'Attivo',
         accent: riskScore >= 54 ? 'rose' : 'emerald'
     });
 
@@ -188,7 +188,7 @@ export function evaluateDiagnosticProfile(
             title: 'Monitoraggio Drawdown Prop Firm 5% (Alert al 4%)',
             description:
                 'Prop Firm Shield pre-attivato per proteggere challenge e conti funded (FTMO, Apex, FundedNext) con avviso preventivo prima della squalifica.',
-            tag: 'AUTO-ATTIVO',
+            tag: 'Automatico',
             accent: 'amber'
         });
     } else if (answers.mainEnemy === 'MOVING_SL' || answers.mainEnemy === 'OVERTRADING') {
@@ -232,7 +232,7 @@ export function evaluateDiagnosticProfile(
             title: 'AI Neuro-Coach & Analisi Costo delle Emozioni',
             description:
                 `Quantifica in €/$ quanto ti costano FOMO, tilt e deviazioni sulle sessioni di ${MARKET_LABELS[answers.market]} per raggiungere il tuo obiettivo a 90 giorni.`,
-            tag: 'AI ENGINE',
+            tag: 'Con l’AI',
             accent: 'cyan'
         });
     }
