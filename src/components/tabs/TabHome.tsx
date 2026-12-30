@@ -188,7 +188,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
     const [equityRange, setEquityRange] = useState<EquityRange>('ALL');
     const equityCurve = useMemo(
         () =>
-            buildBalanceCurve(safeTrades, startingCapital, equityRange).map((p) => ({
+            buildBalanceCurve(safeTrades, startingCapital, equityRange).points.map((p) => ({
                 ...p,
                 equity: convertFromLedger(p.equity)
             })),

@@ -1,37 +1,59 @@
 // ============================================================================
-// TRADYX TAB 4: STATS — TRADING STATS & METRICS (Obsidian Glass Redesign)
-// (src/components/tabs/TabStats.tsx)
-// Dynamic institutional analytics calculated strictly from real trades:
-// - Compact Header with Timeframe Segmented Control (7G/1M/3M/1A/TUTTO) & Asset Filter
-// - 4 Slim KPI Cards: Profit Factor, Expectancy, Max Drawdown, Sharpe Ratio
-// - 65%/35% Middle Row: Interactive Equity Curve + Drawdown Sub-panel & Asset Class Breakdown
-// - 3-Card Bottom Row: Day-of-Week Bars, Long vs Short, Best / Worst Trade
+// TRADYX TAB 4: STATS (src/components/tabs/TabStats.tsx)
+// Four figures, balance with drawdown, results by market type, by day, long and
+// short, best and worst. Everything is computed from the filtered trades.
 // ============================================================================
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
-import { useSettingsStore } from '../../store/useSettingsStore';
+import { formatCurrencyAmount, useSettingsStore } from '../../store/useSettingsStore';
 import { Trade } from '../../types/trade';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { SmoothViewTransition } from '../ui/SmoothViewTransition';
 import {
-    Filter,
-    ChevronDown,
-    TrendingUp,
-    TrendingDown,
     BarChart3,
-    Check
+    Bitcoin,
+    Briefcase,
+    Building2,
+    ChevronDown,
+    Coins,
+    Euro,
+    Fuel,
+    Gauge,
+    Lightbulb,
+    ListFilter,
+    LucideIcon,
+    Scale,
+    TrendingDown
 } from 'lucide-react';
-
-type TimeRangeKey = '7G' | '1M' | '3M' | '1A' | 'TUTTO';
-
-const TIME_RANGES: Array<{ id: TimeRangeKey; label: string; days: number | null }> = [
-    { id: '7G', label: '7G', days: 7 },
-    { id: '1M', label: '1M', days: 30 },
-    { id: '3M', label: '3M', days: 90 },
-    { id: '1A', label: '1A', days: 365 },
-    { id: 'TUTTO', label: 'TUTTO', days: null }
-];
+import {
+    buildBalanceCurve,
+    EQUITY_RANGES,
+    EquityRange,
+    formatShortDate,
+    rangeStart
+} from '../../lib/equity';
+import { EquityChart } from '../ui/EquityChart';
+import {
+    AssetIcon,
+    Card,
+    CARD_BUTTON,
+    CardTitle,
+    DirectionTag,
+    formatDecimal,
+    formatPct,
+    Meter,
+    Note,
+    Page,
+    PageHeader,
+    SECONDARY_BUTTON,
+    Segmented,
+    signTone,
+    StatTile,
+    TileGrid,
+    Tone,
+    ToneCircle
+} from '../ui/kit';
 
 type AssetClassName =
     | 'Crypto'
@@ -119,56 +141,48 @@ function classifyAssetClass(symbol: string): AssetClassName {
     return 'Azioni & ETF';
 }
 
-function buildSmoothPath(pts: Array<{ x: number; y: number }>): string {
-    if (pts.length === 0) return '';
-    if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    for (let i = 0; i < pts.length - 1; i += 1) {
-        const p0 = pts[Math.max(0, i - 1)];
-        const p1 = pts[i];
-        const p2 = pts[i + 1];
-        const p3 = pts[Math.min(pts.length - 1, i + 2)];
-        const cp1x = p1.x + (p2.x - p0.x) / 6;
-        const cp1y = p1.y + (p2.y - p0.y) / 6;
-        const cp2x = p2.x - (p3.x - p1.x) / 6;
-        const cp2y = p2.y - (p3.y - p1.y) / 6;
-        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-    }
-    return d;
-}
+/** Colour, icon and wording of each market type */
+const CLASS_LOOK: Record<AssetClassName, { tone: Tone; icon: LucideIcon; on: string }> = {
+    Crypto: { tone: 'amber', icon: Bitcoin, on: 'sulle crypto' },
+    'Azioni USA': { tone: 'blue', icon: Building2, on: 'sulle azioni USA' },
+    'Azioni & ETF': { tone: 'blue', icon: Briefcase, on: 'su azioni ed ETF' },
+    Indici: { tone: 'violet', icon: BarChart3, on: 'sugli indici' },
+    Forex: { tone: 'teal', icon: Euro, on: 'sul forex' },
+    'Materie Prime': { tone: 'rose', icon: Fuel, on: 'sulle materie prime' }
+};
 
-function formatItalianPct(val: number, decimals = 2, showSign = true): string {
-    const safe = Number.isFinite(val) ? val : 0;
-    const sign = safe < 0 ? '-' : showSign && safe > 0 ? '+' : '';
-    return `${sign}${Math.abs(safe).toLocaleString('it-IT', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-    })}%`;
-}
+const classLabel = (name: string) => (name === 'Materie Prime' ? 'Materie prime' : name);
 
-function formatShortItalianDate(iso: string): string {
-    try {
-        const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return '—';
-        return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
-    } catch {
-        return '—';
-    }
+const countText = (count: number) => `${count} ${count === 1 ? 'operazione' : 'operazioni'}`;
+
+/** "dal 20 al 29 dicembre", "dal 28 novembre al 3 dicembre" */
+function periodText(from: number, to: number): string {
+    const a = new Date(from);
+    const b = new Date(to);
+    const day = (d: Date) => (d.getDate() === 1 ? '1º' : String(d.getDate()));
+    const month = (d: Date) => d.toLocaleDateString('it-IT', { month: 'long' });
+    const join = (word: string, d: Date) =>
+        d.getDate() === 8 || d.getDate() === 11 ? `${word}ll’` : `${word}l `;
+    const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+    const years = a.getFullYear() !== b.getFullYear();
+    return `${join('da', a)}${day(a)}${sameMonth ? '' : ` ${month(a)}`}${
+        years ? ` ${a.getFullYear()}` : ''
+    } ${join('a', b)}${day(b)} ${month(b)}${years ? ` ${b.getFullYear()}` : ''}`;
 }
 
 export const TabStats: React.FC = () => {
     const { trades } = useTradeStore();
-    const { baseCurrency, monthlyBudget, formatMoney, convertFromLedger } = useSettingsStore();
+    const { baseCurrency, fxRates, monthlyBudget, formatMoney, convertFromLedger } =
+        useSettingsStore();
 
     const allTrades = useMemo(
         () => (Array.isArray(trades) && trades.length > 0 ? trades : DEFAULT_MOCK_TRADES),
         [trades]
     );
 
-    const [timeRange, setTimeRange] = useState<TimeRangeKey>('TUTTO');
+    const [timeRange, setTimeRange] = useState<EquityRange>('ALL');
     const [assetFilter, setAssetFilter] = useState<string>('ALL');
     const [isAssetMenuOpen, setIsAssetMenuOpen] = useState<boolean>(false);
-    const [hoveredEquityIdx, setHoveredEquityIdx] = useState<number | null>(null);
     const [hoveredDayKey, setHoveredDayKey] = useState<string | null>(null);
 
     const assetDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -209,30 +223,25 @@ export const TabStats: React.FC = () => {
         };
     }, [allTrades]);
 
-    // Filter trades dynamically by timeframe & asset/class
-    const filteredTrades = useMemo(() => {
-        const rangeObj = TIME_RANGES.find((r) => r.id === timeRange);
-        const nowMs = Date.now();
-
-        return allTrades.filter((t) => {
-            if (rangeObj?.days !== null && rangeObj?.days !== undefined) {
-                const ts = new Date(t.created_at).getTime();
-                if (!Number.isFinite(ts)) return false;
-                if (nowMs - ts > rangeObj.days * 24 * 60 * 60 * 1000) return false;
-            }
-
-            if (assetFilter !== 'ALL') {
+    // Trades of the chosen asset or market type, then only those in the chosen period
+    const assetTrades = useMemo(
+        () =>
+            allTrades.filter((t) => {
+                if (assetFilter === 'ALL') return true;
                 if (assetFilter.startsWith('CLASS:')) {
-                    const targetClass = assetFilter.slice(6);
-                    if (classifyAssetClass(t.asset_pair) !== targetClass) return false;
-                } else {
-                    if (t.asset_pair.trim().toUpperCase() !== assetFilter) return false;
+                    return classifyAssetClass(t.asset_pair) === assetFilter.slice(6);
                 }
-            }
+                return t.asset_pair.trim().toUpperCase() === assetFilter;
+            }),
+        [allTrades, assetFilter]
+    );
 
-            return true;
-        });
-    }, [allTrades, timeRange, assetFilter]);
+    const filteredTrades = useMemo(() => {
+        const from = rangeStart(timeRange);
+        return from === null
+            ? assetTrades
+            : assetTrades.filter((t) => new Date(t.created_at).getTime() >= from);
+    }, [assetTrades, timeRange]);
 
     const startingCapital = monthlyBudget > 0 ? monthlyBudget : 10000;
 
@@ -261,84 +270,22 @@ export const TabStats: React.FC = () => {
             profitFactorNum = 0;
         }
 
-        const profitFactorGrade =
+        const profitFactorNote =
             totalCount === 0
-                ? { status: 'Nessun dato', badge: '—' }
-                : profitFactorNum === Infinity || profitFactorNum >= 2.5
-                ? { status: 'Ottimale (> 2.0)', badge: 'A+' }
-                : profitFactorNum >= 1.8
-                ? { status: 'Solido (> 1.8)', badge: 'A' }
+                ? 'Nessun dato'
+                : profitFactorNum >= 2
+                ? 'Ottimale, sopra 2'
                 : profitFactorNum >= 1.2
-                ? { status: 'Positivo (> 1.2)', badge: 'B' }
-                : profitFactorNum >= 1.0
-                ? { status: 'In equilibrio', badge: 'C' }
-                : { status: 'Sotto parità (< 1.0)', badge: 'D' };
+                ? 'Positivo, sopra 1,2'
+                : profitFactorNum >= 1
+                ? 'In equilibrio'
+                : 'Sotto parità';
 
         // 2. Expectancy
         const expectancy = totalCount > 0 ? totalPnl / totalCount : 0;
 
-        // 3. Equity Curve & Running Drawdown Series
-        type CurvePoint = {
-            label: string;
-            dateShort: string;
-            equity: number;
-            drawdownAmt: number;
-            drawdownPct: number;
-            pnlDelta: number;
-            asset: string;
-        };
-
-        const curve: CurvePoint[] = [];
-        let runningEquity = startingCapital;
-        let peakEquity = startingCapital;
-        let maxDrawdownAmt = 0;
-        let maxDrawdownPct = 0;
-
-        if (chronological.length > 0) {
-            const firstDate = formatShortItalianDate(chronological[0].created_at);
-            curve.push({
-                label: 'Start',
-                dateShort: firstDate,
-                equity: startingCapital,
-                drawdownAmt: 0,
-                drawdownPct: 0,
-                pnlDelta: 0,
-                asset: 'Capitale Iniziale'
-            });
-
-            for (const t of chronological) {
-                const pnl = Number(t.pnl) || 0;
-                runningEquity += pnl;
-                if (runningEquity > peakEquity) {
-                    peakEquity = runningEquity;
-                }
-                const ddAmt = Math.max(0, peakEquity - runningEquity);
-                const ddPct = peakEquity > 0 ? (ddAmt / peakEquity) * 100 : 0;
-                if (ddAmt > maxDrawdownAmt) maxDrawdownAmt = ddAmt;
-                if (ddPct > maxDrawdownPct) maxDrawdownPct = ddPct;
-
-                curve.push({
-                    label: t.asset_pair,
-                    dateShort: formatShortItalianDate(t.created_at),
-                    equity: runningEquity,
-                    drawdownAmt: ddAmt,
-                    drawdownPct: ddPct,
-                    pnlDelta: pnl,
-                    asset: t.asset_pair
-                });
-            }
-        }
-
-        const drawdownStatus =
-            totalCount === 0
-                ? 'Nessun dato'
-                : maxDrawdownPct === 0
-                ? 'Zero DD'
-                : maxDrawdownPct <= 6
-                ? 'Contenuto'
-                : maxDrawdownPct <= 15
-                ? 'Moderato'
-                : 'Elevato';
+        // 3. Balance and drawdown: same calculation as the Home balance card
+        const curve = buildBalanceCurve(assetTrades, startingCapital, timeRange);
 
         // 4. Sharpe Ratio (computed dynamically from per-trade capital returns)
         let sharpeRatio = 0;
@@ -360,16 +307,16 @@ export const TabStats: React.FC = () => {
             sharpeRatio = totalPnl > 0 ? 1.5 : totalPnl < 0 ? -1.0 : 0;
         }
 
-        const sharpeBadge =
+        const sharpeNote =
             totalCount === 0
-                ? { label: 'N/D', tone: 'neutral' as const }
+                ? 'Nessun dato'
                 : sharpeRatio >= 2.0
-                ? { label: 'Eccellente', tone: 'emerald' as const }
+                ? 'Eccellente'
                 : sharpeRatio >= 1.2
-                ? { label: 'Buono', tone: 'emerald' as const }
+                ? 'Buono'
                 : sharpeRatio >= 0.5
-                ? { label: 'Discreto', tone: 'amber' as const }
-                : { label: 'Critico', tone: 'crimson' as const };
+                ? 'Discreto'
+                : 'Da migliorare';
 
         // 5. Performance per Asset Class
         const byClassMap = new Map<
@@ -450,7 +397,6 @@ export const TabStats: React.FC = () => {
             }
         );
 
-        const maxAbsDayPnl = Math.max(1, ...visibleDays.map((d) => Math.abs(d.pnl)));
         const bestDay = visibleDays
             .filter((d) => d.count > 0)
             .sort((a, b) => b.pnl - a.pnl)[0] || null;
@@ -481,20 +427,17 @@ export const TabStats: React.FC = () => {
         return {
             totalCount,
             totalPnl,
-            endingEquity: startingCapital + totalPnl,
             profitFactorNum,
-            profitFactorGrade,
+            profitFactorNote,
             expectancy,
-            maxDrawdownAmt,
-            maxDrawdownPct,
-            drawdownStatus,
+            maxDrawdownAmt: curve.maxDrawdownAmt,
+            maxDrawdownPct: curve.maxDrawdownPct,
             sharpeRatio,
-            sharpeBadge,
-            curve,
+            sharpeNote,
+            curve: curve.points,
             assetClassList,
             maxAbsClassPnl,
             visibleDays,
-            maxAbsDayPnl,
             bestDay,
             longCount: longTrades.length,
             shortCount: shortTrades.length,
@@ -505,1022 +448,439 @@ export const TabStats: React.FC = () => {
             bestTrade,
             worstTrade
         };
-    }, [filteredTrades, startingCapital]);
+    }, [filteredTrades, assetTrades, startingCapital, timeRange]);
 
-    // Reset hovered point when curve length changes
-    useEffect(() => {
-        setHoveredEquityIdx(null);
-    }, [timeRange, assetFilter, analytics.curve.length]);
+    const chartPoints = useMemo(
+        () => analytics.curve.map((p) => ({ ...p, equity: convertFromLedger(p.equity) })),
+        // baseCurrency and fxRates: convertFromLedger reads them from the store
+        [analytics.curve, convertFromLedger, baseCurrency, fxRates]
+    );
 
-    // SVG Geometry for Equity Curve + Integrated Drawdown Sub-panel
-    const chartGeometry = useMemo(() => {
-        const pts = analytics.curve;
-        const svgW = 680;
-        const eqTop = 26;
-        const eqBottom = 174;
-        const eqH = eqBottom - eqTop;
-        const padLeft = 64;
-        const padRight = 22;
-        const plotW = svgW - padLeft - padRight;
+    const hasTrades = analytics.totalCount > 0;
+    const firstPoint = analytics.curve[0];
+    const lastPoint = analytics.curve[analytics.curve.length - 1];
 
-        const ddTop = 204;
-        const ddBottom = 258;
-        const ddH = ddBottom - ddTop;
+    const activeAssetFilterLabel =
+        assetFilter === 'ALL'
+            ? 'Tutti gli asset'
+            : assetFilter.startsWith('CLASS:')
+            ? classLabel(assetFilter.slice(6))
+            : assetFilter;
 
-        if (pts.length === 0) {
-            return null;
+    const shortMoney = (amount: number) =>
+        formatCurrencyAmount(convertFromLedger(amount), baseCurrency, true, 0);
+
+    // Advice from the data: best market type against the worst, hidden when there is only one
+    const classAdvice = useMemo(() => {
+        const ranked = [...analytics.assetClassList].sort((a, b) => b.pnl - a.pnl);
+        if (ranked.length < 2) return null;
+        const best = ranked[0];
+        const worst = ranked[ranked.length - 1];
+        const bestOn = CLASS_LOOK[best.name].on;
+        const worstOn = CLASS_LOOK[worst.name].on;
+        const worstOnStart = worstOn.charAt(0).toUpperCase() + worstOn.slice(1);
+        if (best.pnl <= 0) {
+            return `Nel periodo nessun tipo di mercato è in guadagno. La perdita più grande è ${worstOn}.`;
         }
-
-        const eqValues = pts.map((p) => p.equity);
-        const rawMin = Math.min(...eqValues, startingCapital);
-        const rawMax = Math.max(...eqValues, startingCapital);
-        const span = Math.max(rawMax - rawMin, startingCapital * 0.08);
-        const eqMin = Math.floor((rawMin - span * 0.14) / 100) * 100;
-        const eqMax = Math.ceil((rawMax + span * 0.18) / 100) * 100;
-        const eqSpan = Math.max(1, eqMax - eqMin);
-
-        const maxDdScale = Math.max(2, Math.ceil(analytics.maxDrawdownPct * 1.25 * 10) / 10);
-
-        const eqCoords = pts.map((p, idx) => {
-            const x =
-                pts.length === 1
-                    ? padLeft + plotW / 2
-                    : padLeft + (idx / (pts.length - 1)) * plotW;
-            const y = eqBottom - ((p.equity - eqMin) / eqSpan) * eqH;
-            const ddY = ddTop + (Math.min(p.drawdownPct, maxDdScale) / maxDdScale) * ddH;
-            return { x, y, ddY, point: p, idx };
-        });
-
-        const eqLinePath = buildSmoothPath(eqCoords.map((c) => ({ x: c.x, y: c.y })));
-        const firstX = eqCoords[0].x;
-        const lastX = eqCoords[eqCoords.length - 1].x;
-        const eqAreaPath = `${eqLinePath} L ${lastX.toFixed(1)} ${eqBottom} L ${firstX.toFixed(1)} ${eqBottom} Z`;
-
-        // Stepped drawdown path matching institutional broker drawdown sub-panel
-        let ddLinePath = `M ${eqCoords[0].x.toFixed(1)} ${eqCoords[0].ddY.toFixed(1)}`;
-        for (let i = 1; i < eqCoords.length; i += 1) {
-            const prev = eqCoords[i - 1];
-            const curr = eqCoords[i];
-            ddLinePath += ` L ${curr.x.toFixed(1)} ${prev.ddY.toFixed(1)} L ${curr.x.toFixed(1)} ${curr.ddY.toFixed(1)}`;
+        if (worst.pnl < 0) {
+            const isSmall = Math.abs(worst.pnl) < startingCapital * 0.05;
+            const much = best.pnl > Math.abs(worst.pnl) * 3 ? 'molto ' : '';
+            return `Rendi ${much}meglio ${bestOn}. ${worstOnStart} sei in ${isSmall ? 'leggera ' : ''}perdita.`;
         }
-        const ddAreaPath = `${ddLinePath} L ${lastX.toFixed(1)} ${ddTop} L ${firstX.toFixed(1)} ${ddTop} Z`;
+        return `Il risultato migliore è ${bestOn}, il più basso ${worstOn}.`;
+    }, [analytics.assetClassList, startingCapital]);
 
-        // 5 evenly spaced Y ticks for Equity
-        const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => {
-            const val = eqMin + t * eqSpan;
-            const y = eqBottom - t * eqH;
-            return { val, y };
-        });
+    const filterOption = (key: string, label: string) => (
+        <button
+            key={key}
+            type="button"
+            aria-pressed={assetFilter === key}
+            onClick={() => {
+                setAssetFilter(key);
+                setIsAssetMenuOpen(false);
+            }}
+            className={`w-full h-11 md:h-9 px-3 rounded-[10px] text-left text-sm truncate cursor-pointer ${
+                assetFilter === key ? 'bg-primary text-on-primary font-medium' : 'hover:bg-line'
+            }`}
+        >
+            {label}
+        </button>
+    );
 
-        return {
-            svgW,
-            svgH: 274,
-            padLeft,
-            padRight,
-            eqTop,
-            eqBottom,
-            ddTop,
-            ddBottom,
-            maxDdScale,
-            eqCoords,
-            eqLinePath,
-            eqAreaPath,
-            ddLinePath,
-            ddAreaPath,
-            yTicks
-        };
-    }, [analytics.curve, analytics.maxDrawdownPct, startingCapital]);
-
-    const activeCoord = useMemo(() => {
-        if (!chartGeometry || chartGeometry.eqCoords.length === 0) return null;
-        const idx =
-            hoveredEquityIdx !== null && hoveredEquityIdx < chartGeometry.eqCoords.length
-                ? hoveredEquityIdx
-                : chartGeometry.eqCoords.length - 1;
-        return chartGeometry.eqCoords[idx];
-    }, [chartGeometry, hoveredEquityIdx]);
-
-    const activeAssetFilterLabel = useMemo(() => {
-        if (assetFilter === 'ALL') return 'Tutti gli Asset';
-        if (assetFilter.startsWith('CLASS:')) return assetFilter.slice(6);
-        return assetFilter;
-    }, [assetFilter]);
-
-    const pfDisplay =
-        analytics.profitFactorNum === Infinity
-            ? '∞'
-            : (analytics.profitFactorNum ?? 0).toFixed(2);
-
-    const totalDirectional = Math.max(1, analytics.longCount + analytics.shortCount);
-    const longBarPct =
-        analytics.longCount > 0
-            ? Math.max(12, Math.round((analytics.longCount / totalDirectional) * 100))
-            : 0;
-    const shortBarPct =
-        analytics.shortCount > 0
-            ? Math.max(12, Math.round((analytics.shortCount / totalDirectional) * 100))
-            : 0;
+    // Bars above and below one zero line, on the same scale
+    const DAY_CHART = 150;
+    const dayMax = Math.max(0, ...analytics.visibleDays.map((d) => d.pnl));
+    const dayMin = Math.min(0, ...analytics.visibleDays.map((d) => d.pnl));
+    const dayScale = DAY_CHART / Math.max(1, dayMax - dayMin);
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
-            {/* ======================================================================== */}
-            {/* 1. COMPACT PAGE HEADER                                                   */}
-            {/* ======================================================================== */}
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                <div className="min-w-0">
-                    <span className="text-xs text-muted font-semibold block">
-                        PERFORMANCE ANALYTICS
-                    </span>
-                    <h1 className="text-xl sm:text-2xl font-semibold text-text tracking-tight mt-0.5 truncate">
-                        TRADING STATS &amp; METRICS
-                    </h1>
+        <Page>
+            <PageHeader
+                title="Statistiche"
+                subtitle={
+                    hasTrades && firstPoint && lastPoint
+                        ? `Come stai andando, ${periodText(firstPoint.time, lastPoint.time)}`
+                        : 'Nessuna operazione nel periodo scelto'
+                }
+            >
+                <Segmented<EquityRange>
+                    label="Periodo"
+                    options={EQUITY_RANGES}
+                    value={timeRange}
+                    onChange={setTimeRange}
+                    className="max-md:w-full"
+                />
+                <div className="relative" ref={assetDropdownRef}>
+                    <button
+                        type="button"
+                        aria-expanded={isAssetMenuOpen}
+                        onClick={() => setIsAssetMenuOpen((prev) => !prev)}
+                        className={SECONDARY_BUTTON}
+                    >
+                        <ListFilter className="w-4 h-4" aria-hidden="true" />
+                        <span className="max-w-[160px] truncate">{activeAssetFilterLabel}</span>
+                        <ChevronDown
+                            className={`w-4 h-4 transition-transform ${isAssetMenuOpen ? 'rotate-180' : ''}`}
+                            aria-hidden="true"
+                        />
+                    </button>
+                    {isAssetMenuOpen && (
+                        <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-60 max-h-80 overflow-y-auto rounded-[14px] bg-raised p-1.5 z-40">
+                            {filterOption('ALL', 'Tutti gli asset')}
+                            {assetFilterOptions.classes.length > 0 && (
+                                <div className="px-3 pt-3 pb-1 text-[13px] text-muted">
+                                    Tipo di mercato
+                                </div>
+                            )}
+                            {assetFilterOptions.classes.map((cls) =>
+                                filterOption(`CLASS:${cls}`, classLabel(cls))
+                            )}
+                            {assetFilterOptions.symbols.length > 0 && (
+                                <div className="px-3 pt-3 pb-1 text-[13px] text-muted">Asset</div>
+                            )}
+                            {assetFilterOptions.symbols.map((sym) => filterOption(sym, sym))}
+                        </div>
+                    )}
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-                    {/* Timeframe Segmented Control */}
-                    <div className="inline-flex items-center p-1 rounded-xl bg-bg border border-transparent text-xs">
-                        {TIME_RANGES.map((range) => {
-                            const active = timeRange === range.id;
-                            return (
-                                <button
-                                    key={range.id}
-                                    type="button"
-                                    onClick={() => setTimeRange(range.id)}
-                                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                                        active
-                                            ? 'bg-primary text-on-primary font-semibold'
-                                            : 'text-muted hover:text-text font-semibold'
-                                    }`}
-                                >
-                                    {range.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    {/* Asset / Class Filter Dropdown */}
-                    <div className="relative" ref={assetDropdownRef}>
-                        <button
-                            type="button"
-                            onClick={() => setIsAssetMenuOpen((prev) => !prev)}
-                            className={`h-[38px] px-3.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 transition cursor-pointer ${
-                                assetFilter !== 'ALL'
-                                    ? 'bg-raised border-muted/50 text-text'
-                                    : 'bg-bg hover:bg-raised border-line text-text hover:text-text'
-                            }`}
-                        >
-                            <Filter className="w-3.5 h-3.5 opacity-80" />
-                            <span className="max-w-[140px] truncate">{activeAssetFilterLabel}</span>
-                            <ChevronDown
-                                className={`w-3.5 h-3.5 transition-transform ${
-                                    isAssetMenuOpen ? 'rotate-180' : ''
-                                }`}
-                            />
-                        </button>
-
-                        {isAssetMenuOpen && (
-                            <div className="absolute right-0 mt-2 w-56 max-h-80 overflow-y-auto rounded-xl bg-bg border border-line py-1.5 z-40">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setAssetFilter('ALL');
-                                        setIsAssetMenuOpen(false);
-                                    }}
-                                    className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                        assetFilter === 'ALL'
-                                            ? 'bg-raised text-text font-bold'
-                                            : 'text-text hover:bg-raised'
-                                    }`}
-                                >
-                                    <span>Tutti gli Asset</span>
-                                    {assetFilter === 'ALL' && <Check className="w-3.5 h-3.5" />}
-                                </button>
-
-                                {assetFilterOptions.classes.length > 0 && (
-                                    <>
-                                        <div className="px-3.5 pt-2 pb-1 text-xs text-muted">
-                                            Asset Class
-                                        </div>
-                                        {assetFilterOptions.classes.map((cls) => {
-                                            const key = `CLASS:${cls}`;
-                                            const active = assetFilter === key;
-                                            return (
-                                                <button
-                                                    key={key}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setAssetFilter(key);
-                                                        setIsAssetMenuOpen(false);
-                                                    }}
-                                                    className={`w-full px-3.5 py-1.5 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                                        active
-                                                            ? 'bg-raised text-text font-bold'
-                                                            : 'text-muted hover:bg-raised hover:text-text'
-                                                    }`}
-                                                >
-                                                    <span>{cls}</span>
-                                                    {active && <Check className="w-3.5 h-3.5" />}
-                                                </button>
-                                            );
-                                        })}
-                                    </>
-                                )}
-
-                                {assetFilterOptions.symbols.length > 0 && (
-                                    <>
-                                        <div className="px-3.5 pt-2 pb-1 text-xs text-muted">
-                                            Singolo Strumento
-                                        </div>
-                                        {assetFilterOptions.symbols.map((sym) => {
-                                            const active = assetFilter === sym;
-                                            return (
-                                                <button
-                                                    key={sym}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setAssetFilter(sym);
-                                                        setIsAssetMenuOpen(false);
-                                                    }}
-                                                    className={`w-full px-3.5 py-1.5 text-left text-xs flex items-center justify-between transition cursor-pointer ${
-                                                        active
-                                                            ? 'bg-raised text-text font-bold'
-                                                            : 'text-muted hover:bg-raised hover:text-text'
-                                                    }`}
-                                                >
-                                                    <span>{sym}</span>
-                                                    {active && <Check className="w-3.5 h-3.5" />}
-                                                </button>
-                                            );
-                                        })}
-                                    </>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </header>
+            </PageHeader>
 
             <SmoothViewTransition viewKey={`${timeRange}-${assetFilter}`}>
-                <div className="flex flex-col gap-4">
-                    {/* ================================================================ */}
-                    {/* 2. 4-CARD SLIM KPI GRID                                          */}
-                    {/* ================================================================ */}
-                    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {/* KPI 1: PROFIT FACTOR */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-xs text-muted font-semibold">
-                                PROFIT FACTOR
-                            </span>
+                <div className="flex flex-col gap-3 md:gap-5">
+                    <TileGrid>
+                        <StatTile
+                            label="Profit factor"
+                            value={
+                                analytics.profitFactorNum === Infinity
+                                    ? '∞'
+                                    : formatDecimal(analytics.profitFactorNum ?? 0)
+                            }
+                            icon={Scale}
+                            tone="blue"
+                            note={analytics.profitFactorNote}
+                        />
+                        <StatTile
+                            label="Guadagno medio"
+                            value={formatMoney(analytics.expectancy, true)}
+                            icon={Coins}
+                            tone="teal"
+                            note={`Per operazione, su ${analytics.totalCount}`}
+                        >
+                            <AnimatedNumber
+                                value={convertFromLedger(analytics.expectancy)}
+                                format="currency"
+                                showSign
+                            />
+                        </StatTile>
+                        <StatTile
+                            label="Drawdown massimo"
+                            value={formatMoney(-analytics.maxDrawdownAmt, false)}
+                            icon={TrendingDown}
+                            tone="rose"
+                            note={`${formatPct(-analytics.maxDrawdownPct)} dal picco`}
+                        />
+                        <StatTile
+                            label="Sharpe ratio"
+                            value={hasTrades ? formatDecimal(analytics.sharpeRatio) : '—'}
+                            icon={Gauge}
+                            tone="amber"
+                            note={analytics.sharpeNote}
+                        />
+                    </TileGrid>
 
-                            <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                                {pfDisplay}
-                            </div>
-
-                            <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
-                                <span className="text-muted truncate">
-                                    {analytics.profitFactorGrade.status}
-                                </span>
-                                <span className="px-2 py-0.5 rounded bg-raised border border-transparent text-text font-bold text-xs shrink-0">
-                                    {analytics.profitFactorGrade.badge}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* KPI 2: EXPECTANCY */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-xs text-muted font-semibold">
-                                EXPECTANCY
-                            </span>
-
-                            <div
-                                className={`relative z-10 text-2xl sm:text-[28px] font-semibold tracking-tight tabular-nums my-1 ${
-                                    analytics.expectancy >= 0
-                                        ? 'text-positive'
-                                        : 'text-negative'
-                                }`}
-                            >
-                                <AnimatedNumber
-                                    value={convertFromLedger(analytics.expectancy)}
-                                    format="currency"
-                                    showSign
-                                    colorBySign
-                                />
-                            </div>
-
-                            <div className="relative z-10 flex items-center justify-between gap-2 text-xs text-muted">
-                                <span>Per operazione</span>
-                                <span className=" tabular-nums">
-                                    {analytics.totalCount}{' '}
-                                    {analytics.totalCount === 1 ? 'operazione' : 'operazioni'}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* KPI 3: MAX DRAWDOWN */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-xs text-muted font-semibold">
-                                MAX DRAWDOWN
-                            </span>
-
-                            <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-negative tracking-tight tabular-nums my-1">
-                                <AnimatedNumber
-                                    value={convertFromLedger(
-                                        analytics.maxDrawdownAmt > 0
-                                            ? -analytics.maxDrawdownAmt
-                                            : 0
-                                    )}
-                                    format="currency"
-                                />
-                            </div>
-
-                            <div className="relative z-10 flex items-center justify-between gap-2 text-xs text-muted">
-                                <span className=" tabular-nums">
-                                    {analytics.maxDrawdownPct > 0
-                                        ? `${formatItalianPct(-analytics.maxDrawdownPct, 2, true)} dal picco`
-                                        : '0,00% dal picco'}
-                                </span>
-                                <span className="text-muted font-medium">
-                                    {analytics.drawdownStatus}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* KPI 4: SHARPE RATIO */}
-                        <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[118px]">
-                            <span className="relative z-10 text-xs text-muted font-semibold">
-                                SHARPE RATIO
-                            </span>
-
-                            <div
-                                className={`relative z-10 text-2xl sm:text-[28px] font-semibold tracking-tight tabular-nums my-1 ${
-                                    analytics.sharpeRatio >= 1
-                                        ? 'text-positive'
-                                        : analytics.sharpeRatio >= 0
-                                        ? 'text-text'
-                                        : 'text-negative'
-                                }`}
-                            >
-                                {analytics.totalCount > 0 ? analytics.sharpeRatio.toFixed(2) : '—'}
-                            </div>
-
-                            <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
-                                <span className="text-muted truncate">
-                                    Rendimento aggiustato
-                                </span>
-                                <span
-                                    className={`px-2 py-0.5 rounded font-bold text-xs shrink-0 border ${
-                                        analytics.sharpeBadge.tone === 'emerald'
-                                            ? 'bg-raised border-muted/50 text-text'
-                                            : analytics.sharpeBadge.tone === 'amber'
-                                            ? 'bg-raised border-muted/50 text-text'
-                                            : analytics.sharpeBadge.tone === 'crimson'
-                                            ? 'bg-negative/[0.06] border-negative/30 text-negative'
-                                            : 'bg-raised/50 border-line text-muted'
-                                    }`}
-                                >
-                                    {analytics.sharpeBadge.label}
-                                </span>
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* ================================================================ */}
-                    {/* 3. MIDDLE GRID (65% EQUITY & DRAWDOWN / 35% ASSET CLASS)         */}
-                    {/* ================================================================ */}
-                    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                        {/* LEFT (8/12): EQUITY CURVE & DRAWDOWN */}
-                        <div className="lg:col-span-8 rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-3 min-w-0">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5">
+                        <Card className="lg:col-span-2 flex flex-col">
+                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                                 <div>
-                                    <h2 className="text-xs font-bold text-text">
-                                        EQUITY CURVE &amp; DRAWDOWN
-                                    </h2>
-                                    <p className="text-xs text-muted mt-0.5 tabular-nums">
-                                        {analytics.totalCount > 0
-                                            ? `Evoluzione capitale operativo da ${formatMoney(startingCapital, false)} a ${formatMoney(analytics.endingEquity, false)}`
-                                            : 'Nessuna operazione registrata nel periodo selezionato'}
-                                    </p>
+                                    <CardTitle>Andamento del capitale</CardTitle>
+                                    {hasTrades && (
+                                        <p className="mt-0.5 text-sm text-muted tabular-nums">
+                                            Da {formatMoney(firstPoint.equity, false)} a{' '}
+                                            {formatMoney(lastPoint.equity, false)}
+                                        </p>
+                                    )}
                                 </div>
-
-                                {activeCoord && (
-                                    <div className="px-2.5 py-1 rounded-lg bg-bg border border-transparent text-xs text-text tabular-nums">
-                                        <span className="text-muted">Selected: </span>
-                                        <strong className="text-text">
-                                            {formatMoney(activeCoord.point.equity, false)}
-                                        </strong>
-                                        <span className="text-muted ml-1.5">
-                                            ({activeCoord.point.label})
-                                        </span>
-                                    </div>
+                                {hasTrades && (
+                                    <span className="text-2xl font-semibold tracking-[-0.02em] tabular-nums">
+                                        {formatMoney(lastPoint.equity, false)}
+                                    </span>
                                 )}
                             </div>
-
-                            {chartGeometry && activeCoord ? (
-                                <div className="w-full relative pt-1">
-                                    <svg
-                                        viewBox={`0 0 ${chartGeometry.svgW} ${chartGeometry.svgH}`}
-                                        className="w-full h-[265px] sm:h-[290px] overflow-visible"
-                                        onMouseLeave={() => setHoveredEquityIdx(null)}
+                            {hasTrades ? (
+                                <div className="mt-4 h-[320px] md:h-auto md:min-h-[372px] md:flex-1">
+                                    <EquityChart
+                                        points={chartPoints}
+                                        minSpan={convertFromLedger(startingCapital * 0.08)}
+                                        formatValue={(v) => formatCurrencyAmount(v, baseCurrency)}
+                                        withDrawdown
+                                    />
+                                </div>
+                            ) : (
+                                <div className="min-h-[260px] flex-1 flex flex-col items-center justify-center gap-3 text-[15px] text-muted">
+                                    Nessuna operazione nel periodo scelto
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setTimeRange('ALL');
+                                            setAssetFilter('ALL');
+                                        }}
+                                        className={CARD_BUTTON}
                                     >
-                                        <defs>
-                                            <linearGradient
-                                                id="statsEqAreaGrad"
-                                                x1="0"
-                                                y1="0"
-                                                x2="0"
-                                                y2="1"
-                                            >
-                                                <stop
-                                                    offset="0%"
-                                                    stopColor="rgb(var(--positive))"
-                                                    stopOpacity="0.28"
-                                                />
-                                                <stop
-                                                    offset="100%"
-                                                    stopColor="rgb(var(--positive))"
-                                                    stopOpacity="0"
-                                                />
-                                            </linearGradient>
-                                            <linearGradient
-                                                id="statsDdAreaGrad"
-                                                x1="0"
-                                                y1="0"
-                                                x2="0"
-                                                y2="1"
-                                            >
-                                                <stop
-                                                    offset="0%"
-                                                    stopColor="rgb(var(--negative))"
-                                                    stopOpacity="0.06"
-                                                />
-                                                <stop
-                                                    offset="100%"
-                                                    stopColor="rgb(var(--negative))"
-                                                    stopOpacity="0.34"
-                                                />
-                                            </linearGradient>
-                                        </defs>
-
-                                        {/* Horizontal Equity Gridlines & Y-Axis Labels */}
-                                        {chartGeometry.yTicks.map((tick, idx) => (
-                                            <g key={idx}>
-                                                <line
-                                                    x1={chartGeometry.padLeft}
-                                                    y1={tick.y}
-                                                    x2={chartGeometry.svgW - chartGeometry.padRight}
-                                                    y2={tick.y}
-                                                    stroke="rgb(var(--line))"
-                                                    strokeDasharray="3 4"
-                                                />
-                                                <text
-                                                    x={chartGeometry.padLeft - 10}
-                                                    y={tick.y + 3.5}
-                                                    textAnchor="end"
-                                                    className="fill-current text-xs tabular-nums"
-                                                >
-                                                    {baseCurrency.symbol}
-                                                    {Math.round(
-                                                        convertFromLedger(tick.val)
-                                                    ).toLocaleString('it-IT')}
-                                                </text>
-                                            </g>
-                                        ))}
-
-                                        {/* Equity Area & Smooth Line */}
-                                        <path
-                                            d={chartGeometry.eqAreaPath}
-                                            fill="url(#statsEqAreaGrad)"
-                                        />
-                                        <path
-                                            d={chartGeometry.eqLinePath}
-                                            fill="none"
-                                            stroke="rgb(var(--positive))"
-                                            strokeWidth="2.2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-
-                                        {/* Active Point Vertical Hairline */}
-                                        <line
-                                            x1={activeCoord.x}
-                                            y1={chartGeometry.eqTop}
-                                            x2={activeCoord.x}
-                                            y2={chartGeometry.ddBottom}
-                                            stroke="rgb(var(--line))"
-                                            strokeDasharray="3 3"
-                                        />
-
-                                        {/* Interactive Nodes & X-Axis Labels */}
-                                        {chartGeometry.eqCoords.map((c) => {
-                                            const isActive = c.idx === activeCoord.idx;
-                                            const total = chartGeometry.eqCoords.length;
-                                            const step = total > 8 ? Math.ceil(total / 7) : 1;
-                                            const showXLabel =
-                                                c.idx === 0 ||
-                                                c.idx === total - 1 ||
-                                                c.idx % step === 0;
-
-                                            return (
-                                                <g
-                                                    key={c.idx}
-                                                    onMouseEnter={() => setHoveredEquityIdx(c.idx)}
-                                                    onClick={() => setHoveredEquityIdx(c.idx)}
-                                                    className="cursor-pointer"
-                                                >
-                                                    {/* Larger invisible hover hitbox */}
-                                                    <rect
-                                                        x={c.x - 20}
-                                                        y={chartGeometry.eqTop}
-                                                        width={40}
-                                                        height={
-                                                            chartGeometry.ddBottom -
-                                                            chartGeometry.eqTop
-                                                        }
-                                                        fill="transparent"
-                                                    />
-
-                                                    {isActive && (
-                                                        <circle
-                                                            cx={c.x}
-                                                            cy={c.y}
-                                                            r="9"
-                                                            fill="rgb(var(--positive))"
-                                                            fillOpacity="0.22"
-                                                        />
-                                                    )}
-                                                    <circle
-                                                        cx={c.x}
-                                                        cy={c.y}
-                                                        r={isActive ? 4.5 : 3}
-                                                        fill={isActive ? 'rgb(var(--positive))' : 'rgb(var(--bg))'}
-                                                        stroke="rgb(var(--positive))"
-                                                        strokeWidth="2"
-                                                    />
-
-                                                    {showXLabel && (
-                                                        <text
-                                                            x={c.x}
-                                                            y={chartGeometry.eqBottom + 16}
-                                                            textAnchor="middle"
-                                                            className="fill-current text-xs"
-                                                        >
-                                                            {c.point.dateShort}
-                                                        </text>
-                                                    )}
-                                                </g>
-                                            );
-                                        })}
-
-                                        {/* Drawdown Sub-Panel Divider & Zero Line */}
-                                        <line
-                                            x1={chartGeometry.padLeft}
-                                            y1={chartGeometry.ddTop}
-                                            x2={chartGeometry.svgW - chartGeometry.padRight}
-                                            y2={chartGeometry.ddTop}
-                                            stroke="rgb(var(--negative) / 0.28)"
-                                        />
-                                        <line
-                                            x1={chartGeometry.padLeft}
-                                            y1={chartGeometry.ddBottom}
-                                            x2={chartGeometry.svgW - chartGeometry.padRight}
-                                            y2={chartGeometry.ddBottom}
-                                            stroke="rgb(var(--line))"
-                                            strokeDasharray="3 4"
-                                        />
-
-                                        {/* Drawdown Y-Axis Labels */}
-                                        <text
-                                            x={chartGeometry.padLeft - 10}
-                                            y={chartGeometry.ddTop + 3.5}
-                                            textAnchor="end"
-                                            className="fill-current text-xs tabular-nums"
-                                        >
-                                            0,00%
-                                        </text>
-                                        <text
-                                            x={chartGeometry.padLeft - 10}
-                                            y={chartGeometry.ddBottom + 3.5}
-                                            textAnchor="end"
-                                            className="fill-current text-xs tabular-nums"
-                                        >
-                                            -{chartGeometry.maxDdScale.toFixed(2).replace('.', ',')}%
-                                        </text>
-
-                                        {/* Drawdown Area & Stepped Red Line */}
-                                        <path
-                                            d={chartGeometry.ddAreaPath}
-                                            fill="url(#statsDdAreaGrad)"
-                                        />
-                                        <path
-                                            d={chartGeometry.ddLinePath}
-                                            fill="none"
-                                            stroke="rgb(var(--negative))"
-                                            strokeWidth="1.8"
-                                            strokeLinejoin="round"
-                                        />
-
-                                        {/* Drawdown Active Indicator Dot */}
-                                        <circle
-                                            cx={activeCoord.x}
-                                            cy={activeCoord.ddY}
-                                            r="3.2"
-                                            fill="rgb(var(--negative))"
-                                        />
-                                    </svg>
-                                </div>
-                            ) : (
-                                <div className="h-[260px] rounded-xl bg-surface border border-transparent flex flex-col items-center justify-center gap-2 text-muted text-xs">
-                                    <BarChart3 className="w-6 h-6 text-muted" />
-                                    <span>Nessun dato equity nel periodo selezionato</span>
-                                    {(timeRange !== 'TUTTO' || assetFilter !== 'ALL') && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setTimeRange('TUTTO');
-                                                setAssetFilter('ALL');
-                                            }}
-                                            className="mt-1 px-3 py-1 rounded-lg bg-raised border border-transparent text-text hover:bg-raised transition cursor-pointer"
-                                        >
-                                            Mostra tutto lo storico
-                                        </button>
-                                    )}
+                                        Mostra tutto lo storico
+                                    </button>
                                 </div>
                             )}
-                        </div>
+                        </Card>
 
-                        {/* RIGHT (4/12): PERFORMANCE PER ASSET CLASS */}
-                        <div className="lg:col-span-4 rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-xs font-bold text-text">
-                                    PERFORMANCE PER ASSET CLASS
-                                </h2>
-                                <span
-                                    className={`text-sm font-bold tabular-nums shrink-0 ${
-                                        analytics.totalPnl >= 0
-                                            ? 'text-positive'
-                                            : 'text-negative'
-                                    }`}
-                                >
-                                    {formatMoney(analytics.totalPnl, true)}
-                                </span>
-                            </div>
-
-                            {analytics.assetClassList.length > 0 ? (
-                                <div className="flex-1 flex flex-col justify-center gap-4">
-                                    {analytics.assetClassList.map((cat) => {
-                                        const positive = cat.pnl >= 0;
-                                        const barWidthPct = Math.max(
-                                            8,
-                                            Math.round(
-                                                (Math.abs(cat.pnl) / analytics.maxAbsClassPnl) *
-                                                    100
-                                            )
-                                        );
-
-                                        return (
-                                            <div key={cat.name} className="space-y-1.5">
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <div className="text-sm font-bold text-text truncate">
-                                                            {cat.name}
-                                                        </div>
-                                                        <div className="text-xs text-muted tabular-nums">
-                                                            {cat.count}{' '}
-                                                            {cat.count === 1
-                                                                ? 'operazione'
-                                                                : 'operazioni'}{' '}
-                                                            • WR {cat.winRatePct.toFixed(0)}%
-                                                        </div>
+                        <Card className="flex flex-col">
+                            <CardTitle>Per tipo di mercato</CardTitle>
+                            <ul className="mt-5 mb-5 space-y-6">
+                                {analytics.assetClassList.map((cat) => {
+                                    const look = CLASS_LOOK[cat.name];
+                                    const ClassIcon = look.icon;
+                                    return (
+                                        <li key={cat.name}>
+                                            <div className="flex items-center gap-3">
+                                                <ToneCircle tone={look.tone}>
+                                                    <ClassIcon className="w-[18px] h-[18px]" />
+                                                </ToneCircle>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="text-[15px] font-medium truncate">
+                                                        {classLabel(cat.name)}
                                                     </div>
-
-                                                    <div className="text-right tabular-nums shrink-0">
-                                                        <div
-                                                            className={`text-sm font-bold ${
-                                                                positive
-                                                                    ? 'text-positive'
-                                                                    : 'text-negative'
-                                                            }`}
-                                                        >
-                                                            {formatMoney(cat.pnl, true)}
-                                                        </div>
-                                                        <div
-                                                            className={`text-xs font-semibold ${
-                                                                positive
-                                                                    ? 'text-positive'
-                                                                    : 'text-negative'
-                                                            }`}
-                                                        >
-                                                            {formatItalianPct(cat.avgRoi, 2)}
-                                                        </div>
+                                                    <div className="text-sm text-muted">
+                                                        {countText(cat.count)},{' '}
+                                                        {formatPct(cat.winRatePct, 0, false)} vinte
                                                     </div>
                                                 </div>
-
-                                                <div className="h-2 w-full rounded-full bg-raised overflow-hidden">
+                                                <div className="text-right tabular-nums">
                                                     <div
-                                                        className={`h-full rounded-full transition-all duration-500 ${
-                                                            positive
-                                                                ? 'bg-positive'
-                                                                : 'bg-negative'
-                                                        }`}
-                                                        style={{ width: `${barWidthPct}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ) : (
-                                <div className="flex-1 min-h-[180px] flex items-center justify-center text-xs text-muted">
-                                    Nessuna categoria nel periodo
-                                </div>
-                            )}
-                        </div>
-                    </section>
-
-                    {/* ================================================================ */}
-                    {/* 4. BOTTOM ROW — 3 EQUAL OBSIDIAN GLASS CARDS                     */}
-                    {/* ================================================================ */}
-                    <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-                        {/* CARD 1: PERFORMANCE PER GIORNO */}
-                        <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-h-[210px]">
-                            <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-xs font-bold text-text">
-                                    PERFORMANCE PER GIORNO
-                                </h2>
-                                <span className="text-xs text-muted truncate">
-                                    Miglior giorno:{' '}
-                                    <strong className="text-text">
-                                        {analytics.bestDay ? analytics.bestDay.full : '—'}
-                                    </strong>
-                                </span>
-                            </div>
-
-                            <div className="flex-1 flex flex-col justify-end">
-                                {/* Bidirectional Zero-Baseline Bar Chart */}
-                                <div className="relative h-28 flex items-stretch justify-between gap-2 px-2">
-                                    {/* Subtle horizontal zero baseline */}
-                                    <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-line" />
-
-                                    {analytics.visibleDays.map((day) => {
-                                        const hasData = day.count > 0;
-                                        const isPositive = day.pnl >= 0;
-                                        const barPct = hasData
-                                            ? Math.max(
-                                                  16,
-                                                  Math.round(
-                                                      (Math.abs(day.pnl) /
-                                                          analytics.maxAbsDayPnl) *
-                                                          92
-                                                  )
-                                              )
-                                            : 0;
-                                        const isHovered = hoveredDayKey === day.short;
-
-                                        return (
-                                            <div
-                                                key={day.short}
-                                                onMouseEnter={() => setHoveredDayKey(day.short)}
-                                                onMouseLeave={() => setHoveredDayKey(null)}
-                                                className="relative flex-1 flex flex-col items-center justify-center h-full cursor-pointer group"
-                                                title={
-                                                    hasData
-                                                        ? `${day.full}: ${formatMoney(day.pnl, true)} (${day.count} op.)`
-                                                        : `${day.full}: nessuna operazione`
-                                                }
-                                            >
-                                                {/* Hover micro tooltip */}
-                                                {isHovered && hasData && (
-                                                    <div className="absolute -top-6 z-20 px-2 py-0.5 rounded bg-bg border border-line text-xs font-bold whitespace-nowrap tabular-nums">
-                                                        <span
-                                                            className={
-                                                                isPositive
-                                                                    ? 'text-positive'
-                                                                    : 'text-negative'
-                                                            }
-                                                        >
-                                                            {formatMoney(day.pnl, true)}
-                                                        </span>
+                                                        className={`text-[15px] font-medium ${signTone(cat.pnl)}`}
+                                                    >
+                                                        {formatMoney(cat.pnl, true)}
                                                     </div>
+                                                    <div className="text-[13px] text-muted">
+                                                        {formatPct(cat.avgRoi)}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <Meter
+                                                className="mt-3"
+                                                color={`rgb(var(--${look.tone}))`}
+                                                pct={Math.max(
+                                                    3,
+                                                    (Math.abs(cat.pnl) / analytics.maxAbsClassPnl) * 100
                                                 )}
-
-                                                {/* Top half (Positive bars) */}
-                                                <div className="w-full h-1/2 flex items-end justify-center pb-[1px]">
-                                                    {hasData && isPositive && (
-                                                        <div
-                                                            className="w-7 sm:w-8 rounded-t-md bg-positive group-hover:bg-positive/90 transition-all duration-300"
-                                                            style={{ height: `${barPct}%` }}
-                                                        />
-                                                    )}
-                                                </div>
-
-                                                {/* Bottom half (Negative bars) */}
-                                                <div className="w-full h-1/2 flex items-start justify-center pt-[1px]">
-                                                    {hasData && !isPositive && (
-                                                        <div
-                                                            className="w-7 sm:w-8 rounded-b-md bg-negative group-hover:bg-negative/90 transition-all duration-300"
-                                                            style={{ height: `${barPct}%` }}
-                                                        />
-                                                    )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
+                                            />
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                            <div className="mt-auto">
+                                {classAdvice && (
+                                    <Note tone="teal" icon={Lightbulb}>
+                                        {classAdvice}
+                                    </Note>
+                                )}
+                                <div className="mt-5 pt-4 border-t border-line flex items-center justify-between gap-3">
+                                    <span className="text-sm text-muted">Totale</span>
+                                    <span
+                                        className={`text-lg font-semibold tabular-nums ${signTone(analytics.totalPnl)}`}
+                                    >
+                                        {formatMoney(analytics.totalPnl, true)}
+                                    </span>
                                 </div>
+                            </div>
+                        </Card>
+                    </div>
 
-                                {/* Day Labels */}
-                                <div className="flex items-center justify-between gap-2 px-2 pt-2">
-                                    {analytics.visibleDays.map((day) => (
-                                        <span
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5">
+                        <Card>
+                            <div className="flex items-center justify-between gap-3">
+                                <CardTitle>Per giorno</CardTitle>
+                                {analytics.bestDay && analytics.bestDay.pnl > 0 && (
+                                    <span className="text-sm text-muted">
+                                        Il migliore:{' '}
+                                        <strong className="font-semibold text-text">
+                                            {analytics.bestDay.full.toLowerCase()}
+                                        </strong>
+                                    </span>
+                                )}
+                            </div>
+                            <ul className="mt-9 grid grid-flow-col auto-cols-fr">
+                                {analytics.visibleDays.map((day) => {
+                                    const isBest = day.short === analytics.bestDay?.short && day.pnl > 0;
+                                    const height = Math.max(4, Math.abs(day.pnl) * dayScale);
+                                    const zeroY = dayMax * dayScale;
+                                    const isShown = hoveredDayKey === day.short || (isBest && !hoveredDayKey);
+                                    return (
+                                        <li
                                             key={day.short}
-                                            className="flex-1 text-center text-xs text-muted"
+                                            onMouseEnter={() => setHoveredDayKey(day.short)}
+                                            onMouseLeave={() => setHoveredDayKey(null)}
+                                            onClick={() => setHoveredDayKey(day.short)}
+                                            className="text-center"
                                         >
-                                            {day.short}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
+                                            <span className="sr-only">
+                                                {day.count > 0
+                                                    ? `${day.full}: ${formatMoney(day.pnl, true)}, ${countText(day.count)}`
+                                                    : `${day.full}: nessuna operazione`}
+                                            </span>
+                                            <div
+                                                className="relative"
+                                                style={{ height: DAY_CHART }}
+                                                aria-hidden="true"
+                                            >
+                                                <span
+                                                    className="absolute inset-x-0 border-t border-line"
+                                                    style={{ top: zeroY }}
+                                                />
+                                                {day.count > 0 ? (
+                                                    <span
+                                                        className={`absolute left-1/2 -translate-x-1/2 w-[26px] rounded-md ${
+                                                            day.pnl >= 0 ? 'bg-blue' : 'bg-rose'
+                                                        }`}
+                                                        style={{
+                                                            height,
+                                                            top: day.pnl >= 0 ? zeroY - height : zeroY
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <span
+                                                        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-muted"
+                                                        style={{ top: zeroY }}
+                                                    />
+                                                )}
+                                                {isShown && day.count > 0 && (
+                                                    <span
+                                                        className="absolute left-1/2 -translate-x-1/2 text-[13px] font-semibold whitespace-nowrap tabular-nums z-10"
+                                                        style={{
+                                                            top:
+                                                                (day.pnl >= 0 ? zeroY - height : zeroY) - 23
+                                                        }}
+                                                    >
+                                                        {shortMoney(day.pnl)}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div
+                                                className="mt-3 text-[13px] text-muted"
+                                                aria-hidden="true"
+                                            >
+                                                {day.short}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </Card>
 
-                        {/* CARD 2: LONG VS SHORT */}
-                        <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-h-[210px]">
-                            <h2 className="text-xs font-bold text-text">
-                                LONG VS SHORT
-                            </h2>
-
-                            <div className="space-y-4">
-                                {/* LONG Row */}
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-                                        <span className="text-text font-semibold">
-                                            LONG ({analytics.longCount}{' '}
-                                            {analytics.longCount === 1
-                                                ? 'Operazione'
-                                                : 'Operazioni'}
-                                            )
-                                        </span>
-                                        <span className={`font-bold ${analytics.longPnl >= 0 ? 'text-positive' : 'text-negative'}`}>
-                                            {analytics.longWinRate.toFixed(0)}% Win •{' '}
-                                            {formatMoney(analytics.longPnl, true)}
-                                        </span>
-                                    </div>
-                                    <div className="h-2.5 w-full rounded-full bg-raised overflow-hidden">
-                                        <div
-                                            className="h-full rounded-full bg-primary transition-all duration-500"
-                                            style={{ width: `${longBarPct}%` }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* SHORT Row */}
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-                                        <span className="text-text font-semibold">
-                                            SHORT ({analytics.shortCount}{' '}
-                                            {analytics.shortCount === 1
-                                                ? 'Operazione'
-                                                : 'Operazioni'}
-                                            )
-                                        </span>
+                        <Card>
+                            <CardTitle>Long e short</CardTitle>
+                            {[
+                                {
+                                    dir: 'LONG',
+                                    color: 'blue',
+                                    pnl: analytics.longPnl,
+                                    count: analytics.longCount,
+                                    winRate: analytics.longWinRate
+                                },
+                                {
+                                    dir: 'SHORT',
+                                    color: 'violet',
+                                    pnl: analytics.shortPnl,
+                                    count: analytics.shortCount,
+                                    winRate: analytics.shortWinRate
+                                }
+                            ].map((side) => (
+                                <div key={side.dir} className="mt-5 first-of-type:mt-4">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <DirectionTag direction={side.dir} />
                                         <span
-                                            className={`font-bold ${
-                                                analytics.shortPnl >= 0
-                                                    ? 'text-positive'
-                                                    : 'text-negative'
-                                            }`}
+                                            className={`text-[15px] font-medium tabular-nums ${signTone(side.pnl)}`}
                                         >
-                                            {analytics.shortWinRate.toFixed(0)}% Win •{' '}
-                                            {formatMoney(analytics.shortPnl, true)}
+                                            {formatMoney(side.pnl, true)}
                                         </span>
                                     </div>
-                                    <div className="h-2.5 w-full rounded-full bg-raised overflow-hidden">
-                                        <div
-                                            className="h-full rounded-full bg-muted transition-all duration-500"
-                                            style={{ width: `${shortBarPct}%` }}
-                                        />
-                                    </div>
+                                    <Meter
+                                        className="mt-3 mb-2"
+                                        pct={side.winRate}
+                                        color={`rgb(var(--${side.color}))`}
+                                    />
+                                    <p className="text-sm text-muted">
+                                        {side.count > 0
+                                            ? `${countText(side.count)}, ${formatPct(side.winRate, 0, false)} vinte`
+                                            : 'Nessuna operazione'}
+                                    </p>
                                 </div>
-                            </div>
+                            ))}
+                        </Card>
 
-                            <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs tabular-nums">
-                                <span className="text-muted">Net Profit:</span>
-                                <strong
-                                    className={
-                                        analytics.totalPnl >= 0
-                                            ? 'text-positive'
-                                            : 'text-negative'
-                                    }
-                                >
-                                    {formatMoney(analytics.totalPnl, true)}
-                                </strong>
-                            </div>
-                        </div>
-
-                        {/* CARD 3: MIGLIORE / PEGGIORE TRADE */}
-                        <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4 min-h-[210px]">
-                            <h2 className="text-xs font-bold text-text">
-                                MIGLIORE / PEGGIORE TRADE
-                            </h2>
-
-                            {analytics.totalCount > 0 ? (
-                                <div className="flex-1 flex flex-col justify-center divide-y divide-line">
-                                    {/* Best Trade Row */}
-                                    <div className="pb-3.5 flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <div className="w-9 h-9 rounded-lg bg-raised border border-transparent flex items-center justify-center shrink-0">
-                                                <TrendingUp className="w-4 h-4 text-text" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <span className="text-xs text-muted block">
-                                                    MIGLIORE
-                                                </span>
-                                                <span className="text-sm font-bold text-text truncate block">
-                                                    {analytics.bestTrade?.asset_pair || '—'}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {analytics.bestTrade && (
-                                            <div className="text-right tabular-nums shrink-0">
-                                                <div className="text-xs sm:text-sm font-bold text-positive">
-                                                    {formatMoney(
-                                                        Number(analytics.bestTrade.pnl) || 0,
-                                                        true
-                                                    )}{' '}
-                                                    <span className="text-xs font-semibold">
-                                                        (
-                                                        {formatItalianPct(
-                                                            Number(analytics.bestTrade.roi ?? 0),
-                                                            2
-                                                        )}
-                                                        )
-                                                    </span>
-                                                </div>
-                                                <div className="text-xs text-muted mt-0.5">
-                                                    {formatShortItalianDate(
-                                                        analytics.bestTrade.created_at
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Worst Trade Row */}
-                                    <div className="pt-3.5 flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <div className="w-9 h-9 rounded-lg bg-negative/[0.06] border border-negative/30 flex items-center justify-center shrink-0">
-                                                <TrendingDown className="w-4 h-4 text-negative" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <span className="text-xs text-muted block">
-                                                    PEGGIORE
-                                                </span>
-                                                <span className="text-sm font-bold text-text truncate block">
-                                                    {analytics.worstTrade?.asset_pair || '—'}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {analytics.worstTrade && (
-                                            <div className="text-right tabular-nums shrink-0">
-                                                <div
-                                                    className={`text-xs sm:text-sm font-bold ${
-                                                        (Number(analytics.worstTrade.pnl) || 0) < 0
-                                                            ? 'text-negative'
-                                                            : 'text-positive'
-                                                    }`}
-                                                >
-                                                    {formatMoney(
-                                                        Number(analytics.worstTrade.pnl) || 0,
-                                                        true
-                                                    )}{' '}
-                                                    <span className="text-xs font-semibold">
-                                                        (
-                                                        {formatItalianPct(
-                                                            Number(analytics.worstTrade.roi ?? 0),
-                                                            2
-                                                        )}
-                                                        )
-                                                    </span>
-                                                </div>
-                                                <div className="text-xs text-muted mt-0.5">
-                                                    {formatShortItalianDate(
-                                                        analytics.worstTrade.created_at
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
+                        <Card>
+                            <CardTitle>Migliore e peggiore</CardTitle>
+                            {hasTrades ? (
+                                <ul className="mt-2 divide-y divide-line">
+                                    {(
+                                        [
+                                            ['Migliore', analytics.bestTrade],
+                                            ['Peggiore', analytics.worstTrade]
+                                        ] as Array<[string, Trade | null]>
+                                    ).map(
+                                        ([label, trade]) =>
+                                            trade && (
+                                                <li key={label} className="py-5 flex items-center gap-3.5">
+                                                    <AssetIcon symbol={trade.asset_pair} />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="text-[15px] font-medium truncate">
+                                                            {trade.asset_pair}
+                                                        </div>
+                                                        <div className="text-[13px] text-muted">
+                                                            {label}, {formatShortDate(trade.created_at)}
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-right tabular-nums">
+                                                        <div
+                                                            className={`text-[15px] font-medium ${signTone(Number(trade.pnl) || 0)}`}
+                                                        >
+                                                            {formatMoney(Number(trade.pnl) || 0, true)}
+                                                        </div>
+                                                        <div className="text-[13px] text-muted">
+                                                            {formatPct(Number(trade.roi ?? 0))}
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            )
+                                    )}
+                                </ul>
                             ) : (
-                                <div className="flex-1 flex items-center justify-center text-xs text-muted">
-                                    Nessuna operazione nel periodo
-                                </div>
+                                <p className="mt-4 text-[15px] text-muted">
+                                    Nessuna operazione nel periodo scelto
+                                </p>
                             )}
-                        </div>
-                    </section>
+                        </Card>
+                    </div>
                 </div>
             </SmoothViewTransition>
-        </div>
+        </Page>
     );
 };
 

@@ -95,27 +95,31 @@ export function buildEquityCurve(
     return { points, maxDrawdownAmt, maxDrawdownPct };
 }
 
-/** Real account balance inside a range: it starts from what earlier trades had left */
+/** Account balance inside a range: it starts from what earlier trades had left */
 export function buildBalanceCurve(
     trades: Trade[],
     startingCapital: number,
     range: EquityRange,
     now = Date.now()
-): EquityCurvePoint[] {
+): EquityCurve {
     const from = rangeStart(range, now);
-    if (from === null) return buildEquityCurve(trades, startingCapital).points;
+    if (from === null) return buildEquityCurve(trades, startingCapital);
 
     const before = trades.filter((t) => timeOf(t) < from);
     const inside = trades.filter((t) => timeOf(t) >= from);
     const opening = startingCapital + before.reduce((sum, t) => sum + pnlOf(t), 0);
-    if (inside.length > 0) return buildEquityCurve(inside, opening, from).points;
+    if (inside.length > 0) return buildEquityCurve(inside, opening, from);
 
     // No trade in the range: the balance did not move
-    return [from, now].map((time) => ({
-        time,
-        date: formatShortDate(time),
-        equity: opening,
-        drawdownPct: 0,
-        asset: null
-    }));
+    return {
+        points: [from, now].map((time) => ({
+            time,
+            date: formatShortDate(time),
+            equity: opening,
+            drawdownPct: 0,
+            asset: null
+        })),
+        maxDrawdownAmt: 0,
+        maxDrawdownPct: 0
+    };
 }
