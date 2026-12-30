@@ -1,36 +1,49 @@
 // ============================================================================
-// TRADYX TAB 6: COACH — TRADING COACH (Obsidian Glass Redesign)
-// (src/components/coach/TradyxAiCopilot.tsx)
-// - Compact Header: ALICE AI • PSYCHOLOGY & RISK / TRADING COACH + Nuova Analisi
-// - 4 Dynamic KPI Cards: Discipline Score, Stato Emotivo / Tilt, Rispetto SL/TP, Adherence al Piano
-// - 2-Column Main Grid (7/5):
-//     Left (7): ALICE AI COACH chat with integrated quick prompts, composer & fullscreen toggle
-//     Right (5): ALERT PSICOLOGICI & INSIGHT + Interactive CHECKLIST PRE-TRADE
-// - Connected to real /api/ai/copilot with TradyxLiveContext & Chain-of-Thought disclosure
+// TRADYX TAB 6: COACH (src/components/coach/TradyxAiCopilot.tsx)
+// Discipline ring and figures, chat with Alice (/api/ai/copilot, with the live
+// context of the user's trades), signals of the day and the pre-trade checklist.
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
-    Bot,
-    Send,
-    Sparkles,
-    ChevronDown,
-    ChevronUp,
-    ShieldCheck,
-    ShieldAlert,
-    AlertTriangle,
-    RefreshCw,
-    Activity,
-    Cpu,
+    Brain,
     Check,
-    TrendingUp,
-    TrendingDown,
+    ChevronDown,
+    CircleCheck,
+    Clock,
+    Flame,
+    HeartPulse,
+    Lightbulb,
+    ListChecks,
+    LucideIcon,
     Maximize2,
     Minimize2,
-    Terminal
+    RefreshCw,
+    SendHorizontal,
+    ShieldAlert,
+    ShieldCheck,
+    Sparkles,
+    TriangleAlert
 } from 'lucide-react';
-import { AnimatedNumber } from '../ui/AnimatedNumber';
+import {
+    Card,
+    CARD_BUTTON,
+    CardTitle,
+    formatPct,
+    HeroCard,
+    ICON_BUTTON,
+    Note,
+    Page,
+    PageHeader,
+    PRIMARY_BUTTON,
+    SECONDARY_BUTTON,
+    signTone,
+    StatTile,
+    Tone,
+    ToneCircle
+} from '../ui/kit';
+import { computeDisciplineScore, countTradesWithErrors, disciplineTitle } from '../../lib/discipline';
 import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import {
@@ -70,19 +83,19 @@ const CHECKLIST_STORAGE_KEY = 'tradyx_pretrade_checklist_v1';
 
 const QUICK_COACH_PROMPTS: Array<{ label: string; prompt: string }> = [
     {
-        label: 'Report Settimanale',
+        label: 'Report settimanale',
         prompt: 'Genera un report settimanale strutturato sui miei trade recenti con Punto di forza, Attenzione e Consiglio operativo.'
     },
     {
-        label: 'Controllo Tilt',
+        label: 'Controllo tilt',
         prompt: 'Esegui un controllo tilt e revenge trading sui miei ultimi trade: rileva eventuali pattern impulsivi e dammi regole protettive.'
     },
     {
-        label: 'Analisi Rischio',
+        label: 'Analisi rischio',
         prompt: 'Analizza il mio risk management attuale (size, drawdown, rispetto SL/TP e R:R medio) rispetto al capitale operativo.'
     },
     {
-        label: 'Valuta Strategia',
+        label: 'Valuta strategia',
         prompt: 'Valuta l’efficacia delle strategie usate nei miei trade recenti: quali funzionano meglio e dove sto perdendo edge?'
     }
 ];
@@ -107,7 +120,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
     return tokens.map((tok, i) => {
         if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
             return (
-                <strong key={i} className="font-bold text-text">
+                <strong key={i} className="font-semibold">
                     {tok.slice(2, -2)}
                 </strong>
             );
@@ -116,7 +129,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
             return (
                 <code
                     key={i}
-                    className="px-1.5 py-0.5 mx-0.5 rounded-md bg-raised border border-transparent text-text text-xs font-bold"
+                    className="px-1.5 py-0.5 mx-0.5 rounded-md bg-raised text-sm font-medium"
                 >
                     {tok.slice(1, -1)}
                 </code>
@@ -165,13 +178,13 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                 blocks.push(
                     <div
                         key={`tbl-${i}`}
-                        className="my-2 overflow-x-auto rounded-xl border border-transparent bg-bg/50"
+                        className="my-2 overflow-x-auto rounded-xl bg-surface"
                     >
-                        <table className="w-full text-left border-collapse text-xs">
+                        <table className="w-full text-left border-collapse text-sm">
                             <thead>
                                 <tr className="border-b border-line bg-raised/50 text-text">
                                     {header.map((cell, ci) => (
-                                        <th key={ci} className="px-2.5 py-1.5 font-bold">
+                                        <th key={ci} className="px-3 py-2 font-bold">
                                             {renderInlineMarkdown(cell)}
                                         </th>
                                     ))}
@@ -181,7 +194,7 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                                 {bodyRows.map((row, ri) => (
                                     <tr key={ri} className="text-text">
                                         {row.map((cell, ci) => (
-                                            <td key={ci} className="px-2.5 py-1.5">
+                                            <td key={ci} className="px-3 py-2">
                                                 {renderInlineMarkdown(cell)}
                                             </td>
                                         ))}
@@ -201,7 +214,7 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
             blocks.push(
                 <h4
                     key={`h-${i}`}
-                    className="text-xs sm:text-[13px] font-bold text-text tracking-tight pt-1"
+                    className="text-[15px] font-semibold pt-1"
                 >
                     {renderInlineMarkdown(headingMatch[2])}
                 </h4>
@@ -222,9 +235,9 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                     {listItems.map((item, idx) => (
                         <li
                             key={idx}
-                            className="flex items-start gap-2 text-xs sm:text-[13px] text-text leading-relaxed"
+                            className="flex items-start gap-2 text-[15px] leading-relaxed"
                         >
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mt-1.5" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mt-[9px]" />
                             <span>{renderInlineMarkdown(item)}</span>
                         </li>
                     ))}
@@ -245,9 +258,9 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                     {listItems.map((item, idx) => (
                         <li
                             key={idx}
-                            className="flex items-start gap-2 text-xs sm:text-[13px] text-text leading-relaxed"
+                            className="flex items-start gap-2 text-[15px] leading-relaxed"
                         >
-                            <span className="text-xs font-bold text-text shrink-0 mt-0.5">
+                            <span className="font-semibold shrink-0 tabular-nums">
                                 {idx + 1}.
                             </span>
                             <span>{renderInlineMarkdown(item)}</span>
@@ -259,7 +272,7 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
         }
 
         blocks.push(
-            <p key={`p-${i}`} className="text-xs sm:text-[13px] text-text leading-relaxed">
+            <p key={`p-${i}`} className="text-[15px] leading-relaxed">
                 {renderInlineMarkdown(line)}
             </p>
         );
@@ -319,7 +332,7 @@ export const TradyxAiCopilot: React.FC = () => {
         }
     }, [checklistChecked]);
 
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const streamRef = useRef<HTMLDivElement>(null);
     const messagesRef = useRef<CopilotMessage[]>([]);
     messagesRef.current = messages;
 
@@ -367,23 +380,8 @@ export const TradyxAiCopilot: React.FC = () => {
         const revengeCount = liveContext.biasTelemetry.revengeTrading.countWithin10MinAfterLoss || 0;
         const tiltMult = liveContext.biasTelemetry.tiltOversizing.sizeMultiplierAfterLoss || 1;
         const overtradeAlert = liveContext.biasTelemetry.overtrading.isAlert;
-        const errorTradesCount = safeTrades.filter(
-            (t) => Array.isArray(t.errors) && t.errors.length > 0
-        ).length;
-        const errorPenalty = total > 0 ? Math.round((errorTradesCount / total) * 18) : 0;
-        const disciplineScore = Math.max(
-            24,
-            Math.min(
-                98,
-                Math.round(
-                    96 -
-                        revengeCount * 12 -
-                        (tiltMult > 1.25 ? 12 : 0) -
-                        (overtradeAlert ? 10 : 0) -
-                        Math.min(12, Math.round(errorPenalty * 0.4))
-                )
-            )
-        );
+        const errorTradesCount = countTradesWithErrors(safeTrades);
+        const disciplineScore = computeDisciplineScore(safeTrades, liveContext.biasTelemetry);
 
         // Compare discipline error ratio between recent half vs earlier half
         const chronological = [...safeTrades].sort(
@@ -405,22 +403,16 @@ export const TradyxAiCopilot: React.FC = () => {
         // 2. Emotional / Tilt status
         const emotionalLabel =
             liveContext.biasTelemetry.emotionalStatusLabel === 'Allerta'
-                ? 'RISCHIO'
+                ? 'Rischio alto'
                 : liveContext.biasTelemetry.emotionalStatusLabel === 'Cautela'
-                ? 'ATTENZIONE'
-                : 'CONTROLLATO';
-        const emotionalTone: 'emerald' | 'amber' | 'crimson' =
-            emotionalLabel === 'RISCHIO'
-                ? 'crimson'
-                : emotionalLabel === 'ATTENZIONE'
-                ? 'amber'
-                : 'emerald';
+                ? 'Attenzione'
+                : 'Controllato';
         const emotionalNote =
             revengeCount > 0
-                ? `${revengeCount} ingressi ravvicinati post-loss`
+                ? `${revengeCount} ${revengeCount === 1 ? 'ingresso' : 'ingressi'} subito dopo una perdita`
                 : overtradeAlert
-                ? 'Frequenza elevata • Rallenta'
-                : 'Nessun overtrading • Calmo';
+                ? 'Troppi trade, rallenta'
+                : 'Nessun eccesso di trade';
 
         // 3. SL / TP Protection Ratio
         const protectedCount = safeTrades.filter((t) => {
@@ -462,7 +454,7 @@ export const TradyxAiCopilot: React.FC = () => {
                 losses.reduce((s, t) => s + Math.abs(Number(t.pnl)), 0) / losses.length;
             if (avgLoss > 0) avgRR = avgWin / avgLoss;
         }
-        const avgRRLabel = avgRR !== null ? `1:${avgRR.toFixed(1)}` : 'N/D';
+        const avgRRLabel = avgRR !== null ? `1\u00a0:\u00a0${avgRR.toFixed(1).replace('.', ',')}` : null;
 
         // Best & Worst trades for live insights & initial Alice briefing
         const bestTrade =
@@ -476,10 +468,10 @@ export const TradyxAiCopilot: React.FC = () => {
 
         // Best trading session window from timestamps
         const sessionBuckets = [
-            { label: '08:00–12:00 CET', start: 8, end: 12, pnl: 0, count: 0 },
-            { label: '12:00–14:00 CET', start: 12, end: 14, pnl: 0, count: 0 },
-            { label: '14:00–18:00 CET', start: 14, end: 18, pnl: 0, count: 0 },
-            { label: '18:00–23:59 CET', start: 18, end: 24, pnl: 0, count: 0 }
+            { label: 'le 8:00 e le 12:00', start: 8, end: 12, pnl: 0, count: 0 },
+            { label: 'le 12:00 e le 14:00', start: 12, end: 14, pnl: 0, count: 0 },
+            { label: 'le 14:00 e le 18:00', start: 14, end: 18, pnl: 0, count: 0 },
+            { label: 'le 18:00 e le 24:00', start: 18, end: 24, pnl: 0, count: 0 }
         ];
         for (const t of safeTrades) {
             const d = new Date(t.created_at);
@@ -510,7 +502,6 @@ export const TradyxAiCopilot: React.FC = () => {
             disciplineScore,
             disciplineDelta,
             emotionalLabel,
-            emotionalTone,
             emotionalNote,
             protectedCount,
             slTpPct,
@@ -564,8 +555,12 @@ export const TradyxAiCopilot: React.FC = () => {
 
     // Smooth auto-scroll on new messages
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages, isThinking]);
+        // Only the chat moves: the page stays where the user left it
+        const stream = streamRef.current;
+        if (!stream || messages.length === 0) return;
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        stream.scrollTo({ top: stream.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
+    }, [messages, isThinking, isChatFullscreen]);
 
     // Send real query to /api/ai/copilot
     const sendMessage = useCallback(
@@ -711,90 +706,75 @@ export const TradyxAiCopilot: React.FC = () => {
         }
     }, [pendingCopilotRequest, isThinking, consumePendingCopilotRequest, sendMessage]);
 
-    const lastAssistantIdx = useMemo(() => {
-        for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
-            if (messages[idx].role === 'assistant') return idx;
+    const lastAssistantIdx = messages.reduce((last, m, i) => (m.role === 'assistant' ? i : last), -1);
+
+    /** Sends the question again, in place of the failed attempt */
+    const retryMessage = (failedId: string) => {
+        const failedAt = messages.findIndex((m) => m.id === failedId);
+        for (let i = failedAt - 1; i >= 0; i -= 1) {
+            if (messages[i].role !== 'user') continue;
+            const question = messages[i];
+            const kept = messages.filter((m) => m.id !== failedId && m.id !== question.id);
+            messagesRef.current = kept;
+            setMessages(kept);
+            void sendMessage(question.content);
+            return;
         }
-        return -1;
-    }, [messages]);
+    };
 
-    const traderInitial = (settings.protocolName || settings.email || 'R')
-        .trim()
-        .charAt(0)
-        .toUpperCase();
+    const maxRiskText = `${settings.formatMoney(coachStats.maxRiskAmt, false)}`;
+    const maxRiskPctText = `${coachStats.maxRiskPct.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%`;
 
-    // Checklist items built dynamically with the user's real risk threshold
-    const checklistItems = useMemo(
-        () => [
-            {
-                id: 'htf',
-                label: 'Trend HTF confermato (Timeframe 1H/4H concorde)'
-            },
-            {
-                id: 'risk',
-                label: `Rischio <= ${settings.formatMoney(coachStats.maxRiskAmt, false)} (${coachStats.maxRiskPct.toFixed(2).replace('.', ',')}% max del capitale)`
-            },
-            {
-                id: 'macro',
-                label: 'Nessun evento macro impattante nei prossimi 15 min'
-            },
-            {
-                id: 'mental',
-                label: 'Stato mentale lucido, calmo e distaccato dal PnL'
-            }
-        ],
-        [settings, coachStats.maxRiskAmt, coachStats.maxRiskPct]
-    );
+    const checklistItems = [
+        { id: 'htf', label: 'Trend confermato su 1 ora e 4 ore' },
+        { id: 'risk', label: `Rischio entro ${maxRiskText}, ${maxRiskPctText} del capitale` },
+        { id: 'macro', label: 'Nessun evento macro nei prossimi 15 minuti' },
+        { id: 'mental', label: 'Mente lucida e calma' }
+    ];
+    const satisfiedCount = checklistItems.filter((item) => checklistChecked[item.id]).length;
+    const isReady = satisfiedCount === checklistItems.length;
 
-    const satisfiedCount = checklistItems.filter((item) => !!checklistChecked[item.id]).length;
+    const hasTiltRisk = coachStats.revengeCount > 0 || coachStats.tiltMult > 1.25;
+    const signals: Array<{ title: string; body: string; tone: Tone; icon: LucideIcon }> = [
+        {
+            title: 'Disciplina',
+            body: `Stop loss rispettati in ${coachStats.protectedCount} trade su ${coachStats.total}`,
+            tone: 'teal',
+            icon: ShieldCheck
+        },
+        {
+            title: 'Rischio tilt',
+            body:
+                coachStats.revengeCount > 0
+                    ? 'Sei rientrato subito dopo una perdita: fai 15 minuti di pausa'
+                    : coachStats.tiltMult > 1.25
+                    ? 'Aumenti la quantità dopo una perdita: torna alla misura normale'
+                    : coachStats.bestTrade
+                    ? 'Fai 15 minuti di pausa dopo un grosso guadagno'
+                    : 'Mantieni la stessa quantità dopo una serie positiva',
+            tone: hasTiltRisk ? 'rose' : 'amber',
+            icon: Flame
+        },
+        {
+            title: 'Orario migliore',
+            body: `Rendi di più tra ${coachStats.bestSessionLabel}`,
+            tone: 'blue',
+            icon: Clock
+        },
+        {
+            title: 'Pazienza',
+            body:
+                coachStats.revengeCount === 0
+                    ? 'Nessun trade impulsivo di recente'
+                    : `${coachStats.revengeCount} ${
+                          coachStats.revengeCount === 1 ? 'trade impulsivo' : 'trade impulsivi'
+                      } di recente: riduci la quantità nel prossimo`,
+            tone: 'violet',
+            icon: Brain
+        }
+    ];
 
-    // Psychological Insights built strictly from real trades & live telemetry
-    const psychAlerts = useMemo(() => {
-        const bestWinStr = coachStats.bestTrade
-            ? settings.formatMoney(Number(coachStats.bestTrade.pnl) || 0, true)
-            : null;
-        return [
-            {
-                tag: 'DISCIPLINA',
-                tagClass:
-                    'bg-raised border-muted/50 text-text',
-                title: 'Disciplina Esecutiva:',
-                body: `Stop Loss rispettati al ${coachStats.slTpPct}% su ${coachStats.protectedCount} di ${coachStats.total} trade.`
-            },
-            {
-                tag: 'RISCHIO TILT',
-                tagClass:
-                    coachStats.revengeCount > 0 || coachStats.tiltMult > 1.25
-                        ? 'bg-negative/[0.06] border-negative/30 text-negative'
-                        : 'bg-raised border-muted/50 text-text',
-                title:
-                    coachStats.revengeCount > 0
-                        ? 'Revenge Alert:'
-                        : 'Overconfidence Risk:',
-                body:
-                    coachStats.revengeCount > 0
-                        ? `Rilevati ${coachStats.revengeCount} ingressi entro 10m da uno stop loss. Applica cooldown 15m.`
-                        : bestWinStr
-                        ? `Pausa di 15m raccomandata dopo big win (${bestWinStr}).`
-                        : 'Mantieni costante la size dopo una serie positiva.'
-            },
-            {
-                tag: 'TIMING',
-                tagClass: 'bg-raised border-muted/50 text-text',
-                title: 'Orario Migliore:',
-                body: `Performance massima nella fascia ${coachStats.bestSessionLabel}.`
-            },
-            {
-                tag: 'PSICHE',
-                tagClass: 'bg-raised border-muted/50 text-text',
-                title: 'Pazienza:',
-                body:
-                    coachStats.revengeCount === 0
-                        ? 'Nessun trade impulsivo rilevato nelle sessioni recenti.'
-                        : `Indice size post-loss a ${coachStats.tiltMult.toFixed(2)}x: riduci la leva sul trade successivo.`
-            }
-        ];
-    }, [coachStats, settings]);
+    const directionWord = (direction: string) => (direction === 'SHORT' ? 'short' : 'long');
 
     const handleResetSession = () => {
         setMessages([]);
@@ -802,668 +782,456 @@ export const TradyxAiCopilot: React.FC = () => {
         void checkServerHealth();
     };
 
-    // Shared ALICE AI COACH Header
-    const renderChatHeader = (expanded: boolean) => (
-        <div className="px-4 sm:px-5 py-3.5 border-b border-line bg-bg flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-raised border border-transparent flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 text-text" />
-                </div>
-                <div className="min-w-0">
-                    <h2 className="text-xs sm:text-sm font-semibold text-text truncate">
-                        ALICE AI COACH
-                    </h2>
-                    <span className="text-xs text-muted block truncate">
-                        Sessione attiva • Alice AI v2.4
-                        {messages.length > 0 ? ` • ${messages.length} msg` : ''}
-                    </span>
+    const bubble = 'rounded-[18px] rounded-tl-md bg-bg px-4 py-4 md:px-[22px] md:py-5';
+
+    const summaryRow = (icon: LucideIcon, color: string, title: string, body: React.ReactNode) => {
+        const Icon = icon;
+        return (
+            <div className="flex gap-3">
+                <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${color}`} aria-hidden="true" />
+                <div>
+                    <div className="font-semibold">{title}</div>
+                    <div>{body}</div>
                 </div>
             </div>
+        );
+    };
 
-            <button
-                type="button"
-                onClick={() => setIsChatFullscreen((v) => !v)}
-                title={expanded ? 'Riduci chat (Esc)' : 'Espandi chat'}
-                aria-label={expanded ? 'Riduci chat' : 'Espandi chat'}
-                className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 ${
-                    expanded
-                        ? 'bg-raised hover:bg-raised border-muted/50 text-text'
-                        : 'bg-bg hover:bg-raised border-line hover:border-muted/50 text-muted hover:text-text'
-                }`}
-            >
-                {expanded ? (
-                    <>
-                        <Minimize2 className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline text-xs">Riduci</span>
-                    </>
-                ) : (
-                    <Maximize2 className="w-3.5 h-3.5" />
-                )}
-            </button>
-        </div>
-    );
-
-    // Shared Scrollable Messages Stream
-    const renderMessagesStream = () => (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 scrollbar-thin">
-            {/* Initial Dynamic Live Audit Briefing Card (shown until user starts chatting) */}
-            {messages.length === 0 && (
-                <div className="space-y-4 animate-in fade-in duration-150">
-                    {/* Diagnostic Notice if Gemini key is not yet configured */}
-                    {(health.status === 'MISSING_KEY' || health.status === 'ERROR') && (
-                        <div className="p-3.5 rounded-xl bg-raised/50 border border-transparent text-xs space-y-1">
-                            <div className="flex items-center gap-2 text-text font-bold text-xs">
-                                <Terminal className="w-3.5 h-3.5 shrink-0" />
-                                <span>
-                                    {health.status === 'MISSING_KEY'
-                                        ? 'GEMINI_API_KEY non configurata su Vercel'
-                                        : 'Diagnostica /api/ai/copilot'}
-                                </span>
-                            </div>
-                            <p className="text-xs text-text leading-relaxed">
-                                {health.errorDetail}
-                            </p>
-                        </div>
-                    )}
-
-                    {/* Live Structured Telemetry Summary in Alice AI style */}
-                    <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-raised border border-transparent flex items-center justify-center shrink-0 mt-0.5">
-                            <Bot className="w-4 h-4 text-text" />
-                        </div>
-
-                        <div className="flex-1 min-w-0 rounded-2xl rounded-tl-sm bg-bg border border-transparent border-l-2 border-l-primary p-4 space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-text">Alice AI</span>
-                                <span className="text-xs text-muted">
-                                    Sintesi live • {coachStats.total} operazioni
-                                </span>
-                            </div>
-
-                            <p className="text-xs sm:text-[13px] text-text leading-relaxed">
-                                Analisi completata sui {coachStats.total} trade più recenti (
-                                <strong className="text-text tabular-nums">
-                                    {settings.formatMoney(coachStats.totalPnl, true)}
-                                </strong>{' '}
-                                netti,{' '}
-                                <strong className="text-text tabular-nums">
-                                    {coachStats.winRate.toFixed(0)}% win rate
-                                </strong>
-                                ):
-                            </p>
-
-                            <div className="space-y-2 text-xs sm:text-[13px] text-text leading-relaxed">
-                                {coachStats.bestTrade && (
-                                    <p>
-                                        <span className="text-text font-bold">
-                                            ✓ Punto di forza:
-                                        </span>{' '}
-                                        Ottima esecuzione su{' '}
-                                        <strong className="text-text">
-                                            {coachStats.bestTrade.asset_pair}{' '}
-                                            {coachStats.bestTrade.direction}
-                                        </strong>{' '}
-                                        (
-                                        <span className="text-text tabular-nums">
-                                            {settings.formatMoney(
-                                                Number(coachStats.bestTrade.pnl) || 0,
-                                                true
-                                            )}
-                                        </span>
-                                        ). Rischio iniziale gestito con disciplina.
-                                    </p>
-                                )}
-
-                                {coachStats.worstTrade && (
-                                    <p>
-                                        <span className="text-text font-bold">
-                                            ▲ Attenzione:
-                                        </span>{' '}
-                                        Perdita maggiore su{' '}
-                                        <strong className="text-text">
-                                            {coachStats.worstTrade.asset_pair}{' '}
-                                            {coachStats.worstTrade.direction}
-                                        </strong>{' '}
-                                        (
-                                        <span className="text-negative tabular-nums">
-                                            {settings.formatMoney(
-                                                Number(coachStats.worstTrade.pnl) || 0,
-                                                true
-                                            )}
-                                        </span>
-                                        ). Verifica conferma strutturale prima dell&apos;ingresso.
-                                    </p>
-                                )}
-
-                                <p>
-                                    <span className="text-text font-bold">• Consiglio:</span>{' '}
-                                    Mantieni il tetto di rischio a{' '}
-                                    <strong className="text-text tabular-nums">
-                                        {settings.formatMoney(coachStats.maxRiskAmt, false)} (
-                                        {coachStats.maxRiskPct.toFixed(2).replace('.', ',')}%)
-                                    </strong>
-                                    . Non sovradimensionare le posizioni dopo una striscia positiva.
-                                </p>
-                            </div>
-
-                            <p className="text-xs text-muted pt-1">
-                                La disciplina esecutiva complessiva è al{' '}
-                                <strong className="text-text tabular-nums">
-                                    {coachStats.disciplineScore}%
-                                </strong>
-                                . Quale aspetto vuoi approfondire?
-                            </p>
-                        </div>
-                    </div>
+    const renderChat = (expanded: boolean) => (
+        <>
+            <div className="flex items-center gap-3 shrink-0">
+                <span
+                    className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 text-white bg-[linear-gradient(140deg,#8b62f0,#2f5af0)]"
+                    aria-hidden="true"
+                >
+                    <Sparkles className="w-5 h-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <CardTitle>Alice</CardTitle>
+                    <p className="text-sm text-muted">Il tuo coach AI</p>
                 </div>
-            )}
+                <button
+                    type="button"
+                    onClick={() => setIsChatFullscreen(!expanded)}
+                    aria-label={expanded ? 'Riduci la chat' : 'Apri la chat a tutto schermo'}
+                    title={expanded ? 'Riduci' : 'A tutto schermo'}
+                    className={ICON_BUTTON}
+                >
+                    {expanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+            </div>
 
-            {/* Live Conversation Thread */}
-            {messages.map((msg, msgIdx) => {
-                if (msg.role === 'user') {
-                    return (
-                        <div key={msg.id} className="flex flex-col items-end gap-1">
-                            <div className="flex items-start justify-end gap-2.5 max-w-[90%]">
-                                <div className="rounded-2xl rounded-br-sm px-4 py-2.5 bg-surface border border-transparent text-text">
-                                    <p className="text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap">
-                                        {msg.content}
-                                    </p>
-                                </div>
-                                <div className="w-7 h-7 rounded-full bg-raised border border-transparent text-xs font-bold text-text flex items-center justify-center shrink-0 mt-0.5">
-                                    {traderInitial}
-                                </div>
-                            </div>
-                            <span className="text-xs text-muted pr-10">
-                                {msg.timestamp}
-                            </span>
-                        </div>
-                    );
-                }
+            <div
+                ref={streamRef}
+                role="log"
+                aria-label="Conversazione con Alice"
+                tabIndex={0}
+                className="relative flex-1 min-h-0 overflow-y-auto space-y-4 text-[15px] leading-relaxed scrollbar-thin"
+            >
+                {(health.status === 'MISSING_KEY' || health.status === 'ERROR') && messages.length === 0 && (
+                    <Note
+                        tone="amber"
+                        icon={TriangleAlert}
+                        action={
+                            <button
+                                type="button"
+                                onClick={() => void checkServerHealth()}
+                                className="shrink-0 min-h-[44px] md:min-h-0 -my-2.5 md:my-0 font-semibold underline underline-offset-4 cursor-pointer"
+                            >
+                                Riprova
+                            </button>
+                        }
+                    >
+                        Alice non può rispondere in questo momento. Il riepilogo qui sotto resta aggiornato.
+                    </Note>
+                )}
 
-                if (msg.role === 'diagnostic') {
-                    return (
-                        <div key={msg.id} className="flex justify-start">
-                            <div className="w-full rounded-xl p-3.5 bg-negative/[0.06] border border-negative/30 space-y-1.5">
-                                <div className="flex items-center gap-2 text-negative text-xs font-bold">
-                                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                                    <span>
-                                        {msg.errorCode === 'MISSING_KEY'
-                                            ? 'GEMINI_API_KEY non configurata lato server'
-                                            : 'Errore chiamata Gemini Neural Core'}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-negative leading-relaxed">
+                <div className={`${bubble} space-y-4`}>
+                    <p>
+                        {coachStats.total === 1
+                            ? 'Ho analizzato il tuo ultimo trade'
+                            : `Ho analizzato i tuoi ${coachStats.total} trade più recenti`}
+                        :{' '}
+                        <strong className={`font-semibold tabular-nums ${signTone(coachStats.totalPnl)}`}>
+                            {settings.formatMoney(coachStats.totalPnl, true)}
+                        </strong>{' '}
+                        netti e {formatPct(coachStats.winRate, 0, false)} di trade vinti.
+                    </p>
+                    {coachStats.bestTrade &&
+                        summaryRow(
+                            CircleCheck,
+                            'text-positive',
+                            'Punto di forza',
+                            <>
+                                Ottima esecuzione su {coachStats.bestTrade.asset_pair}{' '}
+                                {directionWord(coachStats.bestTrade.direction)},{' '}
+                                {settings.formatMoney(Number(coachStats.bestTrade.pnl) || 0, true)}. Rischio
+                                iniziale gestito bene.
+                            </>
+                        )}
+                    {coachStats.worstTrade &&
+                        summaryRow(
+                            TriangleAlert,
+                            'text-amber',
+                            'Attenzione',
+                            <>
+                                La perdita maggiore è {coachStats.worstTrade.asset_pair}{' '}
+                                {directionWord(coachStats.worstTrade.direction)},{' '}
+                                {settings.formatMoney(Number(coachStats.worstTrade.pnl) || 0, true)}. Aspetta
+                                la conferma prima di entrare.
+                            </>
+                        )}
+                    {summaryRow(
+                        Lightbulb,
+                        'text-blue',
+                        'Consiglio',
+                        <>
+                            Mantieni il rischio a {maxRiskText} ({maxRiskPctText}). Non aumentare la quantità
+                            dopo una serie positiva.
+                        </>
+                    )}
+                </div>
+
+                {messages.map((msg, msgIdx) => {
+                    if (msg.role === 'user') {
+                        return (
+                            <div key={msg.id} className="flex justify-end" title={msg.timestamp}>
+                                <p className="max-w-[86%] rounded-[18px] rounded-br-md bg-primary text-on-primary px-[18px] py-3 whitespace-pre-wrap break-words">
                                     {msg.content}
                                 </p>
-                                <span className="block text-xs text-negative">
-                                    {msg.timestamp} · Diagnostica trasparente
-                                </span>
                             </div>
-                        </div>
-                    );
-                }
+                        );
+                    }
 
-                const isExpanded = !!expandedThinkingIds[msg.id];
-                const stateStyle =
-                    msg.detectedState === 'HIGH_EMOTIONAL_RISK'
-                        ? 'bg-negative/[0.06] border-negative/30 text-negative'
-                        : 'bg-raised border-muted/50 text-text';
+                    if (msg.role === 'diagnostic') {
+                        return (
+                            <Note
+                                key={msg.id}
+                                tone="amber"
+                                icon={TriangleAlert}
+                                role="alert"
+                                action={
+                                    <button
+                                        type="button"
+                                        disabled={isThinking}
+                                        onClick={() => retryMessage(msg.id)}
+                                        className="shrink-0 min-h-[44px] md:min-h-0 -my-2.5 md:my-0 font-semibold underline underline-offset-4 cursor-pointer disabled:opacity-50"
+                                    >
+                                        Riprova
+                                    </button>
+                                }
+                            >
+                                Alice non è riuscita a rispondere.
+                            </Note>
+                        );
+                    }
 
-                return (
-                    <div key={msg.id} className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-raised border border-transparent flex items-center justify-center shrink-0 mt-0.5">
-                            <Bot className="w-4 h-4 text-text" />
-                        </div>
-
-                        <div className="flex-1 min-w-0 space-y-2.5">
-                            <div className="rounded-2xl rounded-tl-sm p-4 bg-bg border border-transparent border-l-2 border-l-primary space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold text-text">
-                                        Alice AI
-                                    </span>
-                                    <span className="text-xs text-muted">
-                                        {msg.modelUsed || 'gemini-2.5'} · {msg.timestamp}
-                                    </span>
-                                </div>
-
+                    const isExpanded = !!expandedThinkingIds[msg.id];
+                    const insight = msg.keyInsightCard;
+                    return (
+                        <div key={msg.id} className="space-y-2.5" title={msg.timestamp}>
+                            <div className={`${bubble} w-fit max-w-full md:max-w-[92%] space-y-3.5 break-words`}>
                                 <MarkdownReply markdown={msg.content} />
 
-                                {msg.keyInsightCard && (
-                                    <div
-                                        className={`p-3 rounded-xl border space-y-1.5 ${stateStyle}`}
+                                {insight && (
+                                    <Note
+                                        tone={
+                                            msg.detectedState === 'HIGH_EMOTIONAL_RISK'
+                                                ? 'rose'
+                                                : msg.detectedState === 'CAUTION'
+                                                ? 'amber'
+                                                : 'teal'
+                                        }
+                                        icon={
+                                            msg.detectedState === 'HIGH_EMOTIONAL_RISK'
+                                                ? ShieldAlert
+                                                : msg.detectedState === 'CAUTION'
+                                                ? TriangleAlert
+                                                : ShieldCheck
+                                        }
                                     >
-                                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                                            <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                                                {msg.detectedState === 'HIGH_EMOTIONAL_RISK' ? (
-                                                    <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                                                ) : msg.detectedState === 'CAUTION' ? (
-                                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                                                ) : (
-                                                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                                                )}
-                                                <span>{msg.keyInsightCard.title}</span>
-                                            </span>
-                                            <span className="px-2 py-0.5 rounded-md bg-bg/50 text-xs font-bold">
-                                                {msg.keyInsightCard.bias_or_metric}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs leading-snug">
-                                            {msg.keyInsightCard.recommended_action}
-                                        </p>
-                                    </div>
+                                        <div className="font-semibold">{insight.title}</div>
+                                        {insight.bias_or_metric && <div>{insight.bias_or_metric}</div>}
+                                        <div className="mt-1">{insight.recommended_action}</div>
+                                    </Note>
                                 )}
 
                                 {msg.thinkingProcess && msg.thinkingProcess.length > 0 && (
-                                    <div className="pt-2 border-t border-line">
+                                    <div>
                                         <button
                                             type="button"
+                                            aria-expanded={isExpanded}
                                             onClick={() =>
                                                 setExpandedThinkingIds((prev) => ({
                                                     ...prev,
                                                     [msg.id]: !prev[msg.id]
                                                 }))
                                             }
-                                            className="inline-flex items-center gap-1.5 text-xs text-text hover:text-text transition cursor-pointer"
+                                            className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text cursor-pointer"
                                         >
-                                            <Cpu className="w-3 h-3" />
-                                            <span>
-                                                Processo di Ragionamento AI (
-                                                {msg.thinkingProcess.length} step)
-                                            </span>
-                                            {isExpanded ? (
-                                                <ChevronUp className="w-3 h-3" />
-                                            ) : (
-                                                <ChevronDown className="w-3 h-3" />
-                                            )}
+                                            Come ci è arrivata
+                                            <ChevronDown
+                                                className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                                                aria-hidden="true"
+                                            />
                                         </button>
-
                                         {isExpanded && (
-                                            <div className="mt-2 p-3 rounded-xl bg-bg border border-transparent space-y-1.5">
-                                                {msg.thinkingProcess.map((step, sIdx) => (
-                                                    <div
-                                                        key={sIdx}
-                                                        className="flex items-start gap-2 text-xs text-muted leading-relaxed"
-                                                    >
-                                                        <span className="text-text font-bold shrink-0">
-                                                            [{sIdx + 1}]
-                                                        </span>
-                                                        <span>
-                                                            {step.replace(/^\d+[.)]\s*/, '')}
-                                                        </span>
-                                                    </div>
+                                            <ol className="mt-2 space-y-1.5 pl-5 list-decimal text-sm text-muted">
+                                                {msg.thinkingProcess.map((step, i) => (
+                                                    <li key={i}>{step.replace(/^\d+[.)]\s*/, '')}</li>
                                                 ))}
-                                            </div>
+                                            </ol>
                                         )}
                                     </div>
                                 )}
                             </div>
 
                             {msgIdx === lastAssistantIdx &&
+                                !isThinking &&
                                 msg.suggestedFollowups &&
-                                msg.suggestedFollowups.length > 0 &&
-                                !isThinking && (
-                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                        {msg.suggestedFollowups.map((follow, fIdx) => (
+                                msg.suggestedFollowups.length > 0 && (
+                                    <div className="flex flex-wrap gap-2">
+                                        {msg.suggestedFollowups.map((follow) => (
                                             <button
-                                                key={fIdx}
+                                                key={follow}
                                                 type="button"
                                                 onClick={() => void sendMessage(follow)}
-                                                className="px-3 py-1.5 rounded-xl bg-raised/50 hover:bg-raised border border-transparent hover:border-muted/50 text-xs text-text hover:text-text transition text-left cursor-pointer inline-flex items-center gap-1.5"
+                                                className={`${CARD_BUTTON} !h-auto min-h-[44px] md:min-h-[38px] py-2 !whitespace-normal text-left`}
                                             >
-                                                <Sparkles className="w-3 h-3 text-text shrink-0" />
-                                                <span>{follow}</span>
+                                                {follow}
                                             </button>
                                         ))}
                                     </div>
                                 )}
                         </div>
-                    </div>
-                );
-            })}
+                    );
+                })}
 
-            {isThinking && (
-                <div className="flex items-start gap-3 animate-in fade-in">
-                    <div className="w-8 h-8 rounded-full bg-raised border border-transparent flex items-center justify-center shrink-0">
-                        <RefreshCw className="w-3.5 h-3.5 text-text animate-spin" />
+                {isThinking && (
+                    <div className={`${bubble} w-fit !py-3.5 flex items-center gap-2.5 text-muted`} role="status">
+                        <RefreshCw className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
+                        Alice sta leggendo i tuoi trade
                     </div>
-                    <div className="px-4 py-2.5 rounded-2xl bg-bg border border-transparent text-xs text-muted flex items-center gap-2">
-                        <Activity className="w-3.5 h-3.5 text-text animate-pulse" />
-                        <span>Alice AI sta analizzando telemetria, bias e macro...</span>
-                    </div>
-                </div>
-            )}
-
-            <div ref={messagesEndRef} />
-        </div>
-    );
-
-    // Shared Bottom Quick Prompts + Input Composer
-    const renderChatComposer = (autoFocusInput = false) => (
-        <div className="shrink-0 border-t border-line bg-bg px-4 sm:px-5 py-3.5 space-y-2.5">
-            {/* Quick Prompt Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                {QUICK_COACH_PROMPTS.map((chip) => (
-                    <button
-                        key={chip.label}
-                        type="button"
-                        disabled={isThinking}
-                        onClick={() => void sendMessage(chip.prompt)}
-                        className="px-3 py-1 rounded-full bg-surface hover:bg-raised border border-transparent hover:border-muted/50 text-xs font-medium text-muted hover:text-text transition cursor-pointer shrink-0 disabled:opacity-40"
-                    >
-                        {chip.label}
-                    </button>
-                ))}
+                )}
             </div>
 
-            {/* Message Input + Emerald Send Button */}
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    void sendMessage();
-                }}
-                className="flex items-center gap-2.5"
-            >
-                <input
-                    type="text"
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Chiedi ad Alice AI sul tuo trading..."
-                    autoFocus={autoFocusInput}
-                    className="flex-1 h-11 px-4 rounded-xl bg-bg border border-transparent text-text text-xs sm:text-[13px] placeholder:text-muted focus:border-primary focus:outline-none transition-colors"
-                />
-                <button
-                    type="submit"
-                    disabled={!inputText.trim() || isThinking}
-                    className="w-11 h-11 rounded-xl bg-primary hover:bg-primary/90 text-on-primary flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 transition-all active:scale-95"
-                    aria-label="Invia messaggio ad Alice AI"
+            <div className="shrink-0 space-y-3.5">
+                <div className="flex gap-2 overflow-x-auto no-scrollbar md:flex-wrap -mx-4 px-4 md:mx-0 md:px-0">
+                    {QUICK_COACH_PROMPTS.map((chip) => (
+                        <button
+                            key={chip.label}
+                            type="button"
+                            disabled={isThinking}
+                            onClick={() => void sendMessage(chip.prompt)}
+                            className={`${CARD_BUTTON} md:!h-[38px] shrink-0`}
+                        >
+                            {chip.label}
+                        </button>
+                    ))}
+                </div>
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void sendMessage();
+                    }}
+                    className="flex items-center gap-2.5"
                 >
-                    <Send className="w-4 h-4" />
-                </button>
-            </form>
-        </div>
+                    <input
+                        type="text"
+                        value={inputText}
+                        onChange={(e) => setInputText(e.target.value)}
+                        aria-label="Messaggio per Alice"
+                        placeholder="Chiedi ad Alice qualcosa sul tuo trading"
+                        autoFocus={expanded}
+                        className="min-w-0 flex-1 h-[50px] px-4 rounded-xl bg-bg text-[15px] text-text placeholder:text-muted text-ellipsis"
+                    />
+                    <button
+                        type="submit"
+                        disabled={!inputText.trim() || isThinking}
+                        aria-label="Invia"
+                        className={`${PRIMARY_BUTTON} !w-[50px] !h-[50px] !p-0 shrink-0`}
+                    >
+                        <SendHorizontal className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                </form>
+            </div>
+        </>
     );
 
+    const delta = coachStats.disciplineDelta;
+
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
-            {/* ======================================================================== */}
-            {/* 1. COMPACT PAGE HEADER                                                   */}
-            {/* ======================================================================== */}
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                <div className="min-w-0">
-                    <span className="text-xs text-muted font-semibold block">
-                        ALICE AI • PSYCHOLOGY &amp; RISK
-                    </span>
-                    <div className="flex items-center gap-3 flex-wrap mt-0.5">
-                        <h1 className="text-xl sm:text-2xl font-semibold text-text tracking-tight">
-                            TRADING COACH
-                        </h1>
-                        <button
-                            type="button"
-                            onClick={() => void checkServerHealth()}
-                            className="px-2.5 py-0.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition bg-raised border-muted/50 text-text"
-                            title="Verifica connessione modello AI"
-                        >
-                            <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                    health.status === 'OK' || health.status === 'CHECKING'
-                                        ? 'bg-primary animate-pulse'
-                                        : 'bg-muted'
-                                }`}
-                            />
-                            <span>
-                                {health.status === 'OK'
-                                    ? 'Modello Attivo'
-                                    : health.status === 'CHECKING'
-                                    ? 'Connessione...'
-                                    : 'Modello Attivo'}
-                            </span>
-                        </button>
-                    </div>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={handleResetSession}
-                    className="h-[38px] px-4 rounded-xl bg-bg hover:bg-raised border border-transparent text-xs font-semibold text-text hover:text-text inline-flex items-center gap-2 transition cursor-pointer active:scale-[0.98] self-start sm:self-auto"
-                >
-                    <RefreshCw className="w-3.5 h-3.5 text-muted" />
-                    <span>Nuova Analisi</span>
+        <Page>
+            <PageHeader title="Coach" subtitle="Alice analizza i tuoi trade e ti aiuta a restare lucido">
+                <button type="button" onClick={handleResetSession} className={SECONDARY_BUTTON}>
+                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                    Nuova analisi
                 </button>
-            </header>
+            </PageHeader>
 
-            {/* ======================================================================== */}
-            {/* 2. 4-CARD SLIM KPI GRID                                                  */}
-            {/* ======================================================================== */}
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* KPI 1: DISCIPLINE SCORE */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[114px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        DISCIPLINE SCORE
-                    </span>
-
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                        <AnimatedNumber
-                            value={coachStats.disciplineScore}
-                            format="percent"
-                            decimals={0}
-                        />
-                    </div>
-
-                    <div className="relative z-10 flex items-center gap-1.5 text-xs text-muted tabular-nums">
-                        <span>
-                            {coachStats.disciplineScore >= 85
-                                ? 'Ottimale'
-                                : coachStats.disciplineScore >= 65
-                                ? 'Discreto'
-                                : 'Da migliorare'}
-                        </span>
-                        <span>•</span>
-                        <span
-                            className={`inline-flex items-center gap-1 font-semibold ${
-                                coachStats.disciplineDelta >= 0
-                                    ? 'text-positive'
-                                    : 'text-negative'
-                            }`}
-                        >
-                            {coachStats.disciplineDelta >= 0 ? '+' : ''}
-                            {coachStats.disciplineDelta}% vs prec.
-                            {coachStats.disciplineDelta >= 0 ? (
-                                <TrendingUp className="w-3 h-3" />
-                            ) : (
-                                <TrendingDown className="w-3 h-3" />
-                            )}
+            {/* 1. Discipline and figures */}
+            <div className="grid grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-3 md:gap-5">
+                <HeroCard
+                    aria-label="Disciplina"
+                    className="col-span-2 lg:col-span-1 md:!px-[26px] md:!py-5 flex items-center gap-5"
+                >
+                    <div className="relative w-28 h-28 shrink-0">
+                        <svg viewBox="0 0 112 112" className="w-full h-full -rotate-90" aria-hidden="true">
+                            <circle
+                                cx="56"
+                                cy="56"
+                                r="47"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeOpacity="0.24"
+                                strokeWidth="10"
+                            />
+                            <circle
+                                cx="56"
+                                cy="56"
+                                r="47"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="10"
+                                strokeLinecap="round"
+                                pathLength={100}
+                                strokeDasharray={`${coachStats.disciplineScore} 100`}
+                            />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[25px] font-semibold tracking-[-0.02em] tabular-nums">
+                            {coachStats.disciplineScore}%
                         </span>
                     </div>
+                    <div className="min-w-0">
+                        <h2 className="text-xl font-semibold tracking-[-0.02em]">
+                            {disciplineTitle(coachStats.disciplineScore)}
+                        </h2>
+                        <p className="mt-1 text-[14.5px] hero-muted">
+                            {delta === 0
+                                ? 'Stabile rispetto al periodo precedente'
+                                : `${formatPct(delta, 0)} rispetto al periodo precedente`}
+                        </p>
+                    </div>
+                </HeroCard>
+                <div className="col-span-2 lg:col-span-1 grid">
+                    <StatTile
+                        label="Stato emotivo"
+                        value={coachStats.emotionalLabel}
+                        note={coachStats.emotionalNote}
+                        icon={HeartPulse}
+                        tone="amber"
+                    />
                 </div>
+                <StatTile
+                    label="Stop rispettati"
+                    value={`${coachStats.slTpPct}%`}
+                    note={`${coachStats.protectedCount} trade protetti su ${coachStats.total}`}
+                    icon={ShieldCheck}
+                    tone="teal"
+                />
+                <StatTile
+                    label="Aderenza al piano"
+                    value={`${coachStats.planAdherencePct}%`}
+                    note={
+                        coachStats.avgRRLabel
+                            ? `Rischio / rendimento ${coachStats.avgRRLabel}`
+                            : 'Rischio / rendimento non disponibile'
+                    }
+                    icon={ListChecks}
+                    tone="violet"
+                />
+            </div>
 
-                {/* KPI 2: STATO EMOTIVO / TILT */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[114px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        STATO EMOTIVO / TILT
-                    </span>
+            {/* 2. Chat, signals and checklist */}
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3 md:gap-5">
+                <Card className="flex flex-col gap-[18px] h-[min(680px,calc(100dvh-160px))] min-h-[520px] md:h-[697px] lg:h-0 lg:min-h-full">
+                    {!isChatFullscreen && renderChat(false)}
+                </Card>
 
-                    <div
-                        className={`relative z-10 text-2xl sm:text-[26px] font-semibold tracking-tight my-1 ${
-                            coachStats.emotionalTone === 'emerald'
-                                ? 'text-text'
-                                : coachStats.emotionalTone === 'amber'
-                                ? 'text-text'
-                                : 'text-negative'
-                        }`}
-                    >
-                        {coachStats.emotionalLabel}
-                    </div>
+                <div className="flex flex-col gap-3 md:gap-5 min-w-0">
+                    <Card className="flex-1">
+                        <CardTitle>Segnali di oggi</CardTitle>
+                        <ul className="mt-2 divide-y divide-line">
+                            {signals.map((signal) => {
+                                const SignalIcon = signal.icon;
+                                return (
+                                    <li key={signal.title} className="min-h-[70px] py-3 flex items-center gap-3.5">
+                                        <ToneCircle tone={signal.tone}>
+                                            <SignalIcon className="w-[18px] h-[18px]" />
+                                        </ToneCircle>
+                                        <div className="min-w-0">
+                                            <div className="text-[15px] font-medium">{signal.title}</div>
+                                            <div className="text-sm text-muted">{signal.body}</div>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </Card>
 
-                    <div className="relative z-10 text-xs text-muted truncate">
-                        {coachStats.emotionalNote}
-                    </div>
-                </div>
-
-                {/* KPI 3: RISPETTO SL / TP */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[114px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        RISPETTO SL / TP
-                    </span>
-
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                        <AnimatedNumber value={coachStats.slTpPct} format="percent" decimals={0} />
-                    </div>
-
-                    <div className="relative z-10 text-xs text-muted tabular-nums">
-                        {coachStats.protectedCount} su {coachStats.total} trade protetti
-                    </div>
-                </div>
-
-                {/* KPI 4: ADHERENCE AL PIANO */}
-                <div className="relative overflow-hidden rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between min-h-[114px]">
-                    <span className="relative z-10 text-xs text-muted font-semibold">
-                        ADHERENCE AL PIANO
-                    </span>
-
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-semibold text-text tracking-tight tabular-nums my-1">
-                        <AnimatedNumber
-                            value={coachStats.planAdherencePct}
-                            format="percent"
-                            decimals={0}
-                        />
-                    </div>
-
-                    <div className="relative z-10 text-xs text-muted tabular-nums">
-                        R:R Medio {coachStats.avgRRLabel}
-                    </div>
-                </div>
-            </section>
-
-            {/* ======================================================================== */}
-            {/* 3. MAIN 2-COLUMN GRID (7 COLS CHAT / 5 COLS ALERTS + CHECKLIST)          */}
-            {/* ======================================================================== */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* LEFT (7/12): ALICE AI COACH CONVERSATIONAL PANEL */}
-                <div className="lg:col-span-7 min-w-0 rounded-xl bg-surface border border-transparent flex flex-col h-[580px] sm:h-[620px] lg:h-[640px] overflow-hidden">
-                    {renderChatHeader(false)}
-                    {renderMessagesStream()}
-                    {renderChatComposer(false)}
-                </div>
-
-                {/* RIGHT (5/12): 2 STACKED CARDS (ALERT PSICOLOGICI & CHECKLIST PRE-TRADE) */}
-                <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
-                    {/* CARD 1: ALERT PSICOLOGICI & INSIGHT */}
-                    <div className="rounded-xl bg-surface border border-transparent p-5 flex flex-col gap-4">
-                        <div>
-                            <h2 className="text-xs font-bold text-text">
-                                ALERT PSICOLOGICI &amp; INSIGHT
-                            </h2>
-                            <p className="text-xs text-muted mt-0.5">
-                                Monitoraggio real-time psicologia del trading
-                            </p>
+                    <Card>
+                        <div className="flex items-center justify-between gap-3">
+                            <CardTitle>Prima di entrare</CardTitle>
+                            <span className="tone-blue tint-strong text-link rounded-lg px-2.5 py-1 text-[13px] font-semibold tabular-nums">
+                                {satisfiedCount} su {checklistItems.length}
+                            </span>
                         </div>
-
-                        <div className="space-y-3">
-                            {psychAlerts.map((item) => (
-                                <div
-                                    key={item.tag}
-                                    className="flex items-start gap-2.5 text-xs sm:text-[13px] leading-relaxed"
-                                >
-                                    <span
-                                        className={`px-2 py-0.5 rounded-md border text-xs font-bold shrink-0 mt-0.5 ${item.tagClass}`}
+                        <div className="mt-3 mb-4">
+                            {checklistItems.map((item) => {
+                                const checked = !!checklistChecked[item.id];
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={checked}
+                                        onClick={() =>
+                                            setChecklistChecked((prev) => ({
+                                                ...prev,
+                                                [item.id]: !prev[item.id]
+                                            }))
+                                        }
+                                        className="w-full min-h-[44px] py-1.5 flex items-center gap-3 text-left text-[15px] cursor-pointer"
                                     >
-                                        {item.tag}
-                                    </span>
-                                    <p className="text-muted min-w-0">
-                                        <strong className="text-text font-semibold">
-                                            {item.title}
-                                        </strong>{' '}
-                                        {item.body}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* CARD 2: CHECKLIST PRE-TRADE */}
-                    <div className="flex-1 rounded-xl bg-surface border border-transparent p-5 flex flex-col justify-between gap-4">
-                        <div className="space-y-4">
-                            <div>
-                                <h2 className="text-xs font-bold text-text">
-                                    CHECKLIST PRE-TRADE
-                                </h2>
-                                <p className="text-xs text-muted mt-0.5">
-                                    Verifica i criteri prima di aprire una posizione
-                                </p>
-                            </div>
-
-                            <div className="space-y-2.5">
-                                {checklistItems.map((item) => {
-                                    const checked = !!checklistChecked[item.id];
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() =>
-                                                setChecklistChecked((prev) => ({
-                                                    ...prev,
-                                                    [item.id]: !prev[item.id]
-                                                }))
-                                            }
-                                            className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-raised transition text-left cursor-pointer group"
+                                        <span
+                                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                                                checked
+                                                    ? 'bg-primary text-on-primary'
+                                                    : 'border-[1.5px] border-muted text-transparent'
+                                            }`}
+                                            aria-hidden="true"
                                         >
-                                            <span
-                                                className={`w-5 h-5 rounded-md flex items-center justify-center border transition shrink-0 ${
-                                                    checked
-                                                        ? 'bg-primary border-primary text-on-primary'
-                                                        : 'bg-bg border-line text-transparent group-hover:border-muted/50'
-                                                }`}
-                                            >
-                                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                            </span>
-                                            <span
-                                                className={`text-xs sm:text-[13px] transition ${
-                                                    checked
-                                                        ? 'text-text font-medium'
-                                                        : 'text-muted'
-                                                }`}
-                                            >
-                                                {item.label}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                                            <Check className="w-4 h-4 stroke-[2.5]" />
+                                        </span>
+                                        {item.label}
+                                    </button>
+                                );
+                            })}
                         </div>
-
-                        <div className="pt-3 border-t border-line flex items-center justify-between gap-2 text-xs tabular-nums">
-                            <span className="text-muted">
-                                <strong className="text-text">{satisfiedCount} / 4</strong> criteri
-                                soddisfatti
-                            </span>
-                            <span
-                                className="text-text font-semibold"
-                            >
-                                {satisfiedCount === 4
-                                    ? "• Pronto per l'esecuzione"
-                                    : '• Verifica criteri'}
-                            </span>
-                        </div>
-                    </div>
+                        <Note tone={isReady ? 'positive' : 'amber'} icon={isReady ? CircleCheck : TriangleAlert} role="status">
+                            <strong className="font-semibold">
+                                {isReady ? 'Puoi aprire la posizione' : 'Completa i controlli prima di entrare'}
+                            </strong>
+                        </Note>
+                    </Card>
                 </div>
-            </section>
+            </div>
 
-            {/* ======================================================================== */}
-            {/* FULLSCREEN ALICE AI COACH OVERLAY (Portal -> document.body)              */}
-            {/* ======================================================================== */}
             {isChatFullscreen &&
-                typeof document !== 'undefined' &&
                 createPortal(
-                    <div className="fixed inset-0 z-[9990] bg-bg p-3 sm:p-6 flex flex-col text-text select-none animate-in fade-in duration-150">
-                        <div className="w-full max-w-5xl mx-auto flex-1 min-h-0 flex flex-col rounded-2xl bg-bg border border-transparent overflow-hidden">
-                            {renderChatHeader(true)}
-                            {renderMessagesStream()}
-                            {renderChatComposer(true)}
-                        </div>
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Chat con Alice"
+                        className="fixed inset-0 z-[9990] bg-bg p-3 sm:p-6 flex flex-col text-text"
+                    >
+                        <Card className="max-w-5xl mx-auto flex-1 !min-h-0 flex flex-col gap-[18px]">
+                            {renderChat(true)}
+                        </Card>
                     </div>,
                     document.body
                 )}
-        </div>
+        </Page>
     );
 };
 
