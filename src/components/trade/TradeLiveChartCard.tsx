@@ -1,12 +1,8 @@
 // ============================================================================
-// TRADYX TRADE — CLEAN OBSIDIAN GLASS BROKER CHART TERMINAL
-// (src/components/trade/TradeLiveChartCard.tsx)
-// - Always-mounted `lightweight-charts` v5 canvas (ZERO blocking overlays!)
-// - Keyed by `${selectedAsset.symbol}-${timeframe}` for clean asset/TF resets
-// - Full controls: 1m..ALL, Candele/Linea, zoom (+/-), free pan & left-edge
-//   lazy loading, Torna al live, OHLCV crosshair HUD, EMA7/21, Volume, SL/TP
-// - Real Binance WebSocket ticks (Crypto 24/7) + real server feeds (/api/candles)
-// - Discreet honest header badge ONLY: LIVE WS / LIVE / CHIUSO • Ultima seduta / CACHE
+// TRADYX LIVE CHART (src/components/trade/TradeLiveChartCard.tsx)
+// Always-mounted lightweight-charts canvas, keyed by symbol and interval.
+// Candles or line, zoom, older history on the left edge, back to live, values
+// under the cursor, EMA 7 and 21, volume, stop loss and take profit lines.
 // ============================================================================
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -26,27 +22,32 @@ import {
     type LogicalRange
 } from 'lightweight-charts';
 import {
-    TrendingUp,
-    TrendingDown,
     CandlestickChart,
     LineChart as LineChartIcon,
     Mic,
     Camera,
-    RefreshCw,
     X,
     ChevronDown,
     ZoomIn,
     ZoomOut,
     FastForward,
-    Database,
     Maximize2,
     Minimize2
 } from 'lucide-react';
-import { areaColors, candleColors, chartFrameColors, emaColors, volumeColor } from '../../lib/chartTheme';
+import { areaColors, candleColors, chartFrameColors, chartLocalization, emaColors, volumeColor } from '../../lib/chartTheme';
 import { attachFastZoom, zoomChart, ZOOM_BUTTON_FACTOR } from '../../lib/chartZoom';
 import { themeColor } from '../../lib/theme';
+import {
+    AssetIcon,
+    CARD_BUTTON,
+    CARD_CLASS,
+    formatPct,
+    ICON_BUTTON,
+    pillClass,
+    Segmented,
+    TEXT_LINK
+} from '../ui/kit';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { TradeDirection } from '../../types/trade';
 import { parseOptionalTradeNumber } from '../../utils/tradeMath';
 import { TradeSelectedAsset, formatAssetQuote } from './TradeAssetPickerModal';
 import {
@@ -57,8 +58,7 @@ import {
     fetchTradeCandles,
     isTradeIntraday,
     mergeTradeCandles,
-    subscribeTradeBinanceWs,
-    isTradeWsConnected
+    subscribeTradeBinanceWs
 } from './tradeFeedService';
 import { getMarketStatusInfo } from '../../lib/api-clients/marketHours';
 import { useCurrency, unitToIsoCode } from '../../context/CurrencyContext';
@@ -78,6 +78,17 @@ const TIMEFRAMES: TradeTimeframe[] = [
     '1M',
     'ALL'
 ];
+
+/** Shown name and spoken name, where they differ from the feed code */
+const TIMEFRAME_LABELS: Partial<Record<TradeTimeframe, [string, string]>> = {
+    '1m': ['1m', '1 minuto'],
+    '1D': ['1G', '1 giorno'],
+    '1W': ['1S', '1 settimana'],
+    '1M': ['1M', '1 mese'],
+    ALL: ['Tutto', 'Tutto lo storico']
+};
+
+const CHIP_LABELS: Record<string, string> = { SPX: 'S&P 500', NDX: 'NASDAQ' };
 
 function computeEma(
     bars: TradeCandle[],
@@ -119,41 +130,26 @@ function formatCompactVol(vol: number): string {
     return vol.toFixed(0);
 }
 
-function getAssetMonogram(asset: TradeSelectedAsset): string {
-    if (asset.flag) return asset.flag;
-    const up = asset.symbol.toUpperCase();
-    if (up.startsWith('BTC')) return '₿';
-    if (up.startsWith('ETH')) return 'Ξ';
-    if (up.startsWith('SOL')) return '◎';
-    if (up.startsWith('EUR')) return '€';
-    if (up.startsWith('GBP')) return '£';
-    if (up.startsWith('XAU') || up === 'GOLD') return 'Au';
-    return up.slice(0, 2);
-}
+type FeedTone = 'live' | 'idle' | 'warn' | 'error';
 
-function getHeaderBadge(
+const FEED_DOT: Record<FeedTone, string> = {
+    live: 'bg-positive',
+    idle: 'bg-muted',
+    warn: 'bg-amber',
+    error: 'bg-negative'
+};
+
+function getFeedStatus(
     source: TradeFeedSource,
     marketStatus: 'open' | 'closed',
     barCount: number,
-    isLoading: boolean,
-    isWsLive: boolean
-): { label: string; tone: 'emerald' | 'slate' | 'amber' | 'rose' } {
-    if (isLoading && barCount === 0) {
-        return { label: 'SYNC...', tone: 'slate' };
-    }
-    if (source === 'error' || barCount === 0) {
-        return { label: 'FEED NON DISPONIBILE', tone: 'rose' };
-    }
-    if (source === 'cache') {
-        return { label: 'CACHE', tone: 'amber' };
-    }
-    if (marketStatus === 'closed') {
-        return { label: 'CHIUSO • Ultima seduta', tone: 'slate' };
-    }
-    if (source === 'binance' && isWsLive) {
-        return { label: 'LIVE WS', tone: 'emerald' };
-    }
-    return { label: 'LIVE', tone: 'emerald' };
+    isLoading: boolean
+): { label: string; tone: FeedTone } {
+    if (isLoading && barCount === 0) return { label: 'Collegamento ai prezzi', tone: 'idle' };
+    if (source === 'error' || barCount === 0) return { label: 'Grafico non disponibile', tone: 'error' };
+    if (source === 'cache') return { label: 'Ultimi prezzi salvati', tone: 'warn' };
+    if (marketStatus === 'closed') return { label: 'Ultima seduta', tone: 'idle' };
+    return { label: 'Prezzi in tempo reale', tone: 'live' };
 }
 
 interface ChartMeta {
@@ -431,10 +427,11 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
             height: initHeight,
             layout: {
                 ...frame.layout,
-                fontFamily: 'JetBrains Mono, ui-monospace, monospace',
-                fontSize: 10
+                fontFamily: 'Inter, ui-sans-serif, sans-serif',
+                fontSize: 12
             },
             grid: frame.grid,
+            localization: chartLocalization(Math.min(5, asset.decimals)),
             crosshair: {
                 mode: CrosshairMode.Normal,
                 vertLine: {
@@ -473,7 +470,9 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
 
         const volSeries = chart.addSeries(HistogramSeries, {
             priceFormat: { type: 'volume' },
-            priceScaleId: 'vol'
+            priceScaleId: 'vol',
+            priceLineVisible: false,
+            lastValueVisible: false
         });
         chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
         volSeriesRef.current = volSeries;
@@ -819,47 +818,33 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
 
     return (
         <div
-            className={`relative w-full rounded-xl bg-bg border border-line overflow-hidden ${
-                isFullscreen ? 'flex-1 min-h-[260px]' : 'h-[360px]'
+            className={`relative w-full overflow-hidden flex-1 ${
+                isFullscreen ? 'min-h-[260px]' : 'min-h-[320px] md:min-h-[440px]'
             }`}
         >
-            {/* Always-mounted lightweight-charts v5 canvas — ZERO blocking overlays */}
-            <div ref={containerRef} className="w-full h-full" />
+            {/* Always mounted: nothing covers or blocks the chart */}
+            <div ref={containerRef} className="absolute inset-0" />
 
-            {/* Interactive OHLCV Crosshair HUD */}
             {crosshair && (
-                <div className="pointer-events-none absolute top-2 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-surface border border-line text-[10px] font-mono text-muted flex items-center flex-wrap gap-x-2.5 gap-y-0.5 tabular-nums">
-                    <span className="text-text font-bold">
+                <div className="pointer-events-none absolute top-1 left-1 z-10 max-w-[calc(100%-80px)] px-3 py-1.5 rounded-lg bg-raised text-xs text-muted flex items-center flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
+                    <span className="text-text font-semibold">
                         {formatCrosshairTime(crosshair.time, timeframe)}
                     </span>
+                    {(
+                        [
+                            ['Apertura', crosshair.open],
+                            ['Massimo', crosshair.high],
+                            ['Minimo', crosshair.low],
+                            ['Chiusura', crosshair.close]
+                        ] as const
+                    ).map(([label, value]) => (
+                        <span key={label}>
+                            {label}{' '}
+                            <span className="text-text">{formatAssetQuote(value, asset.decimals)}</span>
+                        </span>
+                    ))}
                     <span>
-                        O <strong className="text-text">{crosshair.open.toFixed(asset.decimals)}</strong>
-                    </span>
-                    <span>
-                        H <strong className="text-positive">{crosshair.high.toFixed(asset.decimals)}</strong>
-                    </span>
-                    <span>
-                        L <strong className="text-negative">{crosshair.low.toFixed(asset.decimals)}</strong>
-                    </span>
-                    <span>
-                        C <strong className="text-text">{crosshair.close.toFixed(asset.decimals)}</strong>
-                    </span>
-                    <span>
-                        Vol <strong className="text-text">{formatCompactVol(crosshair.volume)}</strong>
-                    </span>
-                </div>
-            )}
-
-            {/* Non-blocking subtle EMA legend */}
-            {!crosshair && (
-                <div className="pointer-events-none absolute top-2 left-2.5 z-10 flex items-center gap-2.5 text-[9.5px] font-mono text-muted">
-                    <span className="inline-flex items-center gap-1">
-                        <span className="w-2 h-0.5 bg-cat-1 inline-block" />
-                        EMA 7
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                        <span className="w-2 h-0.5 bg-cat-2 inline-block" />
-                        EMA 21
+                        Volume <span className="text-text">{formatCompactVol(crosshair.volume)}</span>
                     </span>
                 </div>
             )}
@@ -874,8 +859,6 @@ export interface TradeLiveChartCardProps {
     quickChips: string[];
     stopLossStr: string;
     takeProfitStr: string;
-    direction: TradeDirection;
-    onSelectDirection: (dir: TradeDirection) => void;
     onLivePriceTick?: (price: number) => void;
     openPositionsCount: number;
     openPositionSummary?: string;
@@ -895,8 +878,6 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     quickChips,
     stopLossStr,
     takeProfitStr,
-    direction,
-    onSelectDirection,
     onLivePriceTick,
     openPositionsCount,
     openPositionSummary,
@@ -993,22 +974,23 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
     const parsedSl = parseOptionalTradeNumber(stopLossStr);
     const parsedTp = parseOptionalTradeNumber(takeProfitStr);
     const isUp = stats.changePct >= 0;
-    const badge = getHeaderBadge(
+    const feed = getFeedStatus(
         meta.source,
         meta.marketStatus,
         meta.barCount,
-        meta.isLoadingInitial,
-        selectedAsset.category === 'CRYPTO' && isTradeWsConnected()
+        meta.isLoadingInitial
     );
-
-    const badgeToneClass =
-        badge.tone === 'emerald'
-            ? 'bg-raised border-muted/50 text-text'
-            : badge.tone === 'amber'
-            ? 'bg-raised border-muted/50 text-text'
-            : badge.tone === 'rose'
-            ? 'bg-negative/[0.06] border-negative/30 text-negative'
-            : 'bg-raised border-line text-text';
+    const marketText =
+        selectedAsset.category === 'CRYPTO'
+            ? 'mercato aperto 24 ore'
+            : meta.marketStatus === 'open'
+            ? 'mercato aperto'
+            : 'mercato chiuso';
+    const isOpenMarket = meta.marketStatus === 'open';
+    const quote = (value: number, unit?: string) =>
+        value > 0 ? formatAssetQuote(value, selectedAsset.decimals, unit) : '—';
+    const priceText = quote(stats.price, selectedAsset.unit);
+    const changeSign = isUp ? '+' : '−';
 
     const handleStatsFromChart = useCallback(
         (next: { price: number; high: number; low: number; changePct: number; changeAbs: number }) => {
@@ -1020,278 +1002,205 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
     const chartSection = (
         <section
-            className={
-                isChartFullscreen
-                    ? 'w-full flex-1 min-h-0 rounded-2xl bg-bg border border-line p-3.5 sm:p-5 flex flex-col gap-3 overflow-hidden text-text select-none'
-                    : 'w-full min-w-0 rounded-xl bg-surface border border-line p-4 sm:p-5 flex flex-col justify-between gap-4'
-            }
+            aria-label="Grafico"
+            className={`${CARD_CLASS} flex-1 flex flex-col gap-4 md:gap-5 ${
+                isChartFullscreen ? 'min-h-0 overflow-y-auto' : ''
+            }`}
         >
-            {/* TOP ROW: Title + Honest Status Badge + Quick Ticker Chips + Fullscreen Toggle */}
-            <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-text">
-                        LIVE TRADING CHART TERMINAL
-                    </h1>
-
-                    <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[9px] font-mono font-black uppercase ${badgeToneClass}`}
-                    >
-                        <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                                badge.tone === 'emerald'
-                                    ? 'bg-primary animate-pulse'
-                                    : badge.tone === 'amber'
-                                    ? 'bg-primary'
-                                    : badge.tone === 'rose'
-                                    ? 'bg-negative'
-                                    : 'bg-muted'
-                            }`}
-                        />
-                        <span>{badge.label}</span>
-                        {badge.tone === 'rose' && (
-                            <button
-                                type="button"
-                                onClick={() => setReloadNonce((n) => n + 1)}
-                                className="ml-1 hover:text-text cursor-pointer"
-                                title="Riprova caricamento candele"
-                            >
-                                <RefreshCw className="w-2.5 h-2.5" />
-                            </button>
-                        )}
-                    </span>
-
-                    {meta.barCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bg border border-line text-[9px] font-mono text-muted tabular-nums">
-                            <Database className="w-2.5 h-2.5 text-text" />
-                            <span>{meta.barCount} barre</span>
-                        </span>
-                    )}
-
-                    {meta.isLoadingMore && (
-                        <span className="text-[9px] font-mono text-text animate-pulse">
-                            Caricamento storico...
-                        </span>
-                    )}
-                </div>
-
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {/* Quick markets and full screen */}
+            <div className="flex items-start justify-between gap-2.5">
+                <div className="flex gap-2 overflow-x-auto no-scrollbar min-w-0 md:flex-wrap">
                     {quickChips.map((chip) => {
-                        const active = selectedAsset.symbol.toUpperCase() === chip.toUpperCase();
+                        const isActive = selectedAsset.symbol.toUpperCase() === chip.toUpperCase();
                         return (
                             <button
                                 key={chip}
                                 type="button"
+                                aria-pressed={isActive}
                                 onClick={() => onQuickSelectSymbol(chip)}
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border transition cursor-pointer shrink-0 ${
-                                    active
-                                        ? 'bg-raised border-muted/50 text-text'
-                                        : 'bg-bg border-line text-muted hover:text-text'
-                                }`}
+                                className={`${pillClass(isActive, true)} md:!h-9 md:!px-3`}
                             >
-                                {chip}
+                                {CHIP_LABELS[chip] || chip}
                             </button>
                         );
                     })}
-
-                    <button
-                        type="button"
-                        onClick={() => setIsChartFullscreen((v) => !v)}
-                        title={isChartFullscreen ? 'Riduci grafico (Esc)' : 'Espandi grafico'}
-                        aria-label={isChartFullscreen ? 'Riduci grafico' : 'Espandi grafico'}
-                        className={`ml-1 h-7 px-2 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 ${
-                            isChartFullscreen
-                                ? 'bg-raised hover:bg-raised border-muted/50 text-text'
-                                : 'bg-bg hover:bg-raised border-line hover:border-muted/50 text-muted hover:text-text'
-                        }`}
-                    >
-                        {isChartFullscreen ? (
-                            <>
-                                <Minimize2 className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">Riduci</span>
-                            </>
-                        ) : (
-                            <Maximize2 className="w-3.5 h-3.5" />
-                        )}
-                    </button>
                 </div>
+                <button
+                    type="button"
+                    onClick={() => setIsChartFullscreen((v) => !v)}
+                    title={isChartFullscreen ? 'Riduci grafico (Esc)' : 'Espandi grafico'}
+                    aria-label={isChartFullscreen ? 'Riduci grafico' : 'Espandi grafico'}
+                    className={`${ICON_BUTTON} md:!w-9 md:!h-9`}
+                >
+                    {isChartFullscreen ? (
+                        <Minimize2 className="w-4 h-4" />
+                    ) : (
+                        <Maximize2 className="w-4 h-4" />
+                    )}
+                </button>
             </div>
 
-            {/* ASSET HEADER: Clickable Ticker Picker + Real Price + High/Low */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+            {/* Asset and price */}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="flex items-center gap-3.5 min-w-0 max-w-full">
+                    <AssetIcon symbol={selectedAsset.symbol} size="lg" />
+                    <div className="min-w-0">
                         <button
                             type="button"
                             onClick={onOpenAssetPicker}
-                            className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-bg hover:bg-raised border border-line hover:border-muted/50 transition cursor-pointer group"
-                            title="Cambia strumento, mercato o paese"
+                            title="Cambia asset, mercato o paese"
+                            className="max-w-full min-h-[44px] md:min-h-0 inline-flex items-center gap-2 text-lg font-semibold tracking-[-0.01em] cursor-pointer hover:text-link"
                         >
-                            <span className="w-5 h-5 rounded-full bg-primary text-on-primary font-mono font-black text-[10px] flex items-center justify-center shrink-0">
-                                {getAssetMonogram(selectedAsset)}
-                            </span>
-                            <span className="text-sm font-extrabold text-text tracking-tight font-mono">
-                                {selectedAsset.symbol}
-                            </span>
-                            <ChevronDown className="w-3.5 h-3.5 text-text group-hover:translate-y-0.5 transition-transform shrink-0" />
+                            <span className="truncate">{selectedAsset.symbol}</span>
+                            <ChevronDown className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                         </button>
-
-                        <span className="text-xs text-muted truncate">
-                            • {selectedAsset.name}
-                        </span>
-                        <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-raised/50 text-[9px] font-mono text-muted uppercase">
-                            {selectedAsset.exchangeOrCountry}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline gap-2.5 mt-1.5 font-mono tabular-nums flex-wrap">
-                        <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-text tracking-tight">
-                            {stats.price > 0
-                                ? formatAssetQuote(
-                                      stats.price,
-                                      selectedAsset.decimals,
-                                      selectedAsset.unit
-                                  )
-                                : '—'}
-                        </span>
-                        {stats.price > 0 &&
-                            selectedAsset.unit &&
-                            selectedAsset.unit !== '%' &&
-                            unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && (
-                                <span className="text-xs font-mono font-bold text-text tabular-nums">
-                                    ≈{' '}
-                                    {formatCurrency(stats.price, {
-                                        fromCurrency: unitToIsoCode(selectedAsset.unit),
-                                        includeSign: false
-                                    })}
-                                </span>
-                            )}
-                        {stats.price > 0 && (
-                            <span
-                                className={`text-xs sm:text-sm font-bold ${
-                                    isUp ? 'text-positive' : 'text-negative'
-                                }`}
-                            >
-                                {isUp ? '+' : ''}
-                                {stats.changePct.toFixed(2)}% ({isUp ? '+' : '-'}
-                                {formatAssetQuote(
-                                    Math.abs(stats.changeAbs),
-                                    selectedAsset.decimals,
-                                    selectedAsset.unit
-                                )}
-                                )
-                            </span>
-                        )}
+                        <p
+                            className="text-sm text-muted truncate"
+                            title={selectedAsset.exchangeOrCountry.replace(' • ', ', ')}
+                        >
+                            {selectedAsset.name}, {marketText}
+                        </p>
                     </div>
                 </div>
 
-                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-x-4 gap-y-0.5 text-[11px] font-mono tabular-nums shrink-0">
-                    <div className="text-muted">
-                        {meta.marketStatus === 'open' ? '24h High:' : 'Max Seduta:'}{' '}
-                        <strong className="text-text">
-                            {stats.high > 0
-                                ? formatAssetQuote(stats.high, selectedAsset.decimals, selectedAsset.unit)
-                                : '—'}
-                        </strong>
+                <div className="md:text-right tabular-nums">
+                    <div className="text-[28px] md:text-[32px] leading-tight font-semibold tracking-[-0.03em]">
+                        {priceText}
                     </div>
-                    <div className="text-muted">
-                        {meta.marketStatus === 'open' ? '24h Low:' : 'Min Seduta:'}{' '}
-                        <strong className="text-text">
-                            {stats.low > 0
-                                ? formatAssetQuote(stats.low, selectedAsset.decimals, selectedAsset.unit)
-                                : '—'}
-                        </strong>
-                    </div>
-                    <div className="text-muted">
-                        Volume:{' '}
-                        <strong className="text-text">{selectedAsset.volumeDisplay}</strong>
-                    </div>
+                    {stats.price > 0 && (
+                        <div className="text-[15px]">
+                            <span
+                                className={`font-medium ${isUp ? 'text-positive' : 'text-negative'}`}
+                            >
+                                {changeSign}
+                                {quote(Math.abs(stats.changeAbs)).replace('—', '0,00')} (
+                                {formatPct(stats.changePct, 2)})
+                            </span>
+                            {selectedAsset.unit &&
+                                selectedAsset.unit !== '%' &&
+                                unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && (
+                                    <span className="ml-2 text-sm text-muted">
+                                        circa{' '}
+                                        {formatCurrency(stats.price, {
+                                            fromCurrency: unitToIsoCode(selectedAsset.unit),
+                                            includeSign: false
+                                        })}
+                                    </span>
+                                )}
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* TOOLBAR: 1m..ALL + Zoom (+/-) + Torna al live + Linea/Candele */}
-            <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-line">
-                <div className="flex items-center gap-1 font-mono overflow-x-auto no-scrollbar max-w-full">
-                    {TIMEFRAMES.map((tf) => (
-                        <button
-                            key={tf}
-                            type="button"
-                            onClick={() => setTimeframe(tf)}
-                            className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer shrink-0 ${
-                                timeframe === tf
-                                    ? 'bg-raised border-muted/50 text-text'
-                                    : 'bg-bg border-line text-muted hover:text-text'
-                            }`}
-                        >
-                            {tf}
-                        </button>
+            {/* High, low, volume and legend */}
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                <dl className="flex flex-wrap gap-x-6 md:gap-x-9 gap-y-2 text-sm tabular-nums">
+                    {[
+                        [isOpenMarket ? 'Massimo 24h' : 'Massimo seduta', quote(stats.high)],
+                        [isOpenMarket ? 'Minimo 24h' : 'Minimo seduta', quote(stats.low)],
+                        ['Volume 24h', selectedAsset.volumeDisplay]
+                    ].map(([label, value]) => (
+                        <div key={label}>
+                            <dt className="text-muted">{label}</dt>
+                            <dd className="font-medium">{value}</dd>
+                        </div>
                     ))}
+                </dl>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+                    <span className="inline-flex items-center gap-2" role="status">
+                        <span className={`w-1.5 h-1.5 rounded-full ${FEED_DOT[feed.tone]}`} />
+                        <span title={meta.barCount > 0 ? `${meta.barCount} candele caricate` : undefined}>
+                            {meta.isLoadingMore ? 'Carico altre candele' : feed.label}
+                        </span>
+                        {feed.tone === 'error' && (
+                            <button
+                                type="button"
+                                onClick={() => setReloadNonce((n) => n + 1)}
+                                className={TEXT_LINK}
+                            >
+                                Riprova
+                            </button>
+                        )}
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                        <span className="w-4 h-[3px] rounded bg-blue" />
+                        EMA 7
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                        <span className="w-4 h-[3px] rounded bg-amber" />
+                        EMA 21
+                    </span>
                 </div>
+            </div>
 
-                <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-bg border border-line font-mono">
-                        <button
-                            type="button"
-                            onClick={() => controlsRef.current?.zoomIn()}
-                            className="p-1.5 rounded-md text-muted hover:text-text hover:bg-raised transition cursor-pointer"
-                            title="Zoom avanti (+)"
-                            aria-label="Zoom avanti"
-                        >
-                            <ZoomIn className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => controlsRef.current?.zoomOut()}
-                            className="p-1.5 rounded-md text-muted hover:text-text hover:bg-raised transition cursor-pointer"
-                            title="Zoom indietro (-)"
-                            aria-label="Zoom indietro"
-                        >
-                            <ZoomOut className="w-3.5 h-3.5" />
-                        </button>
+            {/* Interval, zoom and chart type */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <Segmented
+                    on="card"
+                    label="Intervallo"
+                    options={TIMEFRAMES.map((tf) => ({
+                        id: tf,
+                        label: TIMEFRAME_LABELS[tf]?.[0] || tf,
+                        name: TIMEFRAME_LABELS[tf]?.[1] || tf
+                    }))}
+                    value={timeframe}
+                    onChange={(tf) => setTimeframe(tf as TradeTimeframe)}
+                />
+                <div className="flex items-center gap-2">
+                    {meta.isViewingHistory && (
                         <button
                             type="button"
                             onClick={() => controlsRef.current?.scrollToLive()}
-                            className={`px-2 py-1 rounded-md text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
-                                meta.isViewingHistory
-                                    ? 'bg-raised border-muted/50 text-text animate-pulse'
-                                    : 'border-transparent text-muted hover:text-text hover:bg-raised'
-                            }`}
                             title="Torna all'ultima candela"
+                            className={CARD_BUTTON}
                         >
-                            <FastForward className="w-3 h-3" />
-                            <span>Torna al live</span>
+                            <FastForward className="w-4 h-4" aria-hidden="true" />
+                            Torna al live
                         </button>
-                    </div>
-
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-bg border border-line font-mono">
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => controlsRef.current?.zoomOut()}
+                        className={ICON_BUTTON}
+                        title="Zoom indietro"
+                        aria-label="Zoom indietro"
+                    >
+                        <ZoomOut className="w-[18px] h-[18px]" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => controlsRef.current?.zoomIn()}
+                        className={ICON_BUTTON}
+                        title="Zoom avanti"
+                        aria-label="Zoom avanti"
+                    >
+                        <ZoomIn className="w-[18px] h-[18px]" />
+                    </button>
+                    {(
+                        [
+                            ['LINE', 'Linea', LineChartIcon],
+                            ['CANDLE', 'Candele', CandlestickChart]
+                        ] as const
+                    ).map(([mode, label, Icon]) => (
                         <button
+                            key={mode}
                             type="button"
-                            onClick={() => setChartMode('LINE')}
-                            className={`px-2 py-1 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
-                                chartMode === 'LINE'
-                                    ? 'bg-raised border-muted/50 text-text'
-                                    : 'border-transparent text-muted hover:text-text'
+                            onClick={() => setChartMode(mode)}
+                            title={label}
+                            aria-label={label}
+                            aria-pressed={chartMode === mode}
+                            className={`${ICON_BUTTON} ${
+                                chartMode === mode
+                                    ? '!bg-primary !text-on-primary hover:!bg-primary/90'
+                                    : ''
                             }`}
                         >
-                            <LineChartIcon className="w-3.5 h-3.5" />
-                            <span>Linea</span>
+                            <Icon className="w-[18px] h-[18px]" />
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => setChartMode('CANDLE')}
-                            className={`px-2 py-1 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
-                                chartMode === 'CANDLE'
-                                    ? 'bg-raised border-muted/50 text-text'
-                                    : 'border-transparent text-muted hover:text-text'
-                            }`}
-                        >
-                            <CandlestickChart className="w-3.5 h-3.5" />
-                            <span>Candele</span>
-                        </button>
-                    </div>
+                    ))}
                 </div>
             </div>
 
-            {/* ALWAYS-MOUNTED KEYED LIGHTWEIGHT-CHARTS CANVAS */}
             <KeyedBrokerCanvas
                 key={`${selectedAsset.symbol}-${timeframe}`}
                 asset={selectedAsset}
@@ -1307,98 +1216,50 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 onStatsChange={handleStatsFromChart}
             />
 
-            {/* SINGLE SET OF DIRECTIONAL BUTTONS BELOW CHART (Hidden in fullscreen to maximize chart height) */}
+            {/* Open positions, voice and screenshot */}
             {!isChartFullscreen && (
-            <div className="grid grid-cols-2 gap-3">
-                <button
-                    type="button"
-                    onClick={() => onSelectDirection('LONG')}
-                    className={`h-12 rounded-xl font-sans font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
-                        direction === 'LONG'
-                            ? 'bg-positive hover:bg-positive/90 text-bg border-positive'
-                            : 'bg-positive/[0.06] hover:bg-raised text-positive border-positive/30'
-                    }`}
-                >
-                    <TrendingUp className="w-4 h-4" />
-                    <span>LONG (BUY)</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => onSelectDirection('SHORT')}
-                    className={`h-12 rounded-xl font-sans font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
-                        direction === 'SHORT'
-                            ? 'bg-negative hover:bg-negative/90 text-bg border-negative'
-                            : 'bg-negative/[0.06] hover:bg-raised text-negative border-negative/30'
-                    }`}
-                >
-                    <TrendingDown className="w-4 h-4" />
-                    <span>SHORT (SELL)</span>
-                </button>
-            </div>
-            )}
-
-            {/* BOTTOM QUICK TOOLS STRIP: OPEN POSITIONS + VOICE-TO-TRADE + CARICA SCREENSHOT */}
-            {!isChartFullscreen && (
-            <div className="pt-3 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] font-mono">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
-                        OPEN POSITIONS &amp; QUICK TOOLS
-                    </span>
-                    <span className="text-muted hidden sm:inline">|</span>
-                    <span className="text-muted">
-                        Posizioni Aperte:{' '}
-                        <strong className="text-text">{openPositionsCount}</strong>
-                        {openPositionSummary ? (
-                            <span className="text-muted ml-1.5">({openPositionSummary})</span>
-                        ) : null}
-                    </span>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] text-muted hidden sm:inline">Strumenti:</span>
-                    <button
-                        type="button"
-                        onClick={onVoiceToggle}
-                        disabled={isProcessingVoice}
-                        className={`px-2.5 py-1.5 rounded-lg border text-[10px] font-bold uppercase inline-flex items-center gap-1.5 transition cursor-pointer ${
-                            isListening
-                                ? 'bg-negative/[0.06] border-negative/30 text-negative animate-pulse'
-                                : 'bg-bg hover:bg-raised border-line hover:border-muted/50 text-text hover:text-text'
-                        }`}
-                    >
-                        <Mic className="w-3.5 h-3.5 text-text" />
-                        <span>
-                            {isListening
-                                ? 'STOP VOCE'
-                                : isProcessingVoice
-                                ? 'ANALISI...'
-                                : 'VOICE-TO-TRADE'}
-                        </span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={onTriggerScreenshot}
-                        disabled={isUploadingOcr}
-                        className="px-2.5 py-1.5 rounded-lg bg-bg hover:bg-raised border border-line hover:border-muted/50 text-[10px] font-bold uppercase text-text hover:text-text inline-flex items-center gap-1.5 transition cursor-pointer"
-                    >
-                        <Camera className="w-3.5 h-3.5 text-text" />
-                        <span>{isUploadingOcr ? 'OCR...' : 'CARICA SCREENSHOT'}</span>
-                    </button>
-
-                    {screenshotPreview && (
+                <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-muted">
+                        Posizioni aperte:{' '}
+                        <strong className="font-semibold text-text">{openPositionsCount}</strong>
+                        {openPositionsCount > 0 && openPositionSummary && `, ${openPositionSummary}`}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={onClearScreenshot}
-                            className="p-1 rounded-md bg-negative/[0.06] border border-negative/30 text-negative hover:text-text cursor-pointer"
-                            title="Rimuovi screenshot"
+                            onClick={onVoiceToggle}
+                            disabled={isProcessingVoice}
+                            className={`${CARD_BUTTON} ${isListening ? '!text-negative' : ''}`}
                         >
-                            <X className="w-3 h-3" />
+                            <Mic className="w-4 h-4" aria-hidden="true" />
+                            {isListening
+                                ? 'Ferma la dettatura'
+                                : isProcessingVoice
+                                ? 'Un momento…'
+                                : 'Detta il trade'}
                         </button>
-                    )}
+                        <button
+                            type="button"
+                            onClick={onTriggerScreenshot}
+                            disabled={isUploadingOcr}
+                            className={CARD_BUTTON}
+                        >
+                            <Camera className="w-4 h-4" aria-hidden="true" />
+                            {isUploadingOcr ? 'Lettura…' : 'Carica screenshot'}
+                        </button>
+                        {screenshotPreview && (
+                            <button
+                                type="button"
+                                onClick={onClearScreenshot}
+                                className={ICON_BUTTON}
+                                title="Rimuovi screenshot"
+                                aria-label="Rimuovi screenshot"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        )}
+                    </div>
                 </div>
-            </div>
             )}
         </section>
     );

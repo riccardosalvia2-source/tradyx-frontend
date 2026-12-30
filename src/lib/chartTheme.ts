@@ -11,8 +11,8 @@ export const chartFrameColors = () => ({
         textColor: themeColor('muted')
     },
     grid: {
-        vertLines: { color: themeColor('line', 0.6) },
-        horzLines: { color: themeColor('line', 0.6) }
+        vertLines: { visible: false },
+        horzLines: { color: themeColor('line') }
     },
     crosshair: {
         vertLine: {
@@ -32,15 +32,28 @@ export const candleColors = () => ({
     upColor: themeColor('positive'),
     downColor: themeColor('negative'),
     wickUpColor: themeColor('positive'),
-    wickDownColor: themeColor('negative')
+    wickDownColor: themeColor('negative'),
+    priceLineColor: themeColor('primary')
 });
 
 export const areaColors = () => ({
     lineColor: themeColor('blue'),
     topColor: themeColor('blue', 0.28),
-    bottomColor: themeColor('blue', 0)
+    bottomColor: themeColor('blue', 0),
+    priceLineColor: themeColor('primary')
 });
 
 export const volumeColor = (isUp: boolean) => themeColor(isUp ? 'positive' : 'negative', 0.28);
 
 export const emaColors = () => ({ fast: themeColor('blue'), slow: themeColor('amber') });
+
+/** Italian numbers and dates on the axes, with the decimals of the asset */
+export const chartLocalization = (decimals: number) => ({
+    locale: 'it-IT',
+    priceFormatter: (price: number) =>
+        price.toLocaleString('it-IT', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+            useGrouping: true
+        })
+});

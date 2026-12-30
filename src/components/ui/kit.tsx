@@ -6,7 +6,7 @@
 // ============================================================================
 
 import React from 'react';
-import { ArrowDownRight, ArrowUpRight, LucideIcon } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, LucideIcon } from 'lucide-react';
 
 export type Tone = 'blue' | 'violet' | 'amber' | 'teal' | 'rose';
 
@@ -323,6 +323,28 @@ export const TEXT_LINK =
 export const FIELD =
     'w-full min-w-0 h-11 px-3.5 rounded-xl bg-bg text-[15px] font-medium text-text tabular-nums border border-transparent focus:border-link outline-none';
 export const FIELD_LABEL = 'block mb-1.5 text-[13.5px] text-muted';
+
+export const SelectField: React.FC<{
+    id: string;
+    value: string;
+    onChange: (value: string) => void;
+    children: React.ReactNode;
+}> = ({ id, value, onChange, children }) => (
+    <div className="relative">
+        <select
+            id={id}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className={`${FIELD} appearance-none !pr-10 truncate cursor-pointer`}
+        >
+            {children}
+        </select>
+        <ChevronDown
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted pointer-events-none"
+            aria-hidden="true"
+        />
+    </div>
+);
 
 export const pillClass = (isActive: boolean, onCard = false) =>
     cx(
