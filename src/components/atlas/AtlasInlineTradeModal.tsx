@@ -42,6 +42,7 @@ import {
     Database
 } from 'lucide-react';
 import { areaColors, candleColors, chartFrameColors, volumeColor } from '../../lib/chartTheme';
+import { attachFastZoom, zoomChart, ZOOM_BUTTON_FACTOR } from '../../lib/chartZoom';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { AtlasLiveAsset } from '../../types/atlas';
 import { useTradeStore } from '../../store/useTradeStore';
@@ -382,12 +383,9 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 horzTouchDrag: true,
                 vertTouchDrag: false
             },
-            handleScale: {
-                axisPressedMouseMove: true,
-                mouseWheel: true,
-                pinch: true
-            }
+            handleScale: { axisPressedMouseMove: true }
         });
+        const detachFastZoom = attachFastZoom(chart, container);
 
         const priceFormat = {
             type: 'price' as const,
@@ -450,6 +448,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
         ro.observe(container);
 
         return () => {
+            detachFastZoom();
             ro.disconnect();
             chart.remove();
             chartApiRef.current = null;
@@ -633,15 +632,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
     }, [selectedSide, entryInput, slInput, tpInput, qtyInput]);
 
     const handleZoom = (factor: number) => {
-        const ts = chartApiRef.current?.timeScale();
-        const range = ts?.getVisibleLogicalRange();
-        if (!ts || !range) return;
-        const span = range.to - range.from;
-        const nextSpan = Math.max(10, span * factor);
-        ts.setVisibleLogicalRange({
-            from: range.to - nextSpan,
-            to: range.to
-        });
+        if (chartApiRef.current) zoomChart(chartApiRef.current, factor);
     };
 
     const handleSelectSide = (side: 'LONG' | 'SHORT') => {
@@ -833,7 +824,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                         <div className="flex items-center gap-1.5">
                             <button
                                 type="button"
-                                onClick={() => handleZoom(0.75)}
+                                onClick={() => handleZoom(ZOOM_BUTTON_FACTOR)}
                                 title="Zoom In"
                                 className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text cursor-pointer"
                             >
@@ -841,7 +832,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => handleZoom(1.35)}
+                                onClick={() => handleZoom(1 / ZOOM_BUTTON_FACTOR)}
                                 title="Zoom Out"
                                 className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text cursor-pointer"
                             >

@@ -43,6 +43,7 @@ import {
     Minimize2
 } from 'lucide-react';
 import { areaColors, candleColors, chartFrameColors, volumeColor } from '../../lib/chartTheme';
+import { attachFastZoom, zoomChart, ZOOM_BUTTON_FACTOR } from '../../lib/chartZoom';
 import { themeColor } from '../../lib/theme';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { TradeDirection } from '../../types/trade';
@@ -464,12 +465,9 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
                 horzTouchDrag: true,
                 vertTouchDrag: false
             },
-            handleScale: {
-                axisPressedMouseMove: true,
-                mouseWheel: true,
-                pinch: true
-            }
+            handleScale: { axisPressedMouseMove: true }
         });
+        const detachFastZoom = attachFastZoom(chart, container);
 
         chartRef.current = chart;
 
@@ -514,23 +512,9 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
                   });
 
         controlsRef.current = {
-            zoomIn: () => {
-                const ts = chart.timeScale();
-                const r = ts.getVisibleLogicalRange();
-                if (!r) return;
-                const span = r.to - r.from;
-                if (span < 12) return;
-                const d = span * 0.16;
-                ts.setVisibleLogicalRange({ from: r.from + d, to: r.to - d * 0.45 });
-            },
-            zoomOut: () => {
-                const ts = chart.timeScale();
-                const r = ts.getVisibleLogicalRange();
-                if (!r) return;
-                const span = r.to - r.from;
-                const d = Math.max(8, span * 0.24);
-                ts.setVisibleLogicalRange({ from: r.from - d, to: r.to + d * 0.2 });
-            },
+            // At the live edge the last candle stays put, in history the centre does
+            zoomIn: () => zoomChart(chart, ZOOM_BUTTON_FACTOR, viewingHistoryRef.current ? 0.5 : 1),
+            zoomOut: () => zoomChart(chart, 1 / ZOOM_BUTTON_FACTOR, viewingHistoryRef.current ? 0.5 : 1),
             scrollToLive: () => {
                 chart.timeScale().scrollToRealTime();
                 viewingHistoryRef.current = false;
@@ -660,6 +644,7 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
             }
             abortCtrl.abort();
             controlsRef.current = null;
+            detachFastZoom();
             ro.disconnect();
             chart.unsubscribeCrosshairMove(onCrosshair);
             chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRangeChange);
