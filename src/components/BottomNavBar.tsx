@@ -54,7 +54,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
                             className={`flex-1 min-w-0 rounded-lg flex flex-col items-center justify-center gap-1.5 select-none cursor-pointer transition-colors ${
-                                isActive ? 'text-text' : 'text-muted hover:text-text'
+                                isActive ? 'text-link' : 'text-muted hover:text-text'
                             }`}
                             aria-current={isActive ? 'page' : undefined}
                         >

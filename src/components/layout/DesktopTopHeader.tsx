@@ -45,7 +45,7 @@ export const TradyxLogo: React.FC<{ onClick: () => void; iconOnlyOnTablet?: bool
         aria-label="TradyX, vai alla Home"
         className="min-h-[44px] inline-flex items-center gap-2.5 shrink-0 cursor-pointer rounded-lg"
     >
-        <span className="w-[30px] h-[30px] rounded-lg bg-primary text-on-primary text-base font-bold inline-flex items-center justify-center">
+        <span className="w-8 h-8 rounded-[10px] bg-[linear-gradient(140deg,#5b86ff,#2447d8)] text-white text-[17px] font-bold inline-flex items-center justify-center">
             T
         </span>
         <span
@@ -144,7 +144,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
                                     aria-current={isActive ? 'page' : undefined}
                                     className={`h-9 px-2 lg:px-2.5 xl:px-3 rounded-[10px] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                         isActive
-                                            ? 'bg-raised text-text'
+                                            ? 'nav-active font-semibold'
                                             : 'text-muted hover:text-text'
                                     }`}
                                 >
