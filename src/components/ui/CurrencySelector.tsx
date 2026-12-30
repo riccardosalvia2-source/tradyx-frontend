@@ -338,23 +338,15 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 ref={triggerRef}
                 type="button"
                 onClick={() => setIsOpen((v) => !v)}
-                className={`${
-                    fullWidth ? 'w-full justify-between' : ''
-                } ${
-                    compact ? 'h-8 px-2 text-[10px]' : 'h-9 px-2.5 text-[11px]'
-                } rounded-xl bg-surface hover:bg-raised border border-line hover:border-muted/50 text-text font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer`}
+                className={`${fullWidth ? 'w-full justify-between' : ''} ${
+                    compact || fullWidth ? 'h-11' : 'h-10'
+                } px-3 rounded-xl bg-surface hover:bg-raised text-text text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer`}
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
                 title="Valuta preferita globale (conversione tassi live Frankfurter)"
-                aria-label="Seleziona valuta preferita"
+                aria-label={`Valuta: ${currency.code}`}
             >
-                <span className="inline-flex items-center gap-1.5">
-                    <span className="text-xs leading-none">{currency.flag}</span>
-                    <span className="text-text font-black">{currency.code}</span>
-                    {!compact && (
-                        <span className="text-muted text-[10px] hidden xl:inline">
-                            ({currency.symbol})
-                        </span>
-                    )}
-                </span>
+                <span>{fullWidth ? `${currency.code}, ${currency.name}` : currency.code}</span>
                 <ChevronDown
                     className={`w-3.5 h-3.5 text-muted transition-transform ${
                         isOpen ? 'rotate-180 text-text' : ''

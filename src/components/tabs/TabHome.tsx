@@ -1,15 +1,12 @@
 // ============================================================================
-// TRADYX TAB 1: HOME — 2K OBSIDIAN GLASS FINTECH INSTITUTIONAL TERMINAL
-// (src/components/tabs/TabHome.tsx)
-// Faithful 12-Column Bento Grid:
-//   Row 1: Welcome Identity (4) | Available Balance (4) | 2x2 KPI Grid (4)
-//   Row 2: Performance Flow Smooth Equity Curve (8) | Monthly Capital Allocation Donut (4)
-//   Row 3: Live Watchlist & Sparklines (6) | Recent Trades Audit Records (6)
+// TRADYX TAB 1: HOME (src/components/tabs/TabHome.tsx)
+// Greeting | balance and line (2/3) + figures and discipline (1/3)
+// Watchlist (1/2) + latest trades (1/2) | monthly allocation (full width)
 // ============================================================================
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useTradeStore, DEFAULT_MOCK_TRADES } from '../../store/useTradeStore';
-import { useSettingsStore } from '../../store/useSettingsStore';
+import { formatCurrencyAmount, useSettingsStore } from '../../store/useSettingsStore';
 import {
     useAtlasTradeStore,
     PreselectedTradeAsset
@@ -28,87 +25,92 @@ import { AtlasLiveAsset } from '../../types/atlas';
 import { UserAccount } from '../../types/auth';
 import { AppTab } from '../BottomNavBar';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
-import { UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
+import { buildSmoothSvgPath, EquityChart } from '../home/EquityChart';
 import { formatInstrumentPrice } from '../../utils/tradeMath';
-import { Star, Globe, PlusCircle } from 'lucide-react';
+import { BadgeCheck, Plus, Star } from 'lucide-react';
 
 type EquityRange = '1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL';
 
-const EQUITY_RANGES: EquityRange[] = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
+const EQUITY_RANGES: Array<{ id: EquityRange; label: string; name: string }> = [
+    { id: '1D', label: '1G', name: '1 giorno' },
+    { id: '1W', label: '1S', name: '1 settimana' },
+    { id: '1M', label: '1M', name: '1 mese' },
+    { id: '3M', label: '3M', name: '3 mesi' },
+    { id: '1Y', label: '1A', name: '1 anno' },
+    { id: 'ALL', label: 'Tutto', name: 'Tutto il periodo' }
+];
 
 const DEFAULT_WATCHLIST_SYMBOLS = ['FTSE MIB', 'EUR/USD', 'BTC/USD', 'TSLA', 'AAPL'];
 
 const ALLOCATION_SECTORS = [
-    { label: 'Tech', pct: 31, color: '#10B981' },
-    { label: 'Finanza', pct: 19, color: '#F59E0B' },
-    { label: 'Sanità', pct: 13, color: '#F97316' },
-    { label: 'Manifatturiero', pct: 12, color: '#EF4444' },
-    { label: 'Energia', pct: 10, color: '#A855F7' },
-    { label: 'Altro', pct: 15, color: '#64748B' }
+    { label: 'Tech', pct: 31, color: 'rgb(var(--cat-1))' },
+    { label: 'Finanza', pct: 19, color: 'rgb(var(--cat-2))' },
+    { label: 'Sanità', pct: 13, color: 'rgb(var(--cat-3))' },
+    { label: 'Manifatturiero', pct: 12, color: 'rgb(var(--cat-4))' },
+    { label: 'Energia', pct: 10, color: 'rgb(var(--cat-5))' },
+    { label: 'Altro', pct: 15, color: 'rgb(var(--cat-6))' }
 ];
 
-// Smooth cubic Catmull-Rom -> Bezier path helper for institutional equity curve
-function buildSmoothSvgPath(pts: Array<{ x: number; y: number }>): string {
-    if (pts.length === 0) return '';
-    if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    for (let i = 0; i < pts.length - 1; i += 1) {
-        const p0 = pts[Math.max(0, i - 1)];
-        const p1 = pts[i];
-        const p2 = pts[i + 1];
-        const p3 = pts[Math.min(pts.length - 1, i + 2)];
-        const cp1x = p1.x + (p2.x - p0.x) / 6;
-        const cp1y = p1.y + (p2.y - p0.y) / 6;
-        const cp2x = p2.x - (p3.x - p1.x) / 6;
-        const cp2y = p2.y - (p3.y - p1.y) / 6;
-        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-    }
-    return d;
+const ASSET_TYPE_LABELS: Record<string, string> = {
+    INDICES: 'Indice',
+    FOREX: 'Forex',
+    CRYPTO: 'Crypto',
+    ETF: 'ETF',
+    COMMODITIES: 'Materia prima',
+    BONDS: 'Obbligazione'
+};
+
+/** Second line under a watchlist symbol: the type, or the company name for a stock */
+function describeAsset(asset: PreselectedTradeAsset): string {
+    const type = ASSET_TYPE_LABELS[String(asset.assetClass).toUpperCase()];
+    if (type) return type;
+    const company = asset.name
+        .replace(/,?\s+(inc|corp|corporation|plc|n\.?v|s\.?p\.?a|s\.?a|ag|se|ltd|co)\.?$/i, '')
+        .trim();
+    return company && company.toUpperCase() !== asset.symbol.toUpperCase() ? company : 'Mercato';
 }
 
-const WatchlistSparkline: React.FC<{ data: number[]; isPositive: boolean; id: string }> =
-    React.memo(({ data, isPositive, id }) => {
-        const series = data && data.length >= 2 ? data : [100, 100.4, 100.2, 100.8, 101.1];
-        const min = Math.min(...series);
-        const max = Math.max(...series);
-        const span = max - min || 1;
-        const w = 78;
+function formatChange(pct: number): string {
+    const abs = Math.abs(pct).toLocaleString('it-IT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+    return `${pct < 0 ? '−' : '+'}${abs}%`;
+}
+
+const toneOf = (value: number) =>
+    value > 0 ? 'text-positive' : value < 0 ? 'text-negative' : 'text-text';
+
+const CARD = 'w-full min-w-0 rounded-[20px] bg-surface p-4 md:p-6';
+const TEXT_LINK =
+    'inline-flex items-center min-h-[44px] -my-3 text-sm text-muted hover:text-text transition-colors cursor-pointer shrink-0';
+
+const WatchlistSparkline: React.FC<{ data: number[]; isPositive: boolean }> = React.memo(
+    ({ data, isPositive }) => {
+        const min = Math.min(...data);
+        const range = Math.max(...data) - min;
+        const w = 72;
         const h = 24;
-
-        const pts = series.map((v, i) => ({
-            x: 1 + (i / (series.length - 1)) * (w - 2),
-            y: h - 3 - ((v - min) / span) * (h - 6)
-        }));
-        const lineD = buildSmoothSvgPath(pts);
-        const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${h} L ${pts[0].x.toFixed(1)} ${h} Z`;
-        const strokeColor = isPositive ? '#10B981' : '#EF4444';
-        const gradId = `wl-grad-${id.replace(/[^a-zA-Z0-9]/g, '')}`;
-
+        const line = buildSmoothSvgPath(
+            data.map((v, i) => ({
+                x: 1 + (i / (data.length - 1)) * (w - 2),
+                y: range > 0 ? h - 3 - ((v - min) / range) * (h - 6) : h / 2
+            }))
+        );
         return (
-            <svg
-                width={w}
-                height={h}
-                viewBox={`0 0 ${w} ${h}`}
-                className="w-[78px] h-6 block overflow-hidden shrink-0"
-            >
-                <defs>
-                    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={strokeColor} stopOpacity="0.32" />
-                        <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
-                    </linearGradient>
-                </defs>
-                <path d={areaD} fill={`url(#${gradId})`} />
+            <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="block" aria-hidden="true">
                 <path
-                    d={lineD}
+                    d={line}
                     fill="none"
-                    stroke={strokeColor}
+                    stroke={isPositive ? 'rgb(var(--positive))' : 'rgb(var(--negative))'}
                     strokeWidth="1.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 />
             </svg>
         );
-    });
+    }
+);
 WatchlistSparkline.displayName = 'WatchlistSparkline';
 
 interface TabHomeProps {
@@ -123,7 +125,6 @@ interface TabHomeProps {
 export const TabHome: React.FC<TabHomeProps> = ({
     authUser,
     setActiveTab,
-    onOpenMarketPulse,
     watchlist = [],
     onToggleWatchlist,
     onTradeFromAtlas
@@ -132,6 +133,7 @@ export const TabHome: React.FC<TabHomeProps> = ({
     const { trades } = useTradeStore();
     const {
         baseCurrency,
+        fxRates,
         protocolName,
         monthlyBudget,
         selectedPlan,
@@ -226,10 +228,9 @@ export const TabHome: React.FC<TabHomeProps> = ({
     // Monthly Capital Allocation
     const budgetUsed = Math.min(startingCapital, Math.round(startingCapital * 0.12));
     const budgetRemaining = Math.max(0, startingCapital - budgetUsed);
-    const utilizationRate = startingCapital > 0 ? (budgetUsed / startingCapital) * 100 : 12.0;
 
-    // Performance Flow Equity Curve (with timeframe switch 1D..ALL)
-    const [equityRange, setEquityRange] = useState<EquityRange>('1M');
+    // Performance Flow Equity Curve (with timeframe switch 1G..Tutto)
+    const [equityRange, setEquityRange] = useState<EquityRange>('ALL');
 
     const equityCurve = useMemo(() => {
         const rangeScale: Record<EquityRange, number> = {
@@ -242,131 +243,27 @@ export const TabHome: React.FC<TabHomeProps> = ({
         };
         const mult = rangeScale[equityRange];
         const dates = [
-            'Feb 26',
-            'Mar 3',
-            'Apr 14',
-            'May 21',
-            'Jun 10',
-            'Aug 8',
-            'Sep 26',
-            'Oct 8',
-            'Nov 12',
-            'Dec 16'
+            '26 feb',
+            '3 mar',
+            '14 apr',
+            '21 mag',
+            '10 giu',
+            '8 ago',
+            '26 set',
+            '8 ott',
+            '12 nov',
+            '16 dic'
         ];
         const ratios = [0, 0.18, 0.15, 0.25, 0.52, 0.56, 0.59, 0.78, 0.76, 1.0];
-        const lastTrade = safeTrades[0];
-        const lastSym = lastTrade?.asset_pair || 'TSLA';
         return dates.map((dateLabel, idx) => {
             const delta = totalPnl * ratios[idx] * mult;
-            const val = Number((startingCapital + delta).toFixed(2));
-            const tradeRef =
-                idx === dates.length - 1
-                    ? `Trade ${safeTrades.length} • ${lastSym}`
-                    : idx === 0
-                    ? 'Start Capital'
-                    : `Session #${idx}`;
-            return { date: dateLabel, value: val, tradeRef };
-        });
-    }, [equityRange, startingCapital, totalPnl, safeTrades]);
-
-    const [selectedPointIndex, setSelectedPointIndex] = useState<number>(equityCurve.length - 1);
-    useEffect(() => {
-        setSelectedPointIndex(equityCurve.length - 1);
-    }, [equityCurve.length, equityRange]);
-
-    const activePoint = equityCurve[selectedPointIndex] || equityCurve[equityCurve.length - 1];
-
-    // Equity SVG Geometry
-    const eqW = 760;
-    const eqH = 228;
-    const padL = 62;
-    const padR = 22;
-    const padT = 22;
-    const padB = 28;
-    const plotW = eqW - padL - padR;
-    const plotH = eqH - padT - padB;
-
-    const { eqMin, eqMax } = useMemo(() => {
-        const vals = equityCurve.map((p) => p.value);
-        const lo = Math.min(...vals);
-        const hi = Math.max(...vals);
-        const span = Math.max(hi - lo, startingCapital * 0.08);
-        return {
-            eqMin: Math.floor((lo - span * 0.05) / 500) * 500,
-            eqMax: Math.ceil((hi + span * 0.15) / 500) * 500
-        };
-    }, [equityCurve, startingCapital]);
-
-    const eqCoords = useMemo(
-        () =>
-            equityCurve.map((pt, idx) => {
-                const x = padL + (idx / Math.max(1, equityCurve.length - 1)) * plotW;
-                const normY = (pt.value - eqMin) / Math.max(1, eqMax - eqMin);
-                const y = padT + (1 - normY) * plotH;
-                return { x, y, ...pt };
-            }),
-        [equityCurve, eqMin, eqMax, plotW, plotH]
-    );
-
-    const eqLineD = useMemo(() => buildSmoothSvgPath(eqCoords), [eqCoords]);
-    const eqAreaD = useMemo(() => {
-        if (eqCoords.length === 0) return '';
-        const baseY = padT + plotH;
-        return `${eqLineD} L ${eqCoords[eqCoords.length - 1].x.toFixed(1)} ${baseY} L ${eqCoords[0].x.toFixed(1)} ${baseY} Z`;
-    }, [eqLineD, eqCoords, plotH]);
-
-    const yTicks = useMemo(() => {
-        const steps = 5;
-        return Array.from({ length: steps + 1 }).map((_, i) => {
-            const val = eqMax - (i / steps) * (eqMax - eqMin);
-            const y = padT + (i / steps) * plotH;
-            return { val, y };
-        });
-    }, [eqMin, eqMax, plotH]);
-
-    // 6-Segment Donut Geometry (SVG Polar Arcs + Segment Percentage Labels)
-    const donutArcs = useMemo(() => {
-        const cx = 100;
-        const cy = 100;
-        const rOuter = 82;
-        const rInner = 48;
-        const rLabel = (rOuter + rInner) / 2;
-        let startAngle = -90;
-
-        return ALLOCATION_SECTORS.map((seg) => {
-            const sweep = (seg.pct / 100) * 360;
-            const gap = 1.6;
-            const a1 = ((startAngle + gap / 2) * Math.PI) / 180;
-            const a2 = ((startAngle + sweep - gap / 2) * Math.PI) / 180;
-            const mid = ((startAngle + sweep / 2) * Math.PI) / 180;
-            startAngle += sweep;
-
-            const x1 = cx + rOuter * Math.cos(a1);
-            const y1 = cy + rOuter * Math.sin(a1);
-            const x2 = cx + rOuter * Math.cos(a2);
-            const y2 = cy + rOuter * Math.sin(a2);
-            const x3 = cx + rInner * Math.cos(a2);
-            const y3 = cy + rInner * Math.sin(a2);
-            const x4 = cx + rInner * Math.cos(a1);
-            const y4 = cy + rInner * Math.sin(a1);
-            const largeArc = sweep - gap > 180 ? 1 : 0;
-
-            const path = [
-                `M ${x1.toFixed(2)} ${y1.toFixed(2)}`,
-                `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
-                `L ${x3.toFixed(2)} ${y3.toFixed(2)}`,
-                `A ${rInner} ${rInner} 0 ${largeArc} 0 ${x4.toFixed(2)} ${y4.toFixed(2)}`,
-                'Z'
-            ].join(' ');
-
             return {
-                ...seg,
-                path,
-                lx: cx + rLabel * Math.cos(mid),
-                ly: cy + rLabel * Math.sin(mid)
+                date: dateLabel,
+                value: convertFromLedger(Number((startingCapital + delta).toFixed(2)))
             };
         });
-    }, []);
+        // baseCurrency and fxRates: convertFromLedger reads them from the store
+    }, [equityRange, startingCapital, totalPnl, convertFromLedger, baseCurrency, fxRates]);
 
     // Live Watchlist Rows: prioritize user's starred ATLAS symbols, backfill with flagship tickers
     const watchlistRows = useMemo(() => {
@@ -387,7 +284,8 @@ export const TabHome: React.FC<TabHomeProps> = ({
                 (a) =>
                     a.symbol.toUpperCase() === up ||
                     a.name.toUpperCase() === up ||
-                    (up === 'FTSE MIB' && a.symbol.toUpperCase() === 'FTSEMIB')
+                    (up === 'FTSE MIB' && a.symbol.toUpperCase() === 'FTSEMIB') ||
+                    (up === 'BTC/USD' && a.symbol.toUpperCase() === 'BTC')
             );
             const realPrice =
                 liveMatch && liveMatch.price > 0
@@ -431,595 +329,411 @@ export const TabHome: React.FC<TabHomeProps> = ({
     }, [watchlist, watchlistMeta, livePool]);
 
     const displayName = protocolName || authUser?.full_name || 'RICCARDO SALVIA';
-    const roleTag = authUser?.role === 'admin' ? ' (ADMIN)' : '';
-    const activePointCoord = eqCoords[selectedPointIndex] || eqCoords[eqCoords.length - 1];
+    const rawFirstName = displayName.replace(/\(.*?\)/g, '').trim().split(/\s+/)[0] || '';
+    const firstName =
+        rawFirstName.charAt(0).toUpperCase() + rawFirstName.slice(1).toLowerCase();
+    const planName = selectedPlan.charAt(0).toUpperCase() + selectedPlan.slice(1).toLowerCase();
+
+    const balanceText = formatMoney(availableBalance, false);
+    const figureSize = (text: string) =>
+        text.length > 13 ? 'text-base' : 'text-xl xl:text-2xl';
+
+    const figures = [
+        {
+            label: 'P&L totale',
+            tone: toneOf(totalPnl),
+            size: figureSize(formatMoney(totalPnl)),
+            value: (
+                <AnimatedNumber value={convertFromLedger(totalPnl)} format="currency" showSign />
+            )
+        },
+        {
+            label: 'Win rate',
+            tone: 'text-text',
+            size: figureSize(''),
+            value: <AnimatedNumber value={winRateNum} format="percent" decimals={1} />
+        },
+        {
+            label: 'Profit factor',
+            tone: 'text-text',
+            size: figureSize(''),
+            value: <AnimatedNumber value={profitFactorNum} format="number" decimals={2} />
+        },
+        {
+            label: 'Drawdown massimo',
+            tone: 'text-negative',
+            size: figureSize(formatMoney(maxDrawdown)),
+            value: (
+                <AnimatedNumber
+                    value={convertFromLedger(-Math.abs(maxDrawdown))}
+                    format="currency"
+                />
+            )
+        }
+    ];
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-4 px-4 sm:px-6 py-4 sm:py-5 pb-28 md:pb-8 text-white select-none overflow-x-hidden">
-            {/* =============================================================== */}
-            {/* ROW 1 (12-COL BENTO): WELCOME (4) | BALANCE (4) | 2x2 KPIs (4)  */}
-            {/* =============================================================== */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* 1A. Welcome Identity Card (4 cols) */}
-                <section className="lg:col-span-4 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white uppercase truncate">
-                                WELCOME, {displayName}
-                                {roleTag}
-                            </h1>
-                            <p className="text-[11px] font-mono text-slate-400 uppercase tracking-wider mt-0.5 truncate">
-                                INSTITUTIONAL TERMINAL • {baseCurrency.code} ({selectedPlan.toUpperCase()})
-                            </p>
-                            <div className="flex items-center gap-2 flex-wrap mt-3">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/45 text-[10px] font-mono font-bold text-[#10B981] tracking-wider">
-                                    ACTIVE • VERIFIED
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (onOpenMarketPulse) onOpenMarketPulse();
-                                        else setActiveTab('atlas');
-                                    }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/45 text-[10px] font-mono font-bold text-[#FACC15] transition cursor-pointer"
-                                    title="Apri ATLAS Global Macro Terminal"
-                                >
-                                    <Globe className="w-3 h-3" />
-                                    <span>ATLAS {UNIQUE_COUNTRIES_COUNT}</span>
-                                </button>
-                            </div>
-                        </div>
+        <div className="w-full px-4 md:px-6 pt-3 md:pt-6 pb-28 md:pb-10 text-text">
+            <div className="w-full max-w-[1328px] mx-auto flex flex-col gap-3 md:gap-5">
+                {/* 1. Greeting */}
+                <header className="flex items-center justify-between gap-3 md:mb-1.5">
+                    <div className="min-w-0">
+                        <h1 className="text-[22px] md:text-[26px] leading-tight font-semibold tracking-tight truncate">
+                            {firstName ? `Ciao, ${firstName}` : 'Ciao'}
+                        </h1>
+                        <p className="mt-1 flex items-center gap-3 md:gap-4 text-sm text-muted">
+                            <span className="truncate">Piano {planName}</span>
+                            <span className="inline-flex items-center gap-1.5 shrink-0">
+                                <BadgeCheck className="w-4 h-4" aria-hidden="true" />
+                                Verificato
+                            </span>
+                        </p>
                     </div>
-
-                    {/* Alice AI Discipline Status Pill */}
                     <button
                         type="button"
-                        onClick={() => setActiveTab('coach')}
-                        className="w-full px-3 py-2 rounded-lg bg-[#0B101B]/75 hover:bg-[#0B101B] border border-[#10B981]/30 hover:border-[#F59E0B]/55 flex items-center gap-2 text-left transition cursor-pointer group"
+                        onClick={() => setActiveTab('trade')}
+                        className="h-11 px-4 md:px-5 rounded-xl bg-primary text-on-primary text-[15px] font-medium inline-flex items-center gap-2 shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
                     >
-                        <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0 shadow-[0_0_8px_#10B981]" />
-                        <span className="text-[11px] font-medium text-slate-200 group-hover:text-white truncate">
-                            Alice AI: Discipline Score{' '}
-                            <strong className="text-[#10B981] tabular-nums">
-                                {disciplineScore}%
-                            </strong>{' '}
-                            • Risk Appetite Optimal
-                        </span>
+                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        Nuovo trade
                     </button>
-                </section>
+                </header>
 
-                {/* 1B. Available Balance Card (4 cols) */}
-                <section className="lg:col-span-4 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col justify-between gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
-                    <div>
-                        <span className="text-[11px] font-mono uppercase tracking-wider text-slate-300 font-semibold block">
-                            AVAILABLE BALANCE
-                        </span>
-                        <div className="text-3xl sm:text-[34px] leading-tight font-sans font-extrabold tracking-tight tabular-nums mt-1.5">
-                            <AnimatedNumber
-                                value={convertFromLedger(availableBalance)}
-                                format="currency"
-                                currencySymbol={baseCurrency.symbol}
-                                showSign
-                                colorBySign
-                            />
-                        </div>
-                        <div className="mt-2">
-                            <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-bold tabular-nums border ${
-                                    returnPct >= 0
-                                        ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
-                                        : 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]'
-                                }`}
-                            >
-                                <AnimatedNumber
-                                    value={returnPct}
-                                    format="percent"
-                                    decimals={2}
-                                    showSign
-                                />
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="text-[11px] font-mono text-slate-400 tabular-nums pt-2 border-t border-white/[0.06] truncate">
-                        Initial Capital:{' '}
-                        <span className="text-slate-200 font-semibold">
-                            {formatMoney(startingCapital, false)}
-                        </span>{' '}
-                        • Leverage: 1:30 • Controlled
-                    </div>
-                </section>
-
-                {/* 1C. 2x2 Crisp KPI Cards (4 cols) */}
-                <div className="lg:col-span-4 w-full min-w-0 grid grid-cols-2 gap-3.5">
-                    {/* KPI 1: PNL TOTALE */}
-                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
-                            PNL TOTALE
-                        </span>
-                        <div className="text-lg sm:text-xl font-extrabold tabular-nums truncate">
-                            <AnimatedNumber
-                                value={convertFromLedger(totalPnl)}
-                                format="currency"
-                                currencySymbol={baseCurrency.symbol}
-                                showSign
-                                colorBySign
-                            />
-                        </div>
-                    </div>
-
-                    {/* KPI 2: WIN RATE */}
-                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
-                            WIN RATE
-                        </span>
-                        <div className="text-lg sm:text-xl font-extrabold text-[#10B981] tabular-nums">
-                            <AnimatedNumber value={winRateNum} format="percent" decimals={1} />
-                        </div>
-                    </div>
-
-                    {/* KPI 3: PROFIT FACTOR (Amber/Gold Accent) */}
-                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold">
-                            PROFIT FACTOR
-                        </span>
-                        <div className="text-lg sm:text-xl font-extrabold text-[#F59E0B] tabular-nums">
-                            <AnimatedNumber value={profitFactorNum} format="number" decimals={2} />
-                        </div>
-                    </div>
-
-                    {/* KPI 4: DRAWDOWN */}
-                    <div className="rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 flex flex-col justify-between gap-2 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                        <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-semibold truncate">
-                                DRAWDOWN
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded bg-[#EF4444]/12 border border-[#EF4444]/40 text-[9px] font-mono font-bold text-[#EF4444] shrink-0">
-                                Controlled
-                            </span>
-                        </div>
-                        <div className="text-lg sm:text-xl font-extrabold text-[#EF4444] tabular-nums truncate">
-                            <AnimatedNumber
-                                value={convertFromLedger(-Math.abs(maxDrawdown))}
-                                format="currency"
-                                currencySymbol={baseCurrency.symbol}
-                            />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* =============================================================== */}
-            {/* ROW 2 (12-COL BENTO): PERFORMANCE FLOW (8) | ALLOCATION DONUT (4) */}
-            {/* =============================================================== */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* 2A. Performance Flow Smooth Equity Curve (8 cols) */}
-                <section className="lg:col-span-8 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                            PERFORMANCE FLOW • EQUITY CURVE
-                        </h2>
-
-                        <div className="flex items-center gap-1 font-mono">
-                            {EQUITY_RANGES.map((tf) => (
-                                <button
-                                    key={tf}
-                                    type="button"
-                                    onClick={() => setEquityRange(tf)}
-                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer border ${
-                                        equityRange === tf
-                                            ? 'bg-white/[0.12] text-white border-white/25'
-                                            : 'bg-transparent text-slate-400 border-white/[0.08] hover:text-white'
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5">
+                    {/* 2. Balance and line */}
+                    <section
+                        aria-label="Saldo disponibile"
+                        className="lg:col-span-2 w-full min-w-0 rounded-[20px] bg-surface p-4 md:p-7 flex flex-col"
+                    >
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] md:items-start gap-x-3">
+                            <div className="min-w-0">
+                                <h2 className="text-sm text-muted">Saldo disponibile</h2>
+                                <div
+                                    className={`mt-1 md:mt-2 font-semibold tracking-[-0.035em] leading-[1.1] break-words ${
+                                        balanceText.length > 13
+                                            ? 'text-[28px] md:text-[36px]'
+                                            : 'text-[42px] md:text-[44px] xl:text-[56px]'
                                     }`}
                                 >
-                                    {tf}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Smooth Cubic Bezier Equity SVG */}
-                    <div className="w-full relative overflow-hidden">
-                        <svg
-                            viewBox={`0 0 ${eqW} ${eqH}`}
-                            className="w-full h-[210px] sm:h-[240px] block"
-                            preserveAspectRatio="none"
-                        >
-                            <defs>
-                                <linearGradient id="homeEquityArea" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#10B981" stopOpacity="0.34" />
-                                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
-                                </linearGradient>
-                            </defs>
-
-                            {/* Horizontal Y-Axis Gridlines & Labels */}
-                            {yTicks.map((t, i) => (
-                                <g key={i}>
-                                    <line
-                                        x1={padL}
-                                        y1={t.y}
-                                        x2={eqW - padR}
-                                        y2={t.y}
-                                        stroke="rgba(255,255,255,0.06)"
-                                        strokeDasharray="3 3"
+                                    <AnimatedNumber
+                                        value={convertFromLedger(availableBalance)}
+                                        format="currency"
                                     />
-                                    <text
-                                        x={padL - 8}
-                                        y={t.y + 3}
-                                        textAnchor="end"
-                                        fill="#94A3B8"
-                                        fontSize="10"
-                                        fontFamily="JetBrains Mono, monospace"
-                                    >
-                                        {baseCurrency.symbol}
-                                        {Math.round(t.val).toLocaleString('en-US')}
-                                    </text>
-                                </g>
-                            ))}
+                                </div>
+                            </div>
 
-                            {/* Soft Area Underfill + Smooth Glowing Line */}
-                            <path d={eqAreaD} fill="url(#homeEquityArea)" />
-                            <path
-                                d={eqLineD}
-                                fill="none"
-                                stroke="#10B981"
-                                strokeWidth="2.6"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+                            <p className="mt-2 md:row-start-2 md:col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted tabular-nums">
+                                <span className={`font-medium ${toneOf(returnPct)}`}>
+                                    <AnimatedNumber
+                                        value={returnPct}
+                                        format="percent"
+                                        decimals={2}
+                                        showSign
+                                    />
+                                </span>
+                                <span>da {formatMoney(startingCapital, false)} iniziali</span>
+                                <span className="ml-1.5 pl-3.5 border-l border-line">
+                                    Leva 1:30
+                                </span>
+                            </p>
+
+                            <div
+                                role="group"
+                                aria-label="Periodo del grafico"
+                                className="mt-4 md:mt-0 w-full md:w-auto md:row-start-1 md:col-start-2 flex p-1 rounded-xl bg-bg shrink-0"
+                            >
+                                {EQUITY_RANGES.map((range) => {
+                                    const isActive = equityRange === range.id;
+                                    return (
+                                        <button
+                                            key={range.id}
+                                            type="button"
+                                            onClick={() => setEquityRange(range.id)}
+                                            aria-pressed={isActive}
+                                            aria-label={range.name}
+                                            className={`flex-1 md:flex-none h-11 md:h-[30px] px-1 md:px-3 rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer ${
+                                                isActive
+                                                    ? 'bg-raised text-text'
+                                                    : 'text-muted hover:text-text'
+                                            }`}
+                                        >
+                                            {range.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="mt-5 md:mt-8 h-[190px] md:h-auto md:min-h-[270px] md:flex-1">
+                            <EquityChart
+                                points={equityCurve}
+                                minSpan={convertFromLedger(startingCapital * 0.08)}
+                                formatValue={(v) => formatCurrencyAmount(v, baseCurrency)}
+                                isGain={totalPnl >= 0}
                             />
-
-                            {/* Active Point Vertical Drop Guide */}
-                            {activePointCoord && (
-                                <line
-                                    x1={activePointCoord.x}
-                                    y1={activePointCoord.y}
-                                    x2={activePointCoord.x}
-                                    y2={padT + plotH}
-                                    stroke="rgba(16,185,129,0.45)"
-                                    strokeWidth="1"
-                                    strokeDasharray="3 3"
-                                />
-                            )}
-
-                            {/* Interactive Data Nodes + Bottom Date Labels */}
-                            {eqCoords.map((pt, idx) => {
-                                const isSel = idx === selectedPointIndex;
-                                return (
-                                    <g
-                                        key={pt.date}
-                                        onClick={() => setSelectedPointIndex(idx)}
-                                        onMouseEnter={() => setSelectedPointIndex(idx)}
-                                        className="cursor-pointer"
-                                    >
-                                        <circle
-                                            cx={pt.x}
-                                            cy={pt.y}
-                                            r={isSel ? 5.5 : 3.5}
-                                            fill="#10B981"
-                                            stroke="#0B101B"
-                                            strokeWidth={isSel ? '2' : '1.2'}
-                                        />
-                                        {isSel && (
-                                            <circle
-                                                cx={pt.x}
-                                                cy={pt.y}
-                                                r="11"
-                                                fill="#10B981"
-                                                opacity="0.22"
-                                            />
-                                        )}
-                                        <text
-                                            x={pt.x}
-                                            y={eqH - 6}
-                                            textAnchor="middle"
-                                            fill="#94A3B8"
-                                            fontSize="9.5"
-                                            fontFamily="JetBrains Mono, monospace"
-                                        >
-                                            {pt.date}
-                                        </text>
-                                    </g>
-                                );
-                            })}
-                        </svg>
-
-                        {/* Crisp Floating Selected Tooltip Pill */}
-                        {activePoint && (
-                            <div className="absolute top-3 right-3 sm:right-6 px-3 py-1.5 rounded-lg bg-[#0B101B]/95 border border-white/[0.15] text-[11px] font-mono shadow-xl pointer-events-none tabular-nums">
-                                <span className="text-slate-400">Selected: </span>
-                                <strong className="text-white">
-                                    {formatMoney(activePoint.value, false)}
-                                </strong>{' '}
-                                <span className="text-slate-400">({activePoint.tradeRef})</span>
-                            </div>
-                        )}
-                    </div>
-                </section>
-
-                {/* 2B. Monthly Capital Allocation Donut Card (4 cols) */}
-                <section className="lg:col-span-4 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col justify-between gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
-                    <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                        MONTHLY CAPITAL ALLOCATION • BUDGET &amp; WALLET PROTOCOL
-                    </h2>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-5 my-auto">
-                        {/* 6-Segment Crisp Donut with Arc Labels */}
-                        <div className="relative w-44 h-44 shrink-0 flex items-center justify-center">
-                            <svg viewBox="0 0 200 200" className="w-full h-full">
-                                {donutArcs.map((arc) => (
-                                    <g key={arc.label}>
-                                        <path d={arc.path} fill={arc.color} />
-                                        <text
-                                            x={arc.lx}
-                                            y={arc.ly + 3.5}
-                                            textAnchor="middle"
-                                            fill="#FFFFFF"
-                                            fontSize="10.5"
-                                            fontWeight="800"
-                                            fontFamily="Inter, sans-serif"
-                                        >
-                                            {arc.pct}%
-                                        </text>
-                                    </g>
-                                ))}
-                            </svg>
                         </div>
+                    </section>
 
-                        {/* Sector Legend + Budget Totals */}
-                        <div className="flex-1 w-full min-w-0 flex flex-col justify-between gap-3">
-                            <div className="space-y-1.5">
-                                {ALLOCATION_SECTORS.map((seg) => (
+                    {/* 3. Figures and discipline */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] gap-3 md:gap-5 min-w-0">
+                        <section aria-label="Risultati" className="w-full min-w-0 rounded-[20px] bg-surface">
+                            <dl className="h-full grid grid-cols-2 grid-rows-2">
+                                {figures.map((figure, i) => (
                                     <div
-                                        key={seg.label}
-                                        className="flex items-center justify-between gap-2 text-xs"
+                                        key={figure.label}
+                                        className={`min-w-0 p-4 xl:p-6 flex flex-col justify-center gap-1.5 border-line ${
+                                            i % 2 === 0 ? 'border-r' : ''
+                                        } ${i < 2 ? 'border-b' : ''}`}
                                     >
-                                        <span className="flex items-center gap-2 text-slate-200 truncate">
-                                            <span
-                                                className="w-2.5 h-2.5 rounded-[3px] shrink-0"
-                                                style={{ backgroundColor: seg.color }}
-                                            />
-                                            <span className="truncate">{seg.label}</span>
-                                        </span>
-                                        <span className="font-mono font-bold text-white tabular-nums shrink-0">
-                                            {seg.pct}%
-                                        </span>
+                                        <dt className="text-sm text-muted">{figure.label}</dt>
+                                        <dd
+                                            className={`${figure.size} font-semibold tracking-tight break-words ${figure.tone}`}
+                                        >
+                                            {figure.value}
+                                        </dd>
                                     </div>
                                 ))}
+                            </dl>
+                        </section>
+
+                        <section className={`${CARD} flex flex-col justify-center`}>
+                            <div className="flex items-center justify-between gap-3">
+                                <h2 className="text-base font-semibold">Disciplina</h2>
+                                <span className="text-xl font-semibold tabular-nums">
+                                    {disciplineScore}%
+                                </span>
                             </div>
-
-                            <div className="pt-2.5 border-t border-white/[0.08] space-y-0.5 text-[11px] font-mono tabular-nums">
-                                <div className="text-slate-300">
-                                    Total Allocated:{' '}
-                                    <strong className="text-white">
-                                        {formatMoney(startingCapital, false)}
-                                    </strong>
-                                </div>
-                                <div className="text-slate-400">
-                                    Remaining:{' '}
-                                    <strong className="text-slate-200">
-                                        {formatMoney(budgetRemaining, false)}
-                                    </strong>{' '}
-                                    ({utilizationRate.toFixed(1)}% utilization)
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </div>
-
-            {/* =============================================================== */}
-            {/* ROW 3 (12-COL BENTO): LIVE WATCHLIST (6) | RECENT TRADES (6)    */}
-            {/* =============================================================== */}
-            <div className="w-full min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                {/* 3A. Live Watchlist • Market Tickers (6 cols) */}
-                <section className="lg:col-span-6 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
-                    <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                            LIVE WATCHLIST • MARKET TICKERS
-                        </h2>
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('atlas')}
-                            className="text-[10px] font-mono font-bold text-[#FACC15] hover:underline cursor-pointer"
-                        >
-                            + Aggiungi da ATLAS
-                        </button>
-                    </div>
-
-                    <div className="divide-y divide-white/[0.06]">
-                        {watchlistRows.map((row) => {
-                            const isPos = row.changePct >= 0;
-                            return (
+                            <div className="mt-4 h-1.5 rounded-full bg-raised overflow-hidden" aria-hidden="true">
                                 <div
-                                    key={row.displaySymbol}
-                                    className="py-2.5 flex items-center justify-between gap-2 sm:gap-4"
+                                    className="h-full rounded-full bg-primary"
+                                    style={{ width: `${disciplineScore}%` }}
+                                />
+                            </div>
+                            <div className="mt-4 flex items-center justify-between gap-3">
+                                <p className="text-sm text-muted">Propensione al rischio ottimale</p>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('coach')}
+                                    className={TEXT_LINK}
                                 >
-                                    <div className="flex items-center gap-1.5 min-w-[82px] sm:min-w-[116px]">
-                                        {onToggleWatchlist && row.isUserStarred && (
-                                            <button
-                                                type="button"
-                                                onClick={() => onToggleWatchlist(row.displaySymbol)}
-                                                title="Rimuovi dalla Watchlist"
-                                                className="text-[#FACC15] hover:opacity-75 cursor-pointer shrink-0"
-                                            >
-                                                <Star className="w-3 h-3 fill-[#FACC15]" />
-                                            </button>
-                                        )}
-                                        <span className="text-xs sm:text-[13px] font-mono font-bold text-white truncate">
-                                            {row.displaySymbol}
-                                        </span>
-                                        {row.marketStatus === 'closed' && (
-                                            <span className="px-1 py-0.5 rounded bg-slate-500/20 text-[8px] font-mono font-bold text-slate-400 shrink-0">
-                                                CHIUSO
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <span className="text-xs sm:text-[13px] font-mono font-semibold text-slate-200 tabular-nums text-right min-w-[72px]">
-                                        {row.price > 0
-                                            ? row.price.toLocaleString('en-US', {
-                                                  minimumFractionDigits: row.dec,
-                                                  maximumFractionDigits: row.dec
-                                              })
-                                            : '—'}
-                                    </span>
-
-                                    <span
-                                        className={`text-xs font-mono font-bold tabular-nums text-right min-w-[56px] ${
-                                            row.price <= 0
-                                                ? 'text-slate-500'
-                                                : isPos
-                                                ? 'text-[#10B981]'
-                                                : 'text-[#EF4444]'
-                                        }`}
-                                    >
-                                        {row.price > 0
-                                            ? `${isPos ? '+' : ''}${row.changePct.toFixed(2)}%`
-                                            : '—'}
-                                    </span>
-
-                                    <div className="hidden xs:flex sm:flex items-center justify-center shrink-0 w-[78px]">
-                                        {row.spark.length >= 2 ? (
-                                            <WatchlistSparkline
-                                                id={row.displaySymbol}
-                                                data={row.spark}
-                                                isPositive={isPos}
-                                            />
-                                        ) : (
-                                            <span className="text-[10px] font-mono text-slate-500">
-                                                —
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            if (onTradeFromAtlas) onTradeFromAtlas(row.payload);
-                                            else setActiveTab('trade');
-                                        }}
-                                        className="px-3 py-1 rounded-md border border-[#F59E0B]/55 bg-[#F59E0B]/10 hover:bg-[#F59E0B] text-[#FACC15] hover:text-[#0B101B] text-[10px] font-mono font-black tracking-wider uppercase transition cursor-pointer shrink-0 active:scale-95"
-                                    >
-                                        TRADE
-                                    </button>
-                                </div>
-                            );
-                        })}
+                                    Apri Coach
+                                </button>
+                            </div>
+                        </section>
                     </div>
-                </section>
+                </div>
 
-                {/* 3B. Recent Trades • Audit Records (6 cols) */}
-                <section className="lg:col-span-6 w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 flex flex-col gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
-                    <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
-                            RECENT TRADES • AUDIT RECORDS
-                        </h2>
-                        <div className="flex items-center gap-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-5">
+                    {/* 4. Watchlist */}
+                    <section className={CARD}>
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                            <h2 className="text-base font-semibold">Watchlist</h2>
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('trade')}
-                                className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#FACC15] hover:underline cursor-pointer"
+                                onClick={() => setActiveTab('atlas')}
+                                className={TEXT_LINK}
                             >
-                                <PlusCircle className="w-3 h-3" />
-                                <span>Nuovo Trade</span>
+                                Aggiungi da Atlas
                             </button>
+                        </div>
+
+                        <ul className="divide-y divide-line">
+                            {watchlistRows.map((row) => {
+                                const hasPrice = row.price > 0;
+                                const isClosed = row.marketStatus === 'closed';
+                                return (
+                                    <li
+                                        key={row.displaySymbol}
+                                        className="min-h-[62px] py-2 flex items-center gap-3 md:gap-5"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="text-[15px] font-medium truncate">
+                                                    {row.displaySymbol}
+                                                </span>
+                                                {onToggleWatchlist && row.isUserStarred && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onToggleWatchlist(row.displaySymbol)
+                                                        }
+                                                        title="Togli dalla watchlist"
+                                                        aria-label={`Togli ${row.displaySymbol} dalla watchlist`}
+                                                        className="relative shrink-0 text-muted hover:text-text transition-colors cursor-pointer before:absolute before:-inset-4 before:content-['']"
+                                                    >
+                                                        <Star className="w-3 h-3 fill-current" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <p
+                                                className="text-[13px] text-muted truncate"
+                                                title={isClosed ? 'Mercato chiuso' : undefined}
+                                            >
+                                                {describeAsset(row.payload)}
+                                                {isClosed && ', chiuso'}
+                                            </p>
+                                        </div>
+
+                                        <div className="w-[72px] shrink-0">
+                                            {row.spark.length >= 2 && (
+                                                <WatchlistSparkline
+                                                    data={row.spark}
+                                                    isPositive={row.changePct >= 0}
+                                                />
+                                            )}
+                                        </div>
+
+                                        <div className="min-w-[76px] md:min-w-[90px] text-right tabular-nums shrink-0">
+                                            <div className="text-[15px] font-medium">
+                                                {hasPrice
+                                                    ? row.price.toLocaleString('it-IT', {
+                                                          minimumFractionDigits: row.dec,
+                                                          maximumFractionDigits: row.dec,
+                                                          useGrouping: true
+                                                      })
+                                                    : '—'}
+                                            </div>
+                                            {hasPrice && (
+                                                <div
+                                                    className={`text-[13px] ${
+                                                        row.changePct === 0
+                                                            ? 'text-muted'
+                                                            : toneOf(row.changePct)
+                                                    }`}
+                                                >
+                                                    {formatChange(row.changePct)}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (onTradeFromAtlas) onTradeFromAtlas(row.payload);
+                                                else setActiveTab('trade');
+                                            }}
+                                            aria-label={`Trade su ${row.displaySymbol}`}
+                                            className="h-11 md:h-9 px-3.5 rounded-xl bg-raised text-sm font-medium hover:bg-line transition-colors cursor-pointer shrink-0"
+                                        >
+                                            Trade
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+
+                    {/* 5. Latest trades */}
+                    <section className={CARD}>
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                            <h2 className="text-base font-semibold">Ultimi trade</h2>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('history')}
-                                className="text-[10px] font-mono font-bold text-slate-300 hover:text-white cursor-pointer"
+                                className={TEXT_LINK}
                             >
-                                History →
+                                Vedi tutti
                             </button>
                         </div>
-                    </div>
 
-                    <div className="flex flex-col gap-2.5">
-                        {safeTrades.slice(0, 4).map((t) => {
-                            const isOpen = t.status === 'OPEN';
-                            const pnlNum = Number(t?.pnl) || 0;
-                            const isProfit = pnlNum >= 0;
-                            const qtyVal = t.quantity ?? t.position_size ?? 1;
-                            const entryVal = t.entry_price ?? 0;
-                            const exitVal = t.exit_price;
-
-                            return (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => setActiveTab('history')}
-                                    className={`w-full px-3.5 py-2.5 rounded-lg border transition flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-left font-mono cursor-pointer ${
-                                        isProfit
-                                            ? 'border-[#10B981]/50 bg-[#10B981]/[0.06] hover:bg-[#10B981]/[0.11]'
-                                            : 'border-[#EF4444]/50 bg-[#EF4444]/[0.07] hover:bg-[#EF4444]/[0.12]'
-                                    }`}
-                                >
-                                    {/* Symbol & Direction */}
-                                    <div className="flex items-center gap-1.5 min-w-[116px]">
-                                        <span className="text-xs font-extrabold text-white truncate">
-                                            {t.asset_pair}
-                                        </span>
-                                        <span
-                                            className={`text-[10px] font-black uppercase ${
-                                                t.direction === 'LONG'
-                                                    ? 'text-[#10B981]'
-                                                    : 'text-[#EF4444]'
-                                            }`}
+                        <ul className="divide-y divide-line">
+                            {safeTrades.slice(0, 5).map((t) => {
+                                const isOpen = t.status === 'OPEN';
+                                const pnlNum = Number(t?.pnl) || 0;
+                                const qtyVal = Number(t.quantity ?? t.position_size ?? 1);
+                                const prices = [
+                                    { label: 'entrata', value: t.entry_price },
+                                    { label: 'uscita', value: isOpen ? null : t.exit_price }
+                                ];
+                                return (
+                                    <li key={t.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab('history')}
+                                            className="w-full min-h-[62px] py-2 flex items-center gap-3 xl:gap-5 text-left cursor-pointer group"
                                         >
-                                            {t.direction}
-                                        </span>
-                                    </div>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-[15px] font-medium truncate group-hover:underline underline-offset-4 decoration-muted">
+                                                    {t.asset_pair}
+                                                </span>
+                                                <span className="block text-[13px] text-muted truncate">
+                                                    {t.direction === 'SHORT' ? 'Short' : 'Long'}, qtà{' '}
+                                                    {qtyVal.toLocaleString('it-IT', {
+                                                        maximumFractionDigits: 8
+                                                    })}
+                                                </span>
+                                            </span>
+                                            {prices.map((price) => (
+                                                <span
+                                                    key={price.label}
+                                                    className="hidden md:block min-w-[76px] text-right tabular-nums shrink-0"
+                                                >
+                                                    <span className="block text-[15px]">
+                                                        {price.value
+                                                            ? formatInstrumentPrice(price.value)
+                                                            : '—'}
+                                                    </span>
+                                                    <span className="block text-[13px] text-muted">
+                                                        {price.label}
+                                                    </span>
+                                                </span>
+                                            ))}
+                                            <span
+                                                className={`min-w-[104px] text-right text-[15px] font-medium tabular-nums shrink-0 ${
+                                                    isOpen ? 'text-text' : toneOf(pnlNum)
+                                                }`}
+                                            >
+                                                {isOpen ? 'Aperto' : formatMoney(pnlNum, true)}
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                </div>
 
-                                    {/* Qty / Entry / Exit */}
-                                    <div className="flex items-center gap-3 text-[11px] text-slate-400 tabular-nums flex-wrap">
-                                        <span>
-                                            Qty:{' '}
-                                            <strong className="text-slate-100">{qtyVal}</strong>
-                                        </span>
-                                        <span>
-                                            Entry:{' '}
-                                            <strong className="text-slate-100">
-                                                {entryVal > 0
-                                                    ? formatInstrumentPrice(entryVal)
-                                                    : '—'}
-                                            </strong>
-                                        </span>
-                                        <span>
-                                            Exit:{' '}
-                                            <strong className="text-slate-100">
-                                                {isOpen
-                                                    ? 'LIVE'
-                                                    : exitVal
-                                                    ? formatInstrumentPrice(exitVal)
-                                                    : '—'}
-                                            </strong>
-                                        </span>
-                                    </div>
-
-                                    {/* Boxed PnL Pill */}
-                                    <span
-                                        className={`px-2.5 py-1 rounded-md border text-xs font-bold tabular-nums shrink-0 ${
-                                            isOpen
-                                                ? 'border-sky-400/50 bg-sky-400/10 text-sky-300'
-                                                : isProfit
-                                                ? 'border-[#10B981]/55 bg-[#10B981]/12 text-[#10B981]'
-                                                : 'border-[#EF4444]/55 bg-[#EF4444]/12 text-[#EF4444]'
-                                        }`}
-                                    >
-                                        {isOpen ? 'OPEN • LIVE' : formatMoney(pnlNum, true)}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                {/* 6. Monthly allocation */}
+                <section className={CARD}>
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-0.5 md:gap-3">
+                        <h2 className="text-base font-semibold">Allocazione mensile</h2>
+                        <p className="text-sm text-muted tabular-nums">
+                            <span className="font-semibold text-text">
+                                {formatMoney(budgetRemaining, false)}
+                            </span>{' '}
+                            disponibili su {formatMoney(startingCapital, false)}
+                        </p>
                     </div>
+
+                    <div
+                        className="mt-3 md:mt-4 h-3 flex gap-0.5 rounded-full overflow-hidden"
+                        aria-hidden="true"
+                    >
+                        {ALLOCATION_SECTORS.map((seg) => (
+                            <span
+                                key={seg.label}
+                                style={{ flex: `${seg.pct} 1 0%`, backgroundColor: seg.color }}
+                            />
+                        ))}
+                    </div>
+
+                    <ul className="mt-4 md:mt-5 grid grid-cols-2 md:grid-cols-3 lg:flex lg:justify-between gap-x-4 md:gap-x-7 gap-y-3 text-sm">
+                        {ALLOCATION_SECTORS.map((seg) => (
+                            <li key={seg.label} className="min-w-0 flex items-center gap-2">
+                                <span
+                                    className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                                    style={{ backgroundColor: seg.color }}
+                                    aria-hidden="true"
+                                />
+                                <span className="flex-1 md:flex-none text-muted truncate">
+                                    {seg.label}
+                                </span>
+                                <span className="font-semibold tabular-nums">{seg.pct}%</span>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             </div>
-
-            {/* =============================================================== */}
-            {/* SUBTLE INSTITUTIONAL STATUS FOOTER                              */}
-            {/* =============================================================== */}
-            <footer className="w-full pt-1 text-center text-[10px] font-mono text-slate-500 tracking-wide">
-                Connected • Node #01 • {UNIQUE_COUNTRIES_COUNT} Countries Active • Latency: 18ms • Live Stream 1s • Tradyx Terminal OS v2.4
-            </footer>
         </div>
     );
 };

@@ -9,7 +9,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { User } from 'lucide-react';
 import { UserAccount } from '../../types/auth';
 import { BottomNavBar, AppTab } from '../BottomNavBar';
-import { DesktopTopHeader } from '../layout/DesktopTopHeader';
+import { DesktopTopHeader, TradyxLogo } from '../layout/DesktopTopHeader';
 import { TabHome } from '../tabs/TabHome';
 import { TabTrade } from '../tabs/TabTrade';
 import { TabHistory } from '../tabs/TabHistory';
@@ -181,19 +181,21 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                         : 'w-full max-w-[1440px] mx-auto text-text overflow-x-hidden relative z-10 block h-auto md:py-2'
                 }
             >
-                {/* Mobile-Only Top-Right Quick Access Bar (Currency + "Profilo") */}
+                {/* Phone only: logo, currency and profile */}
                 {showMobileQuickProfilePill && (
-                    <div className="md:hidden w-full px-3 sm:px-4 pt-2 pb-0.5 flex items-center justify-end gap-2 z-40">
-                        <CurrencySelector compact align="right" />
-                        <button
-                            type="button"
-                            onClick={() => setIsProfileModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-raised border border-line hover:border-muted/50 text-[11px] font-medium text-text hover:text-text transition cursor-pointer active:scale-95"
-                            title="Apri Profilo & Protocol Settings"
-                        >
-                            <User className="w-3.5 h-3.5 text-text" />
-                            <span>Profilo</span>
-                        </button>
+                    <div className="md:hidden w-full px-4 pt-3 flex items-center justify-between gap-2">
+                        <TradyxLogo onClick={() => setActiveTab('home')} />
+                        <div className="flex items-center gap-2">
+                            <CurrencySelector compact align="right" />
+                            <button
+                                type="button"
+                                onClick={() => setIsProfileModalOpen(true)}
+                                className="w-11 h-11 rounded-xl bg-surface hover:bg-raised text-text inline-flex items-center justify-center transition-colors cursor-pointer"
+                                aria-label="Profilo e impostazioni"
+                            >
+                                <User className="w-[18px] h-[18px]" />
+                            </button>
+                        </div>
                     </div>
                 )}
 

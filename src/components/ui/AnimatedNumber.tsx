@@ -1,19 +1,19 @@
 // ============================================================================
 // TRADYX OBSIDIAN GLASS UI — ANIMATED FINANCIAL NUMBER
 // (src/components/ui/AnimatedNumber.tsx)
-// Fluid tabular-nums counter supporting currencies (€/$), signed percentages,
-// and automatic institutional financial colors (#10B981 / #EF4444).
+// Fluid tabular-nums counter supporting currencies (same form as formatMoney), signed percentages,
+// and automatic institutional financial colors (positive / negative).
 // ============================================================================
 
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
+import { Currency, formatCurrencyAmount, useSettingsStore } from '../../store/useSettingsStore';
 
 export type AnimatedNumberFormat = 'currency' | 'percent' | 'number' | 'integer';
 
 export interface AnimatedNumberProps {
     value: number;
     format?: AnimatedNumberFormat;
-    currencySymbol?: string;
     decimals?: number;
     showSign?: boolean;
     colorBySign?: boolean;
@@ -27,9 +27,9 @@ export interface AnimatedNumberProps {
 function formatNumericValue(
     num: number,
     format: AnimatedNumberFormat,
-    decimals: number,
+    decimals: number | undefined,
     showSign: boolean,
-    currencySymbol: string,
+    currency: Currency,
     locale: string,
     prefix: string,
     suffix: string
@@ -41,19 +41,28 @@ function formatNumericValue(
 
     const sign =
         normalized < 0
-            ? '-'
+            ? '−'
             : showSign && normalized > 0
             ? '+'
             : '';
 
+    if (format === 'currency') {
+        // Value already converted by the caller: only the written form is shared here
+        const amount = formatCurrencyAmount(
+            normalized,
+            currency,
+            showSign && normalized > 0,
+            decimals
+        );
+        return `${prefix}${amount}${suffix}`;
+    }
+
     const formattedAbs = absVal.toLocaleString(locale, {
         minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
+        maximumFractionDigits: decimals,
+        useGrouping: true
     });
 
-    if (format === 'currency') {
-        return `${prefix}${sign}${currencySymbol}${formattedAbs}${suffix}`;
-    }
     if (format === 'percent') {
         return `${prefix}${sign}${formattedAbs}%${suffix}`;
     }
@@ -63,7 +72,6 @@ function formatNumericValue(
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     value,
     format = 'number',
-    currencySymbol = '€',
     decimals,
     showSign = false,
     colorBySign = false,
@@ -74,12 +82,13 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
     className = ''
 }) => {
     const prefersReducedMotion = useReducedMotion();
+    const baseCurrency = useSettingsStore((state) => state.baseCurrency);
     const safeTarget = Number.isFinite(value) ? value : 0;
     const resolvedDecimals =
         decimals !== undefined
             ? decimals
             : format === 'currency'
-            ? 2
+            ? undefined
             : format === 'percent'
             ? 1
             : format === 'integer'
@@ -138,7 +147,7 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
         format,
         resolvedDecimals,
         showSign,
-        currencySymbol,
+        baseCurrency,
         locale,
         prefix,
         suffix

@@ -320,7 +320,8 @@ export function formatInstrumentPrice(price?: number | null): string {
     const decimals = abs === 0 ? 2 : abs < 0.1 ? 5 : abs < 5 ? 4 : 2;
     return price.toLocaleString('it-IT', {
         minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
+        maximumFractionDigits: decimals,
+        useGrouping: true
     });
 }
 

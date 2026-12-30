@@ -137,6 +137,31 @@ interface SettingsState {
     formatMoney: (amount: number, includeSign?: boolean) => string;
 }
 
+const ZERO_DECIMAL_CURRENCIES = ['JPY', 'KRW', 'IDR', 'VND', 'HUF', 'CLP'];
+const SYMBOL_FIRST_CURRENCIES = ['USD', 'GBP', 'CAD', 'AUD', 'JPY'];
+
+/**
+ * The one written form of an amount already converted to `currency`:
+ * "14.425,00 €", "$14.425,00", "−550,00 €". Used by formatMoney and AnimatedNumber.
+ */
+export function formatCurrencyAmount(
+    amount: number,
+    currency: Pick<Currency, 'code' | 'symbol'>,
+    includeSign = false,
+    decimals = ZERO_DECIMAL_CURRENCIES.includes(currency.code) ? 0 : 2
+): string {
+    const safe = Number.isFinite(amount) ? amount : 0;
+    const sign = safe < 0 ? '−' : includeSign ? '+' : '';
+    const abs = Math.abs(safe).toLocaleString('it-IT', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping: true
+    });
+    return SYMBOL_FIRST_CURRENCIES.includes(currency.code)
+        ? `${sign}${currency.symbol}${abs}`
+        : `${sign}${abs} ${currency.symbol}`;
+}
+
 const STORAGE_KEY = 'tradyx_protocol_settings_v2';
 
 const getInitialState = () => {
@@ -386,24 +411,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     formatMoney: (amount: number, includeSign = true) => {
         const { baseCurrency, convertFromLedger } = get();
         const converted = convertFromLedger(Number.isFinite(amount) ? amount : 0);
-        const isPos = converted >= 0;
-        const sign = includeSign ? (isPos ? '+' : '-') : (isPos ? '' : '-');
-        const zeroDec = ['JPY', 'KRW', 'IDR', 'VND', 'HUF', 'CLP'].includes(baseCurrency.code);
-        const absVal = Math.abs(converted).toLocaleString('it-IT', {
-            minimumFractionDigits: zeroDec ? 0 : 2,
-            maximumFractionDigits: zeroDec ? 0 : 2
-        });
-
-        if (
-            baseCurrency.code === 'USD' ||
-            baseCurrency.code === 'GBP' ||
-            baseCurrency.code === 'CAD' ||
-            baseCurrency.code === 'AUD' ||
-            baseCurrency.code === 'JPY'
-        ) {
-            return `${sign}${baseCurrency.symbol}${absVal}`;
-        }
-        return `${sign}${absVal} ${baseCurrency.symbol}`;
+        return formatCurrencyAmount(converted, baseCurrency, includeSign);
     }
 }));
 

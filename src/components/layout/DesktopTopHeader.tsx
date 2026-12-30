@@ -1,8 +1,7 @@
 // ============================================================================
-// TRADYX UNIFIED 2-TIER OBSIDIAN GLASS TOP HEADER
-// (src/components/layout/DesktopTopHeader.tsx)
-// Tier 1: Compact • LIVE 1s Market Tape (S&P 500, NASDAQ, FTSE MIB, DAX, EUR/USD, GOLD, BTC)
-// Tier 2 (Desktop >= 768px): TRADYX • ATLAS logo + 7 tabs + flexible search + unclipped right controls
+// TRADYX TOP BAR (src/components/layout/DesktopTopHeader.tsx)
+// Price tape on every width; from 768px also logo, 7 sections, search,
+// currency, watchlist, Coach and profile.
 // ============================================================================
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -11,29 +10,53 @@ import {
     X,
     Star,
     User,
-    MapPin,
-    ArrowUpRight,
     Sparkles
 } from 'lucide-react';
 import { AppTab } from '../BottomNavBar';
 import { TopGlobalTickerBar } from '../atlas/TopGlobalTickerBar';
-import { GLOBAL_HUBS, UNIQUE_COUNTRIES_COUNT } from '../../data/globalHubs';
+import { GLOBAL_HUBS } from '../../data/globalHubs';
 import { GlobalHub, AtlasLiveAsset } from '../../types/atlas';
 import { buildGlobalBaselineAssets } from '../../services/atlasMarketService';
 import { PreselectedTradeAsset } from '../../store/useAtlasTradeStore';
 import { CurrencySelector } from '../ui/CurrencySelector';
 
 const NAV_LINKS: Array<{ id: AppTab; label: string }> = [
-    { id: 'home', label: 'HOME' },
-    { id: 'trade', label: 'TRADE' },
-    { id: 'history', label: 'HISTORY' },
-    { id: 'stats', label: 'STATS' },
-    { id: 'wallet', label: 'WALLET' },
-    { id: 'coach', label: 'COACH' },
-    { id: 'atlas', label: 'ATLAS' }
+    { id: 'home', label: 'Home' },
+    { id: 'trade', label: 'Trade' },
+    { id: 'history', label: 'History' },
+    { id: 'stats', label: 'Stats' },
+    { id: 'wallet', label: 'Wallet' },
+    { id: 'coach', label: 'Coach' },
+    { id: 'atlas', label: 'Atlas' }
 ];
 
 const STATIC_SEARCH_ASSETS = buildGlobalBaselineAssets();
+
+const ICON_BUTTON =
+    'relative w-10 h-10 rounded-xl bg-surface hover:bg-raised text-text inline-flex items-center justify-center transition-colors cursor-pointer shrink-0';
+
+export const TradyxLogo: React.FC<{ onClick: () => void; iconOnlyOnTablet?: boolean }> = ({
+    onClick,
+    iconOnlyOnTablet = false
+}) => (
+    <button
+        type="button"
+        onClick={onClick}
+        aria-label="TradyX, vai alla Home"
+        className="min-h-[44px] inline-flex items-center gap-2.5 shrink-0 cursor-pointer rounded-lg"
+    >
+        <span className="w-[30px] h-[30px] rounded-lg bg-primary text-on-primary text-base font-bold inline-flex items-center justify-center">
+            T
+        </span>
+        <span
+            className={`text-[17px] font-semibold tracking-tight text-text ${
+                iconOnlyOnTablet ? 'md:hidden lg:inline' : ''
+            }`}
+        >
+            TradyX
+        </span>
+    </button>
+);
 
 export interface DesktopTopHeaderProps {
     activeTab: AppTab;
@@ -59,6 +82,7 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
     const searchBoxRef = useRef<HTMLDivElement | null>(null);
+    const searchInputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
         const handleOutside = (e: MouseEvent) => {
@@ -100,223 +124,213 @@ export const DesktopTopHeader: React.FC<DesktopTopHeaderProps> = ({
 
     return (
         <div className="w-full sticky top-0 z-50 shrink-0">
-            {/* TIER 1: Compact Live 1s Global Market Tape */}
             <TopGlobalTickerBar onSelectAsset={onTickerBarAssetClick} />
 
-            {/* TIER 2: Institutional Obsidian Glass Desktop Navbar (>= 768px) */}
-            <header className="hidden md:flex relative z-50 w-full h-14 px-3 lg:px-5 bg-[#0A0F1A]/94 backdrop-blur-2xl border-b border-white/[0.1] items-center justify-between gap-3 lg:gap-4 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
-                {/* Left: TRADYX • ATLAS Logo (Compact & Unclippable) */}
-                <button
-                    type="button"
-                    onClick={() => setActiveTab('home')}
-                    className="flex items-center gap-2.5 shrink-0 cursor-pointer group text-left"
-                >
-                    <div className="w-8 h-8 rounded-lg bg-[#0D1422] border border-[#10B981]/35 flex items-center justify-center shadow-[0_0_16px_rgba(16,185,129,0.16)] group-hover:border-[#10B981]/70 transition shrink-0">
-                        <span className="font-sans font-black text-sm text-[#10B981] tracking-tighter">
-                            T
-                        </span>
-                    </div>
-                    <div className="leading-tight shrink-0">
-                        <div className="flex items-center gap-1.5 whitespace-nowrap">
-                            <span className="font-sans font-black text-xs lg:text-[13px] tracking-[0.14em] text-white">
-                                TRADYX
-                            </span>
-                            <span className="text-[10px] text-slate-400">•</span>
-                            <span className="font-sans font-extrabold text-xs lg:text-[13px] tracking-[0.12em] text-slate-200">
-                                ATLAS
-                            </span>
-                        </div>
-                        <span className="block text-[8px] font-mono font-semibold tracking-[0.12em] uppercase text-slate-400 whitespace-nowrap">
-                            GLOBAL MACRO INTELLIGENCE
-                        </span>
-                    </div>
-                </button>
+            <header className="hidden md:block relative z-50 w-full bg-bg border-b border-line px-4 lg:px-6">
+                <div className="relative w-full max-w-[1328px] h-[68px] mx-auto flex items-center justify-between gap-3">
+                    <TradyxLogo onClick={() => setActiveTab('home')} iconOnlyOnTablet />
 
-                {/* Center: Horizontal Navigation Links */}
-                <nav
-                    className="flex items-center gap-0.5 lg:gap-1 h-full shrink-0"
-                    aria-label="Desktop Main Navigation"
-                >
-                    {NAV_LINKS.map((link) => {
-                        const isActive = activeTab === link.id;
-                        return (
+                    <nav className="flex items-center shrink-0 xl:ml-3" aria-label="Sezioni">
+                        {NAV_LINKS.map((link) => {
+                            const isActive = activeTab === link.id;
+                            return (
+                                <button
+                                    key={link.id}
+                                    type="button"
+                                    onClick={() => {
+                                        setActiveTab(link.id);
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }}
+                                    aria-current={isActive ? 'page' : undefined}
+                                    className={`h-9 px-2 lg:px-2.5 xl:px-3 rounded-[10px] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                                        isActive
+                                            ? 'bg-raised text-text'
+                                            : 'text-muted hover:text-text'
+                                    }`}
+                                >
+                                    {link.label}
+                                </button>
+                            );
+                        })}
+                    </nav>
+
+                    <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
+                        {/* Search: a field from 1024px, a button that opens the field below */}
+                        <div
+                            ref={searchBoxRef}
+                            className="lg:relative lg:flex-1 lg:min-w-0 lg:max-w-[264px]"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                    setIsSearchOpen(false);
+                                    searchInputRef.current?.blur();
+                                }
+                            }}
+                        >
                             <button
-                                key={link.id}
                                 type="button"
                                 onClick={() => {
-                                    setActiveTab(link.id);
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    setIsSearchOpen(true);
+                                    requestAnimationFrame(() => searchInputRef.current?.focus());
                                 }}
-                                className={`relative px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-lg inline-flex items-center text-[11px] font-mono tracking-wider transition-all cursor-pointer border whitespace-nowrap ${
-                                    isActive
-                                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] font-black shadow-[0_0_16px_rgba(245,158,11,0.16)]'
-                                        : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.04] font-semibold'
-                                }`}
+                                aria-label="Cerca paese, città o asset"
+                                className={`${ICON_BUTTON} lg:hidden`}
                             >
-                                <span>{link.label}</span>
+                                <Search className="w-[18px] h-[18px]" />
                             </button>
-                        );
-                    })}
-                </nav>
 
-                {/* Right: Flexible Global Search + Fixed Unclipped Action Controls */}
-                <div className="flex items-center justify-end gap-1.5 lg:gap-2 min-w-0 flex-1">
-                    {/* Search bar shrinks smoothly so Profilo & controls never clip at 1280px–1440px+ */}
-                    <div
-                        ref={searchBoxRef}
-                        className="relative min-w-0 flex-1 max-w-[270px] xl:max-w-[310px]"
-                    >
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onFocus={() => setIsSearchOpen(true)}
-                            onChange={(e) => {
-                                setSearchQuery(e.target.value);
-                                setIsSearchOpen(true);
-                            }}
-                            placeholder={`Cerca paese, città o asset (${UNIQUE_COUNTRIES_COUNT}+ paesi)...`}
-                            className="w-full min-w-0 h-9 pl-8 pr-7 rounded-xl bg-[#0D1320]/95 border border-slate-400/18 focus:border-[#F59E0B]/70 text-[11px] text-white placeholder-slate-400 outline-none transition font-sans truncate"
-                        />
-                        {searchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchQuery('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white cursor-pointer"
+                            <div
+                                className={`${
+                                    isSearchOpen
+                                        ? 'absolute inset-x-0 top-0 h-full bg-bg flex items-center'
+                                        : 'hidden'
+                                } z-10 lg:static lg:block lg:h-auto lg:bg-transparent`}
                             >
-                                <X className="w-3.5 h-3.5" />
-                            </button>
-                        )}
+                                <div className="relative w-full">
+                                    <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <input
+                                        ref={searchInputRef}
+                                        type="text"
+                                        value={searchQuery}
+                                        onFocus={() => setIsSearchOpen(true)}
+                                        onChange={(e) => {
+                                            setSearchQuery(e.target.value);
+                                            setIsSearchOpen(true);
+                                        }}
+                                        placeholder="Cerca paese, città o asset"
+                                        aria-label="Cerca paese, città o asset"
+                                        className="w-full min-w-0 h-10 pl-10 pr-9 rounded-xl bg-surface text-sm text-text placeholder:text-muted truncate"
+                                    />
+                                    {(searchQuery || isSearchOpen) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearchQuery('');
+                                                if (!searchQuery) setIsSearchOpen(false);
+                                            }}
+                                            aria-label={
+                                                searchQuery ? 'Cancella ricerca' : 'Chiudi ricerca'
+                                            }
+                                            className="absolute right-0 top-0 w-9 h-10 text-muted hover:text-text inline-flex items-center justify-center cursor-pointer"
+                                        >
+                                            <X className="w-4 h-4" />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
 
-                        {isSearchOpen && (
-                            <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-2xl bg-[#0B101B]/98 backdrop-blur-2xl border border-slate-400/20 shadow-[0_16px_48px_rgba(0,0,0,0.75)] divide-y divide-white/[0.08] z-50">
-                                {searchMatches.hubs.length > 0 && (
-                                    <div className="p-2 space-y-0.5">
-                                        <div className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-slate-400">
-                                            Paesi &amp; Hub ATLAS ({UNIQUE_COUNTRIES_COUNT}+)
-                                        </div>
-                                        {searchMatches.hubs.map((hub) => (
-                                            <button
-                                                key={hub.id}
-                                                type="button"
-                                                onClick={() => {
-                                                    setIsSearchOpen(false);
-                                                    setSearchQuery('');
-                                                    onSelectGlobalHub(hub);
-                                                }}
-                                                className="w-full px-2.5 py-2 rounded-xl hover:bg-white/[0.06] transition flex items-center justify-between gap-2 text-left cursor-pointer"
-                                            >
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <span className="text-base">{hub.flag}</span>
-                                                    <div className="min-w-0">
-                                                        <div className="text-xs font-bold text-white truncate">
+                            {isSearchOpen && (
+                                <div className="absolute right-0 top-[60px] lg:top-12 w-full lg:w-[340px] max-h-[420px] overflow-y-auto rounded-2xl bg-surface border border-line p-2 z-20">
+                                    {searchMatches.hubs.length > 0 && (
+                                        <>
+                                            <h3 className="px-3 pt-2 pb-1 text-xs text-muted">
+                                                Paesi e borse
+                                            </h3>
+                                            {searchMatches.hubs.map((hub) => (
+                                                <button
+                                                    key={hub.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsSearchOpen(false);
+                                                        setSearchQuery('');
+                                                        onSelectGlobalHub(hub);
+                                                    }}
+                                                    className="w-full px-3 py-2 rounded-xl hover:bg-raised transition-colors flex items-center gap-3 text-left cursor-pointer"
+                                                >
+                                                    <span className="text-base" aria-hidden="true">
+                                                        {hub.flag}
+                                                    </span>
+                                                    <span className="min-w-0">
+                                                        <span className="block text-sm font-medium text-text truncate">
                                                             {hub.countryName}
-                                                        </div>
-                                                        <div className="text-[10px] font-mono text-slate-400 truncate flex items-center gap-1">
-                                                            <MapPin className="w-2.5 h-2.5 text-[#FACC15]" />
-                                                            <span>
-                                                                {hub.city} · {hub.primaryIndex.symbol}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#10B981]/15 text-[#10B981]">
-                                                    • LIVE
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
+                                                        </span>
+                                                        <span className="block text-xs text-muted truncate">
+                                                            {hub.city}, {hub.primaryIndex.symbol}
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </>
+                                    )}
 
-                                {searchMatches.assets.length > 0 && (
-                                    <div className="p-2 space-y-0.5">
-                                        <div className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-slate-400">
-                                            Asset &amp; Mercati Rapidi
-                                        </div>
-                                        {searchMatches.assets.map((asset) => (
-                                            <button
-                                                key={asset.id}
-                                                type="button"
-                                                onClick={() => {
-                                                    setIsSearchOpen(false);
-                                                    setSearchQuery('');
-                                                    onSelectGlobalAsset({
-                                                        symbol: asset.symbol,
-                                                        name: asset.name,
-                                                        assetClass: asset.category,
-                                                        price: asset.price,
-                                                        currency: asset.unit
-                                                    });
-                                                }}
-                                                className="w-full px-2.5 py-1.5 rounded-xl hover:bg-white/[0.06] transition flex items-center justify-between gap-2 text-left cursor-pointer font-mono"
-                                            >
-                                                <div className="min-w-0">
-                                                    <span className="text-xs font-black text-white">
+                                    {searchMatches.assets.length > 0 && (
+                                        <>
+                                            <h3 className="px-3 pt-3 pb-1 text-xs text-muted">
+                                                Asset
+                                            </h3>
+                                            {searchMatches.assets.map((asset) => (
+                                                <button
+                                                    key={asset.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsSearchOpen(false);
+                                                        setSearchQuery('');
+                                                        onSelectGlobalAsset({
+                                                            symbol: asset.symbol,
+                                                            name: asset.name,
+                                                            assetClass: asset.category,
+                                                            price: asset.price,
+                                                            currency: asset.unit
+                                                        });
+                                                    }}
+                                                    className="w-full px-3 py-2 rounded-xl hover:bg-raised transition-colors flex items-baseline gap-2 text-left cursor-pointer"
+                                                >
+                                                    <span className="text-sm font-medium text-text shrink-0">
                                                         {asset.symbol}
                                                     </span>
-                                                    <span className="text-[10px] text-slate-400 ml-2 truncate">
+                                                    <span className="text-xs text-muted truncate">
                                                         {asset.name}
                                                     </span>
-                                                </div>
-                                                <ArrowUpRight className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {searchMatches.hubs.length === 0 &&
-                                    searchMatches.assets.length === 0 && (
-                                        <div className="p-5 text-center text-xs font-mono text-slate-400">
-                                            Nessun risultato per &quot;{searchQuery}&quot;
-                                        </div>
+                                                </button>
+                                            ))}
+                                        </>
                                     )}
-                            </div>
-                        )}
-                    </div>
 
-                    {/* Fixed Right Controls Cluster (shrink-0 -> NEVER clipped) */}
-                    <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
-                        {/* Global Preferred Currency Selector (EUR, USD, GBP, CHF, JPY + Custom ISO 4217) */}
+                                    {searchMatches.hubs.length === 0 &&
+                                        searchMatches.assets.length === 0 && (
+                                            <p className="p-5 text-center text-sm text-muted">
+                                                Nessun risultato per &quot;{searchQuery}&quot;
+                                            </p>
+                                        )}
+                                </div>
+                            )}
+                        </div>
+
                         <CurrencySelector />
 
-                        {/* Quick Watchlist Button */}
                         <button
                             type="button"
                             onClick={() => setActiveTab('home')}
-                            title="Watchlist salvata"
-                            className="relative w-9 h-9 rounded-xl bg-[#0D1320]/90 hover:bg-white/[0.08] border border-slate-400/18 hover:border-[#FACC15]/50 text-slate-300 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer shrink-0"
+                            title="Watchlist"
+                            aria-label={`Watchlist, ${watchlistCount} salvati`}
+                            className={ICON_BUTTON}
                         >
-                            <Star className="w-4 h-4" />
+                            <Star className="w-[18px] h-[18px]" />
                             {watchlistCount > 0 && (
-                                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#FACC15] text-[#050A08] text-[9px] font-mono font-black flex items-center justify-center">
+                                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary text-[11px] font-semibold tabular-nums inline-flex items-center justify-center">
                                     {watchlistCount}
                                 </span>
                             )}
                         </button>
 
-                        {/* Quick AI Coach Trigger */}
                         <button
                             type="button"
                             onClick={() => setActiveTab('coach')}
-                            title="Apri Tradyx AI Copilot"
-                            className="w-9 h-9 rounded-xl bg-[#0D1320]/90 hover:bg-[#F59E0B]/15 border border-slate-400/18 hover:border-[#F59E0B]/55 text-slate-200 hover:text-[#FACC15] flex items-center justify-center transition cursor-pointer shrink-0"
+                            title="Coach"
+                            aria-label="Apri Coach"
+                            className={ICON_BUTTON}
                         >
-                            <Sparkles className="w-4 h-4" />
+                            <Sparkles className="w-[18px] h-[18px]" />
                         </button>
 
-                        {/* Profilo Button -> Opens full PROFILE & PROTOCOL SETTINGS modal */}
                         <button
                             type="button"
                             onClick={onOpenProfile}
-                            title={
-                                userName
-                                    ? `Profilo & Protocollo (${userName})`
-                                    : 'Profilo & Protocollo'
-                            }
-                            className="h-9 px-3 rounded-xl bg-[#0D1320]/95 hover:bg-white/[0.09] border border-slate-400/20 hover:border-[#10B981]/60 text-xs font-medium text-slate-100 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
+                            title={userName ? `Profilo di ${userName}` : 'Profilo'}
+                            aria-label="Profilo e impostazioni"
+                            className="h-10 w-10 lg:w-auto lg:px-3.5 rounded-xl bg-surface hover:bg-raised text-sm font-medium text-text inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
                         >
-                            <User className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                            <span>Profilo</span>
+                            <User className="w-4 h-4" />
+                            <span className="hidden lg:inline">Profilo</span>
                         </button>
                     </div>
                 </div>
