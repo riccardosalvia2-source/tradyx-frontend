@@ -355,17 +355,17 @@ export const App: React.FC = () => {
     // Lightweight Obsidian Glass loading screen while verifying active session on startup
     if (isInitializing) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B101B] text-white min-h-[100dvh] w-full">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg text-text min-h-[100dvh] w-full">
                 <div className="flex flex-col items-center gap-4 p-6 text-center">
                     <div className="relative w-14 h-14 flex items-center justify-center">
-                        <div className="absolute inset-0 rounded-full border-2 border-[#F59E0B]/20 animate-ping" />
-                        <div className="w-12 h-12 rounded-full border-2 border-[#F59E0B] border-t-transparent animate-spin" />
+                        <div className="absolute inset-0 rounded-full border-2 border-line animate-ping" />
+                        <div className="w-12 h-12 rounded-full border-2 border-primary border-t-transparent animate-spin" />
                     </div>
                     <div className="space-y-1">
-                        <span className="text-xs font-black tracking-widest text-[#F59E0B] uppercase block font-mono">
+                        <span className="text-xs font-black tracking-widest text-text uppercase block font-mono">
                             TRADYX TERMINAL
                         </span>
-                        <span className="text-[11px] font-semibold text-slate-400 tracking-wider uppercase animate-pulse block font-mono">
+                        <span className="text-[11px] font-semibold text-muted tracking-wider uppercase animate-pulse block font-mono">
                             Verifica sessione...
                         </span>
                     </div>
@@ -377,7 +377,7 @@ export const App: React.FC = () => {
     return (
         <ErrorBoundary>
             <CurrencyProvider>
-            <div className="min-h-[100dvh] w-full bg-[#0B101B] text-slate-100 relative">
+            <div className="min-h-[100dvh] w-full bg-bg text-text relative">
                 {authUser ? (
                     <MobileAppLayout
                         authUser={authUser}

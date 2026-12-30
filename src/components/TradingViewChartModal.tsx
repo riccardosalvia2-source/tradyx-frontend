@@ -319,7 +319,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
     const firstPrice = series[0]?.price || currentPrice || 1;
     const lastPrice = series[series.length - 1]?.price || currentPrice || 1;
     const isPeriodPositive = lastPrice >= firstPrice;
-    const strokeColor = isPeriodPositive ? '#10B981' : '#EF4444';
+    const strokeColor = isPeriodPositive ? 'rgb(var(--positive))' : 'rgb(var(--negative))';
 
     const { minPrice, maxPrice, priceRange, linePath, areaPath, coords } = useMemo(() => {
         if (series.length < 2) {
@@ -487,13 +487,13 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
             onClick={onClose}
         >
             <div
-                className="w-full max-w-4xl bg-[#08090C] rounded-t-3xl sm:rounded-3xl border border-white/[0.12] flex flex-col overflow-hidden max-h-[96dvh] shadow-[0_0_50px_rgba(0,0,0,0.9)] animate-in slide-in-from-bottom duration-300 font-sans"
+                className="w-full max-w-4xl bg-bg rounded-t-3xl sm:rounded-3xl border border-line flex flex-col overflow-hidden max-h-[96dvh] animate-in slide-in-from-bottom duration-300 font-sans"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* 1. TOP HEADER: ASSET IDENTITY, LIVE TICK, ALERTS & CLOSE */}
-                <div className="w-full px-4 py-3 bg-[#0E121B] border-b border-white/[0.08] flex items-center justify-between gap-3">
+                <div className="w-full px-4 py-3 bg-surface border-b border-line flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-[#161B28] border border-white/10 flex items-center justify-center overflow-hidden shrink-0 shadow-md">
+                        <div className="w-9 h-9 rounded-xl bg-surface border border-line flex items-center justify-center overflow-hidden shrink-0">
                             {asset.image ? (
                                 <img
                                     src={asset.image}
@@ -501,7 +501,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <span className="font-mono font-black text-xs text-[#10B981]">
+                                <span className="font-mono font-black text-xs text-text">
                                     {cleanSymbol.slice(0, 3)}
                                 </span>
                             )}
@@ -509,15 +509,15 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
 
                         <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                                <h2 className="text-sm sm:text-base font-black text-white font-mono tracking-tight truncate">
+                                <h2 className="text-sm sm:text-base font-black text-text font-mono tracking-tight truncate">
                                     {asset.symbol}
                                 </h2>
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-[9px] font-mono font-black text-[#10B981] border border-emerald-500/30">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-raised text-[9px] font-mono font-black text-text border border-line">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                                     LIVE 1s
                                 </span>
                             </div>
-                            <p className="text-[10px] text-[#9CA3AF] font-mono truncate max-w-[180px] sm:max-w-xs">
+                            <p className="text-[10px] text-muted font-mono truncate max-w-[180px] sm:max-w-xs">
                                 {asset.name}
                             </p>
                         </div>
@@ -528,17 +528,17 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                             <div
                                 className={`text-sm sm:text-lg font-black tabular-nums transition-colors duration-200 ${
                                     priceFlash === 'UP'
-                                        ? 'text-[#10B981]'
+                                        ? 'text-positive'
                                         : priceFlash === 'DOWN'
-                                        ? 'text-[#EF4444]'
-                                        : 'text-white'
+                                        ? 'text-negative'
+                                        : 'text-text'
                                 }`}
                             >
                                 {formatPrice(hoveredCoord ? hoveredCoord.point.price : currentPrice)}
                             </div>
                             <div
                                 className={`text-[10px] font-bold tabular-nums flex items-center justify-end gap-0.5 ${
-                                    isPositiveChange ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                    isPositiveChange ? 'text-positive' : 'text-negative'
                                 }`}
                             >
                                 {isPositiveChange ? (
@@ -556,7 +556,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 triggerHaptic('click');
                                 setIsAlertModalOpen(true);
                             }}
-                            className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-[#10B981]/20 border border-white/[0.1] hover:border-[#10B981]/40 text-slate-300 hover:text-[#10B981] flex items-center justify-center transition cursor-pointer active:scale-95"
+                            className="w-9 h-9 rounded-xl bg-raised/50 hover:bg-raised border border-line hover:border-muted/50 text-muted hover:text-text flex items-center justify-center transition cursor-pointer active:scale-95"
                             title="Imposta Alert di Prezzo"
                         >
                             <Bell className="w-4 h-4" />
@@ -565,7 +565,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="w-9 h-9 rounded-xl bg-white/[0.05] hover:bg-rose-500/20 border border-white/[0.1] text-slate-300 hover:text-rose-400 flex items-center justify-center transition cursor-pointer active:scale-95"
+                            className="w-9 h-9 rounded-xl bg-raised/50 hover:bg-raised border border-line text-muted hover:text-negative flex items-center justify-center transition cursor-pointer active:scale-95"
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -573,7 +573,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                 </div>
 
                 {/* 2. TIMEFRAMES & LIVE TICK STATUS BAR */}
-                <div className="px-4 py-2 bg-[#0B0E14] border-b border-white/[0.06] flex items-center justify-between gap-2 font-mono">
+                <div className="px-4 py-2 bg-bg border-b border-line flex items-center justify-between gap-2 font-mono">
                     <div className="flex items-center gap-1">
                         {MODAL_TIMEFRAMES.map((tf) => (
                             <button
@@ -585,8 +585,8 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 }}
                                 className={`px-2.5 py-1 rounded-lg font-black text-[11px] transition-all cursor-pointer ${
                                     timeframe === tf
-                                        ? 'bg-[#10B981] text-[#050A08] shadow-md shadow-[#10B981]/20'
-                                        : 'bg-white/[0.04] text-[#9CA3AF] hover:text-white hover:bg-white/[0.08]'
+                                        ? 'bg-primary text-on-primary'
+                                        : 'bg-raised/50 text-muted hover:text-text hover:bg-raised'
                                 }`}
                             >
                                 {tf}
@@ -594,8 +594,8 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-2 text-[10px] text-[#9CA3AF]">
-                        <span className="text-[#10B981] flex items-center gap-1 font-bold">
+                    <div className="flex items-center gap-2 text-[10px] text-muted">
+                        <span className="text-text flex items-center gap-1 font-bold">
                             <Activity className="w-3 h-3 animate-pulse" />
                             <span>LIVE BROKER STREAM</span>
                         </span>
@@ -612,7 +612,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                     onPointerMove={(e) => handlePointerInteraction(e.clientX)}
                     onPointerLeave={() => setHoverIndex(null)}
                     onPointerCancel={() => setHoverIndex(null)}
-                    className="relative w-full h-[300px] sm:h-[360px] min-w-0 bg-[#08090C] select-none touch-none cursor-crosshair overflow-hidden"
+                    className="relative w-full h-[300px] sm:h-[360px] min-w-0 bg-bg select-none touch-none cursor-crosshair overflow-hidden"
                 >
                     <svg
                         width={chartSize.width}
@@ -636,13 +636,13 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     y1={tick.y}
                                     x2={padLeft + plotW}
                                     y2={tick.y}
-                                    stroke="rgba(255,255,255,0.05)"
+                                    stroke="rgb(var(--line))"
                                     strokeWidth="1"
                                 />
                                 <text
                                     x={padLeft + plotW + 6}
                                     y={tick.y + 3}
-                                    fill="#94A3B8"
+                                    fill="rgb(var(--muted))"
                                     fontSize="10"
                                     fontFamily="JetBrains Mono, ui-monospace, monospace"
                                 >
@@ -659,7 +659,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     y1={padTop}
                                     x2={tick.x}
                                     y2={padTop + plotH}
-                                    stroke="rgba(255,255,255,0.04)"
+                                    stroke="rgb(var(--line))"
                                     strokeWidth="1"
                                 />
                                 <text
@@ -672,7 +672,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                             ? 'end'
                                             : 'middle'
                                     }
-                                    fill="#64748B"
+                                    fill="rgb(var(--muted))"
                                     fontSize="10"
                                     fontFamily="JetBrains Mono, ui-monospace, monospace"
                                 >
@@ -686,7 +686,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                             y1={padTop}
                             x2={padLeft + plotW}
                             y2={padTop + plotH}
-                            stroke="rgba(255,255,255,0.08)"
+                            stroke="rgb(var(--line))"
                             strokeWidth="1"
                         />
 
@@ -720,7 +720,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     cy={lastCoord.y}
                                     r="3.2"
                                     fill={strokeColor}
-                                    stroke="#08090C"
+                                    stroke="rgb(var(--bg))"
                                     strokeWidth="1.2"
                                 />
                                 <rect
@@ -734,7 +734,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 <text
                                     x={padLeft + plotW + 6}
                                     y={Math.max(16, Math.min(padTop + plotH - 4, lastCoord.y + 3))}
-                                    fill="#050A08"
+                                    fill="rgb(var(--on-primary))"
                                     fontSize="9.5"
                                     fontWeight="800"
                                     fontFamily="JetBrains Mono, ui-monospace, monospace"
@@ -751,7 +751,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     y1={padTop}
                                     x2={hoveredCoord.x}
                                     y2={padTop + plotH}
-                                    stroke="rgba(148,163,184,0.7)"
+                                    stroke="rgb(var(--muted))"
                                     strokeWidth="1"
                                     strokeDasharray="3 3"
                                 />
@@ -760,7 +760,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     y1={hoveredCoord.y}
                                     x2={padLeft + plotW}
                                     y2={hoveredCoord.y}
-                                    stroke="rgba(148,163,184,0.7)"
+                                    stroke="rgb(var(--muted))"
                                     strokeWidth="1"
                                     strokeDasharray="3 3"
                                 />
@@ -768,8 +768,8 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     cx={hoveredCoord.x}
                                     cy={hoveredCoord.y}
                                     r="4.5"
-                                    fill="#38BDF8"
-                                    stroke="#08090C"
+                                    fill="rgb(var(--primary))"
+                                    stroke="rgb(var(--bg))"
                                     strokeWidth="2"
                                 />
                             </g>
@@ -778,15 +778,15 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
 
                     {hoveredCoord && (
                         <div
-                            className="pointer-events-none absolute top-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-[#0D111A]/95 border border-white/15 shadow-xl font-mono text-[10px] backdrop-blur-md"
+                            className="pointer-events-none absolute top-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-surface border border-line font-mono text-[10px]"
                             style={{
                                 left: Math.max(8, Math.min(chartSize.width - 175, hoveredCoord.x - 80))
                             }}
                         >
-                            <div className="text-white font-black tabular-nums">
+                            <div className="text-text font-black tabular-nums">
                                 {formatPrice(hoveredCoord.point.price)}
                             </div>
-                            <div className="text-slate-400 text-[9px] tabular-nums">
+                            <div className="text-muted text-[9px] tabular-nums">
                                 {formatTooltipLabel(hoveredCoord.point.timestamp, timeframe)}
                             </div>
                         </div>
@@ -794,7 +794,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                 </div>
 
                 {/* 4. IN-CHART OPERATIONAL MODULE: BUY / SELL BUTTONS & FULL-FIELD RAPID TRADE FORM */}
-                <div className="p-3.5 bg-[#0E121B] border-t border-white/[0.08] space-y-3 overflow-y-auto">
+                <div className="p-3.5 bg-surface border-t border-line space-y-3 overflow-y-auto">
                     <div className="grid grid-cols-2 gap-2.5">
                         <button
                             type="button"
@@ -805,7 +805,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 setIsTradePanelOpen(true);
                                 setTradeStatusMessage(null);
                             }}
-                            className="h-11 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] shadow-lg shadow-[#10B981]/20 cursor-pointer"
+                            className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-on-primary font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
                         >
                             <ArrowUpRight className="w-4 h-4" />
                             <span>COMPRA / LONG</span>
@@ -820,7 +820,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 setIsTradePanelOpen(true);
                                 setTradeStatusMessage(null);
                             }}
-                            className="h-11 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] shadow-lg shadow-[#EF4444]/20 cursor-pointer"
+                            className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-on-primary font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
                         >
                             <ArrowDownRight className="w-4 h-4" />
                             <span>VENDI / SHORT</span>
@@ -830,20 +830,20 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                     {isTradePanelOpen && (
                         <form
                             onSubmit={handleExecuteTrade}
-                            className="p-3.5 rounded-2xl bg-[#141925] border border-white/[0.1] space-y-3 animate-in slide-in-from-bottom-2 duration-200"
+                            className="p-3.5 rounded-2xl bg-surface border border-line space-y-3 animate-in slide-in-from-bottom-2 duration-200"
                         >
-                            <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                            <div className="flex items-center justify-between border-b border-line pb-2">
                                 <div className="flex items-center gap-2">
                                     <span
                                         className={`px-2 py-0.5 rounded text-[10px] font-mono font-black ${
                                             tradeDirection === 'LONG'
-                                                ? 'bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/30'
-                                                : 'bg-[#EF4444]/20 text-[#EF4444] border border-[#EF4444]/30'
+                                                ? 'bg-positive/[0.06] text-positive border border-positive/30'
+                                                : 'bg-negative/[0.06] text-negative border border-negative/30'
                                         }`}
                                     >
                                         {tradeDirection}
                                     </span>
-                                    <span className="text-xs font-mono font-bold text-white">
+                                    <span className="text-xs font-mono font-bold text-text">
                                         Ordine Rapido: {asset.symbol}
                                     </span>
                                 </div>
@@ -851,7 +851,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => setIsTradePanelOpen(false)}
-                                    className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                                    className="text-muted hover:text-text p-1 cursor-pointer"
                                 >
                                     <X className="w-3.5 h-3.5" />
                                 </button>
@@ -859,7 +859,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
                                 <div className="space-y-1">
-                                    <label className="text-[10px] text-[#9CA3AF] block uppercase font-bold">
+                                    <label className="text-[10px] text-muted block uppercase font-bold">
                                         Prezzo Entrata
                                     </label>
                                     <input
@@ -867,13 +867,13 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                         inputMode="decimal"
                                         value={entryPriceInput}
                                         onChange={(e) => setEntryPriceInput(e.target.value)}
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-[#10B981] outline-none tabular-nums"
+                                        className="w-full bg-bg border border-line rounded-xl px-2.5 py-2 text-xs text-text font-mono focus:border-primary outline-none tabular-nums"
                                         required
                                     />
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[10px] text-[#9CA3AF] block uppercase font-bold">
+                                    <label className="text-[10px] text-muted block uppercase font-bold">
                                         Quantità / Size
                                     </label>
                                     <input
@@ -882,12 +882,12 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                         value={positionSizeInput}
                                         onChange={(e) => setPositionSizeInput(e.target.value)}
                                         placeholder="1.0"
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-[#10B981] outline-none tabular-nums"
+                                        className="w-full bg-bg border border-line rounded-xl px-2.5 py-2 text-xs text-text font-mono focus:border-primary outline-none tabular-nums"
                                     />
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[10px] text-rose-400 block uppercase font-bold">
+                                    <label className="text-[10px] text-negative block uppercase font-bold">
                                         Stop Loss (SL)
                                     </label>
                                     <input
@@ -900,12 +900,12 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                                 ? (currentPrice * 0.985).toFixed(dec)
                                                 : (currentPrice * 1.015).toFixed(dec)
                                         }
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-rose-400 outline-none tabular-nums"
+                                        className="w-full bg-bg border border-line rounded-xl px-2.5 py-2 text-xs text-text font-mono focus:border-primary outline-none tabular-nums"
                                     />
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[10px] text-emerald-400 block uppercase font-bold">
+                                    <label className="text-[10px] text-positive block uppercase font-bold">
                                         Take Profit (TP)
                                     </label>
                                     <input
@@ -918,13 +918,13 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                                 ? (currentPrice * 1.03).toFixed(dec)
                                                 : (currentPrice * 0.97).toFixed(dec)
                                         }
-                                        className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-emerald-400 outline-none tabular-nums"
+                                        className="w-full bg-bg border border-line rounded-xl px-2.5 py-2 text-xs text-text font-mono focus:border-primary outline-none tabular-nums"
                                     />
                                 </div>
                             </div>
 
                             <div className="space-y-1">
-                                <label className="text-[10px] text-[#9CA3AF] block uppercase font-bold">
+                                <label className="text-[10px] text-muted block uppercase font-bold">
                                     Note Operative / Setup
                                 </label>
                                 <input
@@ -932,7 +932,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     value={tradeNotesInput}
                                     onChange={(e) => setTradeNotesInput(e.target.value)}
                                     placeholder="Es. Ingresso su retest supporto 1H con volume elevato"
-                                    className="w-full bg-[#08090C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white font-mono focus:border-cyan-400 outline-none"
+                                    className="w-full bg-bg border border-line rounded-xl px-2.5 py-2 text-xs text-text font-mono focus:border-primary outline-none"
                                 />
                             </div>
 
@@ -940,8 +940,8 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 <div
                                     className={`p-2.5 rounded-xl font-mono text-xs font-bold text-center animate-in fade-in ${
                                         tradeStatusMessage.startsWith('✓')
-                                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                                            : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                                            ? 'bg-raised text-text border border-muted/50'
+                                            : 'bg-negative/[0.06] text-negative border border-negative/30'
                                     }`}
                                 >
                                     {tradeStatusMessage}
@@ -954,8 +954,8 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     disabled={isSubmittingTrade}
                                     className={`flex-1 h-11 rounded-xl font-mono text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                                         tradeDirection === 'LONG'
-                                            ? 'bg-[#10B981] hover:bg-[#059669] text-[#050A08] shadow-lg shadow-[#10B981]/20'
-                                            : 'bg-[#EF4444] hover:bg-[#DC2626] text-white shadow-lg shadow-[#EF4444]/20'
+                                            ? 'bg-positive hover:bg-positive/90 text-on-primary'
+                                            : 'bg-negative hover:bg-negative/90 text-on-primary'
                                     }`}
                                 >
                                     <Zap className="w-3.5 h-3.5" />
@@ -973,7 +973,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                             onNavigateToTrade(asset.symbol);
                                             onClose();
                                         }}
-                                        className="px-3.5 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-300 font-mono text-[10px] font-bold uppercase cursor-pointer transition"
+                                        className="px-3.5 h-11 rounded-xl bg-raised/50 hover:bg-raised border border-line text-muted font-mono text-[10px] font-bold uppercase cursor-pointer transition"
                                     >
                                         Form Completo
                                     </button>

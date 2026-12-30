@@ -79,7 +79,7 @@ const MiniSparkline: React.FC<{ data: number[]; isPositive: boolean }> = React.m
             >
                 <polyline
                     fill="none"
-                    stroke={isPositive ? '#10B981' : '#EF4444'}
+                    stroke={isPositive ? 'rgb(var(--positive))' : 'rgb(var(--negative))'}
                     strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -306,47 +306,43 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
             <div className="space-y-3.5 relative">
                 {/* Watchlist Toast Feedback */}
                 {watchlistToast && (
-                    <div className="px-3 py-2 rounded-xl bg-[#08090C]/95 border border-[#FACC15]/45 text-[#FACC15] text-[11px] font-mono font-bold flex items-center gap-2 shadow-xl animate-in fade-in">
-                        <Star className="w-3.5 h-3.5 fill-[#FACC15] text-[#FACC15] shrink-0" />
+                    <div className="px-3 py-2 rounded-xl bg-bg border border-line text-text text-[11px] font-mono font-bold flex items-center gap-2 animate-in fade-in">
+                        <Star className="w-3.5 h-3.5 fill-current text-text shrink-0" />
                         <span>{watchlistToast}</span>
                     </div>
                 )}
 
                 {/* LIVE 1s Controls + Ticker Filter */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#131B2E]/85 border border-white/[0.12]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-surface border border-line">
                     <div className="flex items-center justify-between sm:justify-start gap-2.5">
                         <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black border ${
-                                isLiveRunning
-                                    ? 'bg-emerald-500/15 text-[#10B981] border-emerald-500/40'
-                                    : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                            }`}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-black border bg-raised text-text border-muted/50"
                         >
                             <span
                                 className={`w-2 h-2 rounded-full ${
-                                    isLiveRunning ? 'bg-[#10B981] animate-pulse' : 'bg-amber-400'
+                                    isLiveRunning ? 'bg-primary animate-pulse' : 'bg-muted'
                                 }`}
                             />
                             <span>{isLiveRunning ? 'LIVE 1s' : 'IN PAUSA'}</span>
                         </span>
 
-                        <span className="text-[10px] font-mono text-slate-400 tabular-nums">
+                        <span className="text-[10px] font-mono text-muted tabular-nums">
                             {lastTickTime}
                         </span>
 
                         <button
                             type="button"
                             onClick={() => setIsLiveRunning((prev) => !prev)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-[10px] font-mono font-bold text-slate-200 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-line text-[10px] font-mono font-bold text-text cursor-pointer"
                         >
                             {isLiveRunning ? (
                                 <>
-                                    <Pause className="w-3 h-3 text-amber-400" />
+                                    <Pause className="w-3 h-3 text-text" />
                                     <span>Pausa</span>
                                 </>
                             ) : (
                                 <>
-                                    <Play className="w-3 h-3 text-[#10B981]" />
+                                    <Play className="w-3 h-3 text-text" />
                                     <span>Play</span>
                                 </>
                             )}
@@ -354,13 +350,13 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     </div>
 
                     <div className="relative sm:w-56">
-                        <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                             type="text"
                             value={assetSearch}
                             onChange={(e) => setAssetSearch(e.target.value)}
                             placeholder="Filtra ticker o nome..."
-                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#0F172A] border border-white/15 text-xs font-mono text-white placeholder-slate-400 focus:border-[#10B981] outline-none"
+                            className="w-full h-9 pl-8 pr-3 rounded-xl bg-surface border border-line text-xs font-mono text-text placeholder:text-muted focus:border-primary outline-none"
                         />
                     </div>
                 </div>
@@ -377,8 +373,8 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                             }}
                             className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-bold shrink-0 border transition cursor-pointer ${
                                 assetCategory === cat.id
-                                    ? 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]'
-                                    : 'bg-[#101726]/75 text-slate-300 border-white/15 hover:text-white'
+                                    ? 'bg-raised text-text border-muted/50'
+                                    : 'bg-surface text-muted border-line hover:text-text'
                             }`}
                         >
                             {cat.id === 'COUNTRY' ? `${hub.flag} ${cat.label}` : cat.label}
@@ -460,41 +456,41 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                         const isStarred = watchlistSet.has(asset.symbol.toUpperCase());
                         const isSelectedInChart = selectedChartAssetId === asset.id;
                         const cardStateClass = isSelectedInChart
-                            ? 'bg-[#10B981]/[0.11] border-[#10B981]/60'
+                            ? 'bg-raised border-muted/50'
                             : asset.flash === 'up'
-                            ? 'bg-emerald-500/[0.10] border-emerald-500/45'
+                            ? 'bg-positive/[0.06] border-positive/30'
                             : asset.flash === 'down'
-                            ? 'bg-rose-500/[0.10] border-rose-500/45'
-                            : 'bg-[#131B2E]/85 border-white/[0.12] hover:border-white/25';
+                            ? 'bg-negative/[0.06] border-negative/30'
+                            : 'bg-surface border-line hover:border-muted/50';
 
                         return (
                             <div
                                 key={asset.id}
                                 onClick={() => handleSelectAssetForChart(asset)}
-                                className={`w-full min-w-0 flex flex-col gap-2.5 p-3.5 rounded-xl border backdrop-blur-xl transition-colors duration-200 cursor-pointer overflow-hidden ${cardStateClass}`}
+                                className={`w-full min-w-0 flex flex-col gap-2.5 p-3.5 rounded-xl border transition-colors duration-200 cursor-pointer overflow-hidden ${cardStateClass}`}
                             >
                                 {/* Row 1: Ticker + Name | Price + %24h | TRADE + Star */}
                                 <div className="w-full min-w-0 flex items-center justify-between gap-2.5">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                                            <span className="text-xs font-black font-mono text-white truncate">
+                                            <span className="text-xs font-black font-mono text-text truncate">
                                                 {asset.symbol}
                                             </span>
-                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-white/[0.08] text-slate-300 shrink-0">
+                                            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono uppercase bg-raised text-muted shrink-0">
                                                 {asset.category}
                                             </span>
                                             {(() => {
                                                 const mkt = getMarketStatusInfo(asset.category);
                                                 if (!mkt.isOpen) {
                                                     return (
-                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-slate-700/60 text-slate-200 border border-white/15 shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-bold uppercase bg-raised text-text border border-line shrink-0">
                                                             CHIUSO • Ultima seduta
                                                         </span>
                                                     );
                                                 }
                                                 if (asset.price > 0 && asset.isRealQuote) {
                                                     return (
-                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 shrink-0">
+                                                        <span className="px-1.5 py-0.5 rounded text-[7.5px] font-mono font-black uppercase bg-raised text-text border border-line shrink-0">
                                                             LIVE • {asset.source.replace('_ws', '').toUpperCase()}
                                                         </span>
                                                     );
@@ -502,7 +498,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                                 return null;
                                             })()}
                                         </div>
-                                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                                        <p className="text-[11px] text-muted truncate mt-0.5">
                                             {asset.name}
                                         </p>
                                     </div>
@@ -511,17 +507,17 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         <div
                                             className={`text-xs font-black transition-colors duration-200 ${
                                                 asset.flash === 'up'
-                                                    ? 'text-[#10B981]'
+                                                    ? 'text-positive'
                                                     : asset.flash === 'down'
-                                                    ? 'text-[#EF4444]'
-                                                    : 'text-white'
+                                                    ? 'text-negative'
+                                                    : 'text-text'
                                             }`}
                                         >
                                             {formatNum(asset.price, dec, asset.unit)}
                                         </div>
                                         <div
                                             className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
-                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                isPos ? 'text-positive' : 'text-negative'
                                             }`}
                                         >
                                             {isPos ? (
@@ -540,7 +536,7 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                         <button
                                             type="button"
                                             onClick={(e) => handleTradeClick(e, asset)}
-                                            className="h-8 px-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-[10px] font-black uppercase inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95 shadow-sm shadow-[#10B981]/25"
+                                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-mono text-[10px] font-black uppercase inline-flex items-center gap-0.5 shrink-0 transition cursor-pointer active:scale-95"
                                             title={`Apri ${asset.symbol} in TRADE`}
                                         >
                                             <span>Trade</span>
@@ -562,13 +558,13 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                             }
                                             className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition cursor-pointer active:scale-90 ${
                                                 isStarred
-                                                    ? 'bg-[#FACC15]/15 border-[#FACC15]/55 text-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.2)]'
-                                                    : 'bg-white/[0.05] border-white/15 text-slate-300 hover:text-[#FACC15] hover:border-[#FACC15]/45'
+                                                    ? 'bg-raised border-muted/50 text-text'
+                                                    : 'bg-raised/50 border-line text-muted hover:text-text hover:border-muted/50'
                                             }`}
                                         >
                                             <Star
                                                 className={`w-3.5 h-3.5 ${
-                                                    isStarred ? 'fill-[#FACC15]' : ''
+                                                    isStarred ? 'fill-current' : ''
                                                 }`}
                                             />
                                         </button>
@@ -576,12 +572,12 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                 </div>
 
                                 {/* Row 2: Dedicated Day Range Min/Max Bar (Left) + Bounded Sparkline (Right) */}
-                                <div className="w-full min-w-0 flex items-center justify-between gap-3 pt-2 border-t border-white/[0.08] overflow-hidden">
+                                <div className="w-full min-w-0 flex items-center justify-between gap-3 pt-2 border-t border-line overflow-hidden">
                                     <div className="flex-1 min-w-[100px] flex flex-col gap-1 font-mono">
-                                        <div className="flex items-center justify-between gap-2 text-[9px] text-slate-400 tabular-nums">
+                                        <div className="flex items-center justify-between gap-2 text-[9px] text-muted tabular-nums">
                                             <span className="truncate">
                                                 Min{' '}
-                                                <strong className="text-slate-200">
+                                                <strong className="text-text">
                                                     {asset.dayLow.toLocaleString('it-IT', {
                                                         maximumFractionDigits: dec > 2 ? 3 : 1
                                                     })}
@@ -589,26 +585,26 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                                             </span>
                                             <span className="truncate">
                                                 Max{' '}
-                                                <strong className="text-slate-200">
+                                                <strong className="text-text">
                                                     {asset.dayHigh.toLocaleString('it-IT', {
                                                         maximumFractionDigits: dec > 2 ? 3 : 1
                                                     })}
                                                 </strong>
                                             </span>
                                         </div>
-                                        <div className="w-full h-1.5 rounded-full bg-white/[0.1] relative">
+                                        <div className="w-full h-1.5 rounded-full bg-raised relative">
                                             <div
-                                                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-sky-400/50 to-[#10B981]/60"
+                                                className="absolute inset-y-0 left-0 rounded-full bg-primary"
                                                 style={{ width: `${posPct}%` }}
                                             />
                                             <div
-                                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#FDE047] shadow-[0_0_6px_#FDE047]"
+                                                className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary"
                                                 style={{ left: `calc(${posPct}% - 4px)` }}
                                             />
                                         </div>
                                     </div>
 
-                                    <div className="w-20 h-7 shrink-0 overflow-hidden flex items-center justify-end rounded-md bg-white/[0.03] px-0.5">
+                                    <div className="w-20 h-7 shrink-0 overflow-hidden flex items-center justify-end rounded-md bg-raised/50 px-0.5">
                                         <MiniSparkline
                                             data={asset.sparkline}
                                             isPositive={isPos}
@@ -620,15 +616,15 @@ export const LiveMarketsTable: React.FC<LiveMarketsTableProps> = React.memo(
                     })}
 
                     {displayedAssets.length === 0 && (
-                        <div className="p-6 rounded-xl bg-[#0F172A]/80 border border-white/15 text-center text-xs font-mono text-slate-400">
+                        <div className="p-6 rounded-xl bg-surface border border-line text-center text-xs font-mono text-muted">
                             Nessuno strumento trovato per &quot;{assetSearch}&quot;.
                         </div>
                     )}
                 </div>
 
-                <div className="flex items-center text-[10px] font-mono text-slate-500 px-1">
+                <div className="flex items-center text-[10px] font-mono text-muted px-1">
                     <span className="inline-flex items-center gap-1.5">
-                        <CandlestickChart className="w-3.5 h-3.5 text-[#10B981]" />
+                        <CandlestickChart className="w-3.5 h-3.5 text-text" />
                         <span>
                             Tocca qualsiasi strumento per aprire il grafico live e registrare un trade in Tradyx History
                         </span>

@@ -38,7 +38,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
 
     return (
         <nav
-            className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#141D2E]/92 backdrop-blur-xl border-t border-white/15 shadow-[0_-8px_28px_0_rgba(0,0,0,0.42)] pb-[env(safe-area-inset-bottom,16px)] h-16 flex justify-around items-center px-1"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-line pb-[env(safe-area-inset-bottom,16px)] h-16 flex justify-around items-center px-1"
             role="navigation"
             aria-label="Mobile Bottom Navigation"
         >
@@ -47,13 +47,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                     const Icon = item.icon;
                     const isActive = activeTab === item.id;
                     const isAtlas = item.id === 'atlas';
-                    const activeColor = isAtlas ? 'text-[#FACC15]' : 'text-[#F59E0B]';
-                    const activeBar = isAtlas
-                        ? 'bg-[#FACC15] shadow-[0_0_10px_#FACC15]'
-                        : 'bg-[#F59E0B] shadow-[0_0_10px_#F59E0B]';
-                    const activePill = isAtlas
-                        ? 'bg-[#FACC15]/15 text-[#FACC15]'
-                        : 'bg-[#F59E0B]/15 text-[#F59E0B]';
+                    const activeColor = 'text-text';
+                    const activeBar = 'bg-primary';
+                    const activePill = 'bg-raised text-text';
 
                     return (
                         <button
@@ -64,7 +60,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
                             className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 transition-all duration-200 select-none cursor-pointer active:scale-95 group ${
-                                isActive ? activeColor : 'text-slate-300 hover:text-white'
+                                isActive ? activeColor : 'text-muted hover:text-text'
                             }`}
                             aria-selected={isActive}
                         >
@@ -77,7 +73,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                                 className={`p-1 rounded-xl transition-all ${
                                     isActive
                                         ? activePill
-                                        : 'text-slate-300 group-hover:text-white'
+                                        : 'text-muted group-hover:text-text'
                                 }`}
                             >
                                 <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
@@ -85,7 +81,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
 
                             <span
                                 className={`text-[9px] sm:text-[10px] tracking-tight uppercase font-sans mt-0.5 leading-none ${
-                                    isActive ? `font-black ${activeColor}` : 'font-medium text-slate-300'
+                                    isActive ? `font-black ${activeColor}` : 'font-medium text-muted'
                                 }`}
                             >
                                 {item.label}

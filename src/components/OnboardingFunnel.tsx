@@ -91,25 +91,25 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 value: 'CRYPTO' as MarketPreference,
                 label: 'Crypto & Altcoins',
                 sublabel: 'Mercati 24/7 ad alta volatilità e momentum rapido',
-                icon: <Zap className="w-4 h-4 text-emerald-400" />
+                icon: <Zap className="w-4 h-4 text-text" />
             },
             {
                 value: 'INDICES_FUTURES' as MarketPreference,
                 label: 'Indici & Futures (NQ, ES)',
                 sublabel: 'Sessioni NY/Londra, leva elevata e reazioni macro',
-                icon: <CandlestickChart className="w-4 h-4 text-emerald-400" />
+                icon: <CandlestickChart className="w-4 h-4 text-text" />
             },
             {
                 value: 'FOREX_COMMODITIES' as MarketPreference,
                 label: 'Forex & Commodities',
                 sublabel: 'Valute major, Oro (XAU) e dinamiche banche centrali',
-                icon: <Globe2 className="w-4 h-4 text-emerald-400" />
+                icon: <Globe2 className="w-4 h-4 text-text" />
             },
             {
                 value: 'STOCKS_OPTIONS' as MarketPreference,
                 label: 'Azioni & Opzioni',
                 sublabel: 'Equities US/EU, earnings e strategie direzionali',
-                icon: <Landmark className="w-4 h-4 text-emerald-400" />
+                icon: <Landmark className="w-4 h-4 text-text" />
             }
         ]
     },
@@ -124,7 +124,7 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 value: 'PERSONAL' as CapitalType,
                 label: 'Conto Personale',
                 sublabel: 'Capitale privato con gestione libera del rischio',
-                icon: <Wallet className="w-4 h-4 text-emerald-400" />
+                icon: <Wallet className="w-4 h-4 text-text" />
             },
             {
                 value: 'PROP_FIRM' as CapitalType,
@@ -132,7 +132,7 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 sublabel: 'Regole rigide di daily drawdown 4-5% e max loss',
                 badge: 'Prop Shield',
                 badgeTone: 'amber',
-                icon: <Trophy className="w-4 h-4 text-amber-400" />
+                icon: <Trophy className="w-4 h-4 text-text" />
             },
             {
                 value: 'BOTH' as CapitalType,
@@ -140,13 +140,13 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 sublabel: 'Gestione parallela di conto personale e account funded',
                 badge: 'Multi-Account',
                 badgeTone: 'cyan',
-                icon: <Layers className="w-4 h-4 text-cyan-400" />
+                icon: <Layers className="w-4 h-4 text-text" />
             },
             {
                 value: 'STARTING' as CapitalType,
                 label: 'Sto iniziando ora',
                 sublabel: 'Costruzione delle abitudini corrette sin dal primo giorno',
-                icon: <Compass className="w-4 h-4 text-emerald-400" />
+                icon: <Compass className="w-4 h-4 text-text" />
             }
         ]
     },
@@ -162,28 +162,28 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 label: 'Cerco subito un altro trade per recuperare',
                 badge: 'Rischio Revenge Trading',
                 badgeTone: 'rose',
-                icon: <Flame className="w-4 h-4 text-rose-400" />
+                icon: <Flame className="w-4 h-4 text-text" />
             },
             {
                 value: 'OVERSIZE_RECOVERY' as LossTriggerType,
                 label: 'Aumento la size per rifarmi velocemente',
                 badge: 'Rischio Oversizing',
                 badgeTone: 'rose',
-                icon: <AlertTriangle className="w-4 h-4 text-rose-400" />
+                icon: <AlertTriangle className="w-4 h-4 text-text" />
             },
             {
                 value: 'EARLY_PROFIT_CUT' as LossTriggerType,
                 label: 'Chiudo i profitti successivi troppo presto per paura',
                 badge: 'Loss Aversion',
                 badgeTone: 'amber',
-                icon: <ShieldAlert className="w-4 h-4 text-amber-400" />
+                icon: <ShieldAlert className="w-4 h-4 text-text" />
             },
             {
                 value: 'DISCIPLINED' as LossTriggerType,
                 label: 'Resto lucido e rispetto il piano',
                 badge: 'Sistema 2 Stabile',
                 badgeTone: 'emerald',
-                icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                icon: <ShieldCheck className="w-4 h-4 text-text" />
             }
         ]
     },
@@ -198,25 +198,25 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 value: 'FOMO_CHASING' as MainEnemyType,
                 label: 'Entrare in FOMO su candele già partite',
                 sublabel: 'Ingressi tardivi per paura di perdere il movimento',
-                icon: <TrendingUp className="w-4 h-4 text-amber-400" />
+                icon: <TrendingUp className="w-4 h-4 text-text" />
             },
             {
                 value: 'MOVING_SL' as MainEnemyType,
                 label: 'Spostare o togliere lo Stop Loss',
                 sublabel: 'Rifiuto psicologico di accettare una perdita programmata',
-                icon: <ShieldAlert className="w-4 h-4 text-rose-400" />
+                icon: <ShieldAlert className="w-4 h-4 text-text" />
             },
             {
                 value: 'OVERTRADING' as MainEnemyType,
                 label: 'Overtrading (troppe operazioni al giorno)',
                 sublabel: 'Fatica decisionale e ricerca di azione anche senza setup',
-                icon: <Activity className="w-4 h-4 text-rose-400" />
+                icon: <Activity className="w-4 h-4 text-text" />
             },
             {
                 value: 'NO_JOURNAL' as MainEnemyType,
                 label: 'Mancanza di un diario strutturato',
                 sublabel: 'Ripetizione degli stessi errori per assenza di dati oggettivi',
-                icon: <BookOpen className="w-4 h-4 text-cyan-400" />
+                icon: <BookOpen className="w-4 h-4 text-text" />
             }
         ]
     },
@@ -231,25 +231,25 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 value: 'WEEKLY' as RuleViolationFrequency,
                 label: 'Quasi ogni settimana',
                 sublabel: 'Deviazioni ricorrenti durante le sessioni operative',
-                icon: <Flame className="w-4 h-4 text-rose-400" />
+                icon: <Flame className="w-4 h-4 text-text" />
             },
             {
                 value: 'STRESS_DAYS' as RuleViolationFrequency,
                 label: 'Solo nelle giornate stressanti',
                 sublabel: 'Stanchezza o pressione esterna abbassano le difese cognitive',
-                icon: <Clock className="w-4 h-4 text-amber-400" />
+                icon: <Clock className="w-4 h-4 text-text" />
             },
             {
                 value: 'RARE_CATASTROPHIC' as RuleViolationFrequency,
                 label: 'Raramente, ma quando succede brucio i profitti del mese',
                 sublabel: 'Rischio coda (tail-risk): un singolo tilt annulla settimane di lavoro',
-                icon: <AlertTriangle className="w-4 h-4 text-rose-400" />
+                icon: <AlertTriangle className="w-4 h-4 text-text" />
             },
             {
                 value: 'NEVER' as RuleViolationFrequency,
                 label: 'Mai',
                 sublabel: 'Aderenza sistematica alle regole di risk management',
-                icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                icon: <CheckCircle2 className="w-4 h-4 text-text" />
             }
         ]
     },
@@ -264,25 +264,25 @@ const QUIZ_STEPS: QuizStepConfig[] = [
                 value: 'PROP_FIRM_PASS' as PrimaryGoalType,
                 label: 'Superare o mantenere un conto Prop Firm',
                 sublabel: 'Protezione drawdown giornaliero e payout costanti',
-                icon: <Trophy className="w-4 h-4 text-amber-400" />
+                icon: <Trophy className="w-4 h-4 text-text" />
             },
             {
                 value: 'ELIMINATE_TILT' as PrimaryGoalType,
                 label: 'Eliminare le giornate di tilt e perdita incontrollata',
                 sublabel: 'Spezzare per sempre il ciclo perdita → rabbia → revenge',
-                icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                icon: <ShieldCheck className="w-4 h-4 text-text" />
             },
             {
                 value: 'INSTITUTIONAL_DISCIPLINE' as PrimaryGoalType,
                 label: 'Costruire costanza e disciplina istituzionale',
                 sublabel: 'Trasformare il trading in un processo ripetibile e misurabile',
-                icon: <Target className="w-4 h-4 text-cyan-400" />
+                icon: <Target className="w-4 h-4 text-text" />
             },
             {
                 value: 'AI_VOICE_JOURNAL' as PrimaryGoalType,
                 label: 'Tracciare i miei trade con AI e voce senza perdere tempo',
                 sublabel: 'Diario istantaneo Voice-to-Trade + analisi psicologica automatica',
-                icon: <Mic className="w-4 h-4 text-emerald-400" />
+                icon: <Mic className="w-4 h-4 text-text" />
             }
         ]
     }
@@ -295,79 +295,38 @@ const CALIBRATION_CHECKLIST = [
 ];
 
 const badgeToneClasses: Record<'rose' | 'amber' | 'emerald' | 'cyan', string> = {
-    rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+    rose: 'bg-bg text-negative border-negative/30',
+    amber: 'bg-raised text-text border-muted/50',
+    emerald: 'bg-raised text-text border-muted/50',
+    cyan: 'bg-raised text-text border-muted/50'
 };
 
-/**
- * Minimalist Ambient Quasar Bubble — lightweight organic jade/emerald orb
- * tailored for Hero Welcome background and Cognitive Calibration loading.
- */
+/** Quiet rings behind the welcome hero and around the calibration icon. */
 const AmbientQuasarOrb: React.FC<{ variant: 'ambient' | 'calibrating' }> = ({ variant }) => {
     if (variant === 'ambient') {
         return (
             <div className="pointer-events-none select-none absolute inset-0 overflow-hidden flex items-center justify-center">
-                {/* Soft Emerald Radial Field */}
-                <div
-                    className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[520px] rounded-full blur-[120px]"
-                    style={{
-                        background:
-                            'radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.04) 45%, transparent 72%)'
-                    }}
-                />
-
-                {/* Minimalist Organic Quasar Sphere */}
-                <div className="relative -translate-y-24 sm:-translate-y-20 opacity-45">
-                    <div className="w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-emerald-500/15 animate-quasar-spin-slow flex items-center justify-center">
-                        <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full border border-emerald-400/10 animate-quasar-spin-reverse flex items-center justify-center">
-                            <div
-                                className="w-36 h-36 sm:w-40 sm:h-40 animate-jade-bubble opacity-80 relative"
-                                style={{
-                                    background:
-                                        'radial-gradient(circle at 30% 28%, rgba(16, 185, 129, 0.72) 0%, rgba(5, 150, 105, 0.42) 55%, rgba(6, 78, 59, 0.18) 100%)',
-                                    boxShadow:
-                                        '0 0 80px rgba(16, 185, 129, 0.25), inset 0 0 28px rgba(167, 243, 208, 0.18)'
-                                }}
-                            >
-                                <div className="absolute top-5 left-6 w-12 h-6 rounded-full bg-white/20 blur-md -rotate-12" />
-                            </div>
-                        </div>
+                <div className="relative -translate-y-24 sm:-translate-y-20 w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-line flex items-center justify-center">
+                    <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full border border-line flex items-center justify-center">
+                        <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-surface" />
                     </div>
                 </div>
             </div>
         );
     }
 
-    // Calibrating central pulsing Quasar Bubble
     return (
         <div className="relative w-48 h-48 flex items-center justify-center select-none">
             <div
-                className="absolute inset-0 rounded-full blur-3xl animate-pulse"
-                style={{
-                    background:
-                        'radial-gradient(circle, rgba(16, 185, 129, 0.36) 0%, rgba(16, 185, 129, 0.08) 60%, transparent 80%)'
-                }}
+                className="absolute w-44 h-44 rounded-full border border-line border-t-primary animate-spin"
+                style={{ animationDuration: '4.5s' }}
             />
-            <div className="absolute w-44 h-44 rounded-full border border-emerald-500/30 border-t-emerald-400 animate-spin" style={{ animationDuration: '4.5s' }} />
-            <div className="absolute w-36 h-36 rounded-full border border-cyan-400/20 border-b-emerald-300/60 animate-quasar-spin-reverse" />
-
             <motion.div
-                animate={{ scale: [0.96, 1.06, 0.96] }}
+                animate={{ scale: [0.96, 1.04, 0.96] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-28 h-28 animate-jade-bubble relative flex items-center justify-center border border-emerald-200/30"
-                style={{
-                    background:
-                        'radial-gradient(circle at 30% 28%, #34D399 0%, #10B981 48%, #065F46 100%)',
-                    boxShadow:
-                        '0 0 55px rgba(16, 185, 129, 0.55), inset 0 0 22px rgba(255, 255, 255, 0.25)'
-                }}
+                className="w-28 h-28 rounded-full bg-raised flex items-center justify-center"
             >
-                <div className="absolute top-3 left-5 w-9 h-4 rounded-full bg-white/30 blur-[3px] -rotate-12" />
-                <div className="p-3 rounded-2xl bg-black/25 backdrop-blur-sm border border-white/20">
-                    <BrainCircuit className="w-8 h-8 text-white drop-shadow" />
-                </div>
+                <BrainCircuit className="w-8 h-8 text-text" />
             </motion.div>
         </div>
     );
@@ -513,28 +472,18 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
     // ========================================================================
     if (stage === 'WELCOME') {
         return (
-            <div className="w-full min-h-[100dvh] bg-[#050810] text-white relative overflow-hidden flex flex-col">
-                {/* Subtle Orbital Blue-Gold Horizon Glow */}
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none fixed inset-0 z-0"
-                    style={{
-                        background:
-                            'radial-gradient(ellipse 75% 55% at 50% -10%, rgba(56, 189, 248, 0.14) 0%, rgba(16, 185, 129, 0.08) 38%, transparent 72%), radial-gradient(circle 420px at 82% 72%, rgba(245, 158, 11, 0.07) 0%, transparent 70%)'
-                    }}
-                />
-
+            <div className="w-full min-h-[100dvh] bg-bg text-text relative overflow-hidden flex flex-col">
                 {/* Minimal Top Header: TRADYX Left + Accedi Right */}
                 <header className="relative z-20 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pt-[max(env(safe-area-inset-top,18px),20px)] pb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#10B981]/25 via-[#0B101B] to-[#38BDF8]/25 border border-[#10B981]/45 flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.2)]">
-                            <span className="font-sans font-black text-base text-[#10B981]">T</span>
+                        <div className="w-9 h-9 rounded-xl bg-surface border border-line flex items-center justify-center">
+                            <span className="font-sans font-black text-base text-text">T</span>
                         </div>
                         <div className="leading-tight">
-                            <span className="text-sm sm:text-base font-black tracking-[0.18em] text-white block">
+                            <span className="text-sm sm:text-base font-black tracking-[0.18em] text-text block">
                                 TRADYX
                             </span>
-                            <span className="text-[9px] font-mono font-bold tracking-[0.18em] text-slate-400 uppercase block">
+                            <span className="text-[9px] font-mono font-bold tracking-[0.18em] text-muted uppercase block">
                                 OBSIDIAN QUANT TERMINAL
                             </span>
                         </div>
@@ -546,7 +495,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             triggerHaptic('click');
                             onGoToLogin();
                         }}
-                        className="h-10 px-4 sm:px-5 rounded-xl bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/10 hover:border-[#10B981]/50 text-xs font-mono font-bold text-slate-200 hover:text-white backdrop-blur-xl transition cursor-pointer active:scale-95"
+                        className="h-10 px-4 sm:px-5 rounded-xl bg-bg hover:bg-raised border border-line hover:border-muted/50 text-xs font-mono font-bold text-text hover:text-text transition cursor-pointer active:scale-95"
                     >
                         Accedi
                     </button>
@@ -560,15 +509,15 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                         className="max-w-3xl mx-auto space-y-5"
                     >
-                        <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black leading-[1.08] tracking-tight text-white">
+                        <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-black leading-[1.08] tracking-tight text-text">
                             Macro globale, esecuzione lucida e{' '}
-                            <span className="bg-gradient-to-r from-[#10B981] via-cyan-300 to-[#FACC15] bg-clip-text text-transparent">
+                            <span className="text-text">
                                 disciplina istituzionale
                             </span>
                             .
                         </h1>
 
-                        <p className="text-sm sm:text-base lg:text-lg text-slate-400 leading-relaxed max-w-2xl mx-auto">
+                        <p className="text-sm sm:text-base lg:text-lg text-muted leading-relaxed max-w-2xl mx-auto">
                             Un unico sistema operativo per monitorare 105+ economie in tempo reale su ATLAS, tracciare ogni operazione con precisione quantitativa e proteggere il tuo capitale dai bias emotivi.
                         </p>
 
@@ -577,9 +526,8 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             <button
                                 type="button"
                                 onClick={handleStartQuiz}
-                                className="group relative w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-[#10B981] hover:bg-emerald-400 active:scale-[0.98] text-[#050A08] font-black text-sm tracking-tight shadow-[0_0_32px_rgba(16,185,129,0.28)] transition-all inline-flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
+                                className="group relative w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-on-primary font-black text-sm tracking-tight transition-all inline-flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
                             >
-                                <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                                 <span>Inizia Ora</span>
                                 <ArrowRight className="w-4 h-4" />
                             </button>
@@ -590,7 +538,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                     triggerHaptic('click');
                                     onGoToLogin();
                                 }}
-                                className="w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/15 hover:border-white/25 text-white font-bold text-sm backdrop-blur-xl transition-all inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                                className="w-full sm:w-auto min-w-[210px] h-13 px-7 py-3.5 rounded-2xl bg-bg hover:bg-raised border border-line hover:border-muted/50 text-text font-bold text-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
                             >
                                 <span>Accedi al Terminale</span>
                             </button>
@@ -605,60 +553,60 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                         className="w-full grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5 text-left"
                     >
                         {/* Card 1: ATLAS Global Macro */}
-                        <div className="p-6 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 hover:border-[#10B981]/40 shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors space-y-3.5">
+                        <div className="p-6 rounded-2xl bg-bg border border-line hover:border-muted/50 transition-colors space-y-3.5">
                             <div className="flex items-center justify-between">
-                                <div className="w-10 h-10 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 flex items-center justify-center">
-                                    <Globe2 className="w-5 h-5 text-[#10B981]" />
+                                <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center">
+                                    <Globe2 className="w-5 h-5 text-text" />
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line">
                                     • LIVE 1s
                                 </span>
                             </div>
                             <div className="space-y-1.5">
-                                <h2 className="text-base font-extrabold text-white tracking-tight">
+                                <h2 className="text-base font-extrabold text-text tracking-tight">
                                     ATLAS Global Macro
                                 </h2>
-                                <p className="text-xs text-slate-400 leading-relaxed">
+                                <p className="text-xs text-muted leading-relaxed">
                                     Globo 3D orbitale con 105+ paesi, quotazioni live al secondo, flussi FDI, curve rendimenti sovrani e ordini rapidi integrati.
                                 </p>
                             </div>
                         </div>
 
                         {/* Card 2: Trading Journal & Analytics */}
-                        <div className="p-6 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-white/10 hover:border-cyan-400/40 shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors space-y-3.5">
+                        <div className="p-6 rounded-2xl bg-bg border border-line hover:border-muted/50 transition-colors space-y-3.5">
                             <div className="flex items-center justify-between">
-                                <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center">
-                                    <CandlestickChart className="w-5 h-5 text-cyan-300" />
+                                <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center">
+                                    <CandlestickChart className="w-5 h-5 text-text" />
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line">
                                     QUANT VAULT
                                 </span>
                             </div>
                             <div className="space-y-1.5">
-                                <h2 className="text-base font-extrabold text-white tracking-tight">
+                                <h2 className="text-base font-extrabold text-text tracking-tight">
                                     Trading Journal &amp; Analytics
                                 </h2>
-                                <p className="text-xs text-slate-400 leading-relaxed">
+                                <p className="text-xs text-muted leading-relaxed">
                                     PnL flottante live, Profit Factor, Equity Flow, Heatmap mensile, gestione rischio Prop Firm Shield e chiusura posizioni 1-tap.
                                 </p>
                             </div>
                         </div>
 
                         {/* Card 3: Alice & Corrado Behavioral AI */}
-                        <div className="p-6 rounded-2xl bg-[#0B101B]/80 backdrop-blur-xl border border-amber-400/25 hover:border-amber-300/50 shadow-[0_8px_32px_rgba(0,0,0,0.55)] transition-colors space-y-3.5">
+                        <div className="p-6 rounded-2xl bg-bg border border-line hover:border-muted/50 transition-colors space-y-3.5">
                             <div className="flex items-center justify-between">
-                                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center">
-                                    <BrainCircuit className="w-5 h-5 text-amber-300" />
+                                <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center">
+                                    <BrainCircuit className="w-5 h-5 text-text" />
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-black bg-raised text-text border border-line">
                                     TRADYX PLUS
                                 </span>
                             </div>
                             <div className="space-y-1.5">
-                                <h2 className="text-base font-extrabold text-white tracking-tight">
+                                <h2 className="text-base font-extrabold text-text tracking-tight">
                                     Alice &amp; Corrado Behavioral AI
                                 </h2>
-                                <p className="text-xs text-slate-400 leading-relaxed">
+                                <p className="text-xs text-muted leading-relaxed">
                                     Copilot neuro-comportamentale che rileva revenge trading e oversizing in tempo reale, con news AI e report settimanali dedicati.
                                 </p>
                             </div>
@@ -667,7 +615,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                 </main>
 
                 <footer className="relative z-10 w-full max-w-[1280px] mx-auto px-5 sm:px-8 pb-[max(env(safe-area-inset-bottom,16px),20px)] text-center">
-                    <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
+                    <span className="text-[10px] font-mono text-muted uppercase tracking-widest">
                         TRADYX OS • INSTITUTIONAL MACRO &amp; BEHAVIORAL TRADING ARCHITECTURE
                     </span>
                 </footer>
@@ -680,16 +628,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
     // ========================================================================
     if (stage === 'QUIZ') {
         return (
-            <div className="w-full min-h-[100dvh] bg-[#08090C] text-white relative overflow-hidden flex flex-col">
-                {/* Subtle Emerald Radial Background Glow */}
-                <div
-                    className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[480px] h-[340px] rounded-full blur-[120px] opacity-60"
-                    style={{
-                        background:
-                            'radial-gradient(circle, rgba(16, 185, 129, 0.11) 0%, transparent 70%)'
-                    }}
-                />
-
+            <div className="w-full min-h-[100dvh] bg-bg text-text relative overflow-hidden flex flex-col">
                 <div className="w-full max-w-md mx-auto min-h-[100dvh] flex flex-col px-5 pt-[max(env(safe-area-inset-top,18px),20px)] pb-[max(env(safe-area-inset-bottom,20px),24px)] relative z-10">
                     {/* Top Navigation & Thin Progress Bar */}
                     <header className="space-y-3.5 pb-4">
@@ -697,16 +636,16 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             <button
                                 type="button"
                                 onClick={handleBackInQuiz}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 -ml-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-slate-200 transition active:scale-95 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-text transition active:scale-95 cursor-pointer"
                                 aria-label="Indietro"
                             >
-                                <ArrowLeft className="w-4 h-4 text-slate-300" />
+                                <ArrowLeft className="w-4 h-4 text-muted" />
                                 <span>Indietro</span>
                             </button>
 
-                            <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-slate-400">
+                            <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-muted">
                                 Step{' '}
-                                <span className="text-[#10B981] font-black">
+                                <span className="text-text font-black">
                                     {currentStep.stepNumber}
                                 </span>{' '}
                                 di {QUIZ_STEPS.length}
@@ -718,16 +657,16 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                     triggerHaptic('click');
                                     onGoToLogin();
                                 }}
-                                className="text-[11px] font-semibold text-slate-400 hover:text-[#10B981] transition px-2 py-1.5 cursor-pointer"
+                                className="text-[11px] font-semibold text-muted hover:text-text transition px-2 py-1.5 cursor-pointer"
                             >
                                 Accedi
                             </button>
                         </div>
 
                         {/* Thin Progress Bar */}
-                        <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-raised/50 overflow-hidden">
                             <motion.div
-                                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#10B981] shadow-[0_0_12px_rgba(16,185,129,0.6)]"
+                                className="h-full rounded-full bg-primary"
                                 initial={false}
                                 animate={{ width: `${progressPercent}%` }}
                                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -749,15 +688,15 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             >
                                 {/* Question Header */}
                                 <div className="space-y-2">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-raised border border-line text-[10px] font-mono font-bold uppercase tracking-widest text-text">
                                         {currentStep.category}
                                     </span>
 
-                                    <h2 className="text-[22px] sm:text-2xl font-black text-white leading-snug tracking-tight">
+                                    <h2 className="text-[22px] sm:text-2xl font-black text-text leading-snug tracking-tight">
                                         {currentStep.question}
                                     </h2>
 
-                                    <p className="text-xs text-slate-400 leading-relaxed">
+                                    <p className="text-xs text-muted leading-relaxed">
                                         {currentStep.subtitle}
                                     </p>
                                 </div>
@@ -776,17 +715,17 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                                 onClick={() =>
                                                     handleSelectOption(currentStep.id, opt.value)
                                                 }
-                                                className={`w-full text-left bg-white/[0.04] border rounded-2xl p-4 transition-all duration-200 cursor-pointer active:scale-[0.985] flex items-start gap-3.5 group backdrop-blur-md ${
+                                                className={`w-full text-left bg-raised/50 border rounded-2xl p-4 transition-all duration-200 cursor-pointer active:scale-[0.985] flex items-start gap-3.5 group ${
                                                     isSelected
-                                                        ? 'border-[#10B981] bg-emerald-500/[0.10] shadow-[0_0_24px_rgba(16,185,129,0.16)]'
-                                                        : 'border-white/[0.08] hover:border-emerald-500/50 hover:bg-white/[0.06]'
+                                                        ? 'border-muted/50 bg-raised'
+                                                        : 'border-line hover:border-muted/50 hover:bg-raised'
                                                 }`}
                                             >
                                                 <div
                                                     className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border transition-colors mt-0.5 ${
                                                         isSelected
-                                                            ? 'bg-emerald-500/20 border-emerald-400/50'
-                                                            : 'bg-white/[0.04] border-white/[0.08] group-hover:border-emerald-500/30'
+                                                            ? 'bg-raised border-muted/50'
+                                                            : 'bg-raised/50 border-line group-hover:border-muted/50'
                                                     }`}
                                                 >
                                                     {opt.icon}
@@ -794,14 +733,14 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
 
                                                 <div className="flex-1 min-w-0 space-y-1">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span className="text-sm font-bold text-white leading-snug">
+                                                        <span className="text-sm font-bold text-text leading-snug">
                                                             {opt.label}
                                                         </span>
                                                         <div
                                                             className={`w-5 h-5 rounded-full shrink-0 border flex items-center justify-center transition-all ${
                                                                 isSelected
-                                                                    ? 'bg-[#10B981] border-[#10B981] text-slate-950'
-                                                                    : 'border-white/20 group-hover:border-emerald-500/60'
+                                                                    ? 'bg-primary border-primary text-on-primary'
+                                                                    : 'border-line group-hover:border-muted/50'
                                                             }`}
                                                         >
                                                             {isSelected && (
@@ -811,7 +750,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                                     </div>
 
                                                     {opt.sublabel && (
-                                                        <p className="text-[11px] text-slate-400 leading-snug">
+                                                        <p className="text-[11px] text-muted leading-snug">
                                                             {opt.sublabel}
                                                         </p>
                                                     )}
@@ -838,8 +777,8 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
 
                     {/* Subtle Footer Note */}
                     <footer className="pt-3 text-center">
-                        <span className="text-[10px] font-mono text-slate-500 inline-flex items-center gap-1.5">
-                            <Lock className="w-3 h-3 text-emerald-500/70" />
+                        <span className="text-[10px] font-mono text-muted inline-flex items-center gap-1.5">
+                            <Lock className="w-3 h-3 text-text" />
                             <span>Profilo crittografato localmente • Calibrazione istantanea</span>
                         </span>
                     </footer>
@@ -853,19 +792,11 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
     // ========================================================================
     if (stage === 'CALIBRATING') {
         return (
-            <div className="w-full min-h-[100dvh] bg-[#08090C] text-white relative overflow-hidden flex flex-col items-center justify-center px-5 py-8">
-                <div
-                    className="pointer-events-none fixed inset-0"
-                    style={{
-                        background:
-                            'radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.12) 0%, transparent 60%)'
-                    }}
-                />
-
+            <div className="w-full min-h-[100dvh] bg-bg text-text relative overflow-hidden flex flex-col items-center justify-center px-5 py-8">
                 <div className="w-full max-w-md mx-auto flex flex-col items-center text-center space-y-7 relative z-10">
                     {/* Top Telemetry Tag */}
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-emerald-500/30 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-emerald-300">
-                        <Sparkles className="w-3.5 h-3.5 text-[#10B981] animate-pulse" />
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-raised/50 border border-line text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-text">
+                        <Sparkles className="w-3.5 h-3.5 text-text animate-pulse" />
                         <span>CALIBRAZIONE COGNITIVA IN CORSO</span>
                     </div>
 
@@ -875,14 +806,14 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     {/* Progress Readout */}
                     <div className="w-full max-w-xs space-y-2">
                         <div className="flex items-center justify-between text-[11px] font-mono">
-                            <span className="text-slate-400">Sintesi Neuro-Comportamentale</span>
-                            <span className="text-[#10B981] font-black tabular-nums">
+                            <span className="text-muted">Sintesi Neuro-Comportamentale</span>
+                            <span className="text-text font-black tabular-nums">
                                 {calibrationProgress}%
                             </span>
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-raised overflow-hidden">
                             <motion.div
-                                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300"
+                                className="h-full rounded-full bg-primary"
                                 initial={{ width: '8%' }}
                                 animate={{ width: `${calibrationProgress}%` }}
                                 transition={{ duration: 0.55, ease: 'easeOut' }}
@@ -905,21 +836,21 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                         y: 0
                                     }}
                                     transition={{ duration: 0.3 }}
-                                    className={`p-3.5 rounded-2xl border backdrop-blur-md flex items-center gap-3 transition-colors ${
+                                    className={`p-3.5 rounded-2xl border flex items-center gap-3 transition-colors ${
                                         isChecked
-                                            ? 'bg-emerald-500/[0.08] border-emerald-500/35 text-white'
+                                            ? 'bg-raised border-muted/50 text-text'
                                             : isActive
-                                            ? 'bg-white/[0.05] border-white/[0.14] text-slate-200'
-                                            : 'bg-white/[0.02] border-white/[0.06] text-slate-500'
+                                            ? 'bg-raised/50 border-line text-text'
+                                            : 'bg-raised/50 border-line text-muted'
                                     }`}
                                 >
                                     <div
                                         className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center transition-all ${
                                             isChecked
-                                                ? 'bg-[#10B981] text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.6)]'
+                                                ? 'bg-primary text-on-primary'
                                                 : isActive
-                                                ? 'border-2 border-emerald-400 border-t-transparent animate-spin'
-                                                : 'border border-white/20'
+                                                ? 'border-2 border-muted/50 border-t-transparent animate-spin'
+                                                : 'border border-line'
                                         }`}
                                     >
                                         {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -945,57 +876,48 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
     const riskTheme =
         activeResult.riskLevel === 'CRITICO'
             ? {
-                  badgeBg: 'bg-rose-500/15 border-rose-500/45 text-rose-300',
-                  scoreColor: 'text-rose-400',
-                  barGradient: 'from-amber-400 via-rose-500 to-rose-600',
-                  cardBorder: 'border-rose-500/25'
+                  badgeBg: 'bg-negative/[0.06] border-negative/30 text-negative',
+                  scoreColor: 'text-negative',
+                  barColor: 'bg-negative',
+                  cardBorder: 'border-negative/30'
               }
             : activeResult.riskLevel === 'ALTO'
             ? {
-                  badgeBg: 'bg-amber-500/15 border-amber-500/45 text-amber-300',
-                  scoreColor: 'text-amber-400',
-                  barGradient: 'from-emerald-400 via-amber-400 to-rose-500',
-                  cardBorder: 'border-amber-500/25'
+                  badgeBg: 'bg-raised border-muted/50 text-text',
+                  scoreColor: 'text-text',
+                  barColor: 'bg-primary',
+                  cardBorder: 'border-muted/50'
               }
             : activeResult.riskLevel === 'MODERATO'
             ? {
-                  badgeBg: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300',
-                  scoreColor: 'text-cyan-400',
-                  barGradient: 'from-emerald-400 to-cyan-400',
-                  cardBorder: 'border-cyan-500/25'
+                  badgeBg: 'bg-raised border-muted/50 text-text',
+                  scoreColor: 'text-text',
+                  barColor: 'bg-primary',
+                  cardBorder: 'border-muted/50'
               }
             : {
-                  badgeBg: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
-                  scoreColor: 'text-[#10B981]',
-                  barGradient: 'from-emerald-500 to-teal-300',
-                  cardBorder: 'border-emerald-500/30'
+                  badgeBg: 'bg-raised border-muted/50 text-text',
+                  scoreColor: 'text-text',
+                  barColor: 'bg-primary',
+                  cardBorder: 'border-muted/50'
               };
 
     const protocolAccentDot: Record<'emerald' | 'amber' | 'rose' | 'cyan', string> = {
-        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
-        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
-        cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35'
+        emerald: 'bg-raised text-text border-muted/50',
+        amber: 'bg-raised text-text border-muted/50',
+        rose: 'bg-bg text-negative border-negative/30',
+        cyan: 'bg-raised text-text border-muted/50'
     };
 
     return (
-        <div className="w-full min-h-[100dvh] bg-[#08090C] text-white relative overflow-x-hidden flex flex-col">
-            {/* Ambient Glow */}
-            <div
-                className="pointer-events-none fixed -top-20 left-1/2 -translate-x-1/2 w-[520px] h-[380px] rounded-full blur-[120px]"
-                style={{
-                    background:
-                        'radial-gradient(circle, rgba(16, 185, 129, 0.13) 0%, transparent 70%)'
-                }}
-            />
-
+        <div className="w-full min-h-[100dvh] bg-bg text-text relative overflow-x-hidden flex flex-col">
             <div className="w-full max-w-md mx-auto min-h-[100dvh] flex flex-col px-5 pt-[max(env(safe-area-inset-top,18px),20px)] pb-[max(env(safe-area-inset-bottom,22px),26px)] relative z-10 space-y-5">
                 {/* Top Action Row */}
                 <header className="flex items-center justify-between">
                     <button
                         type="button"
                         onClick={handleReviewAnswers}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-slate-300 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-1 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-muted transition cursor-pointer"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Rivedi risposte</span>
@@ -1004,7 +926,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     <button
                         type="button"
                         onClick={handleRestartDiagnostic}
-                        className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-emerald-400 transition cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-mono text-muted hover:text-text transition cursor-pointer"
                     >
                         <RotateCcw className="w-3 h-3" />
                         <span>Rifai test</span>
@@ -1016,7 +938,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.45 }}
-                    className={`rounded-3xl bg-white/[0.035] border ${riskTheme.cardBorder} backdrop-blur-xl p-5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] space-y-5`}
+                    className={`rounded-3xl bg-raised/50 border ${riskTheme.cardBorder} p-5 space-y-5`}
                 >
                     {/* Alert Badge + Title */}
                     <div className="space-y-2.5">
@@ -1028,24 +950,24 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                 <span>RISCHIO EMOTIVO: {activeResult.riskLevel}</span>
                             </span>
 
-                            <span className="text-[11px] font-mono text-slate-400">
+                            <span className="text-[11px] font-mono text-muted">
                                 {activeResult.derivedPreferences.preferredMarketLabel}
                             </span>
                         </div>
 
-                        <h2 className="text-xl sm:text-2xl font-black text-white leading-tight tracking-tight">
+                        <h2 className="text-xl sm:text-2xl font-black text-text leading-tight tracking-tight">
                             La tua Diagnosi Comportamentale è pronta
                         </h2>
                     </div>
 
                     {/* Emotional Risk Indicator Box */}
-                    <div className="p-4 rounded-2xl bg-[#08090C]/80 border border-white/[0.07] space-y-3">
+                    <div className="p-4 rounded-2xl bg-bg border border-line space-y-3">
                         <div className="flex items-start justify-between gap-3">
                             <div className="space-y-1">
-                                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
                                     Indice di Rischio Emotivo
                                 </span>
-                                <p className="text-xs sm:text-[13px] font-extrabold text-white leading-snug">
+                                <p className="text-xs sm:text-[13px] font-extrabold text-text leading-snug">
                                     {activeResult.riskBadgeTitle}
                                 </p>
                             </div>
@@ -1055,39 +977,39 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                 >
                                     {activeResult.riskScore}
                                 </span>
-                                <span className="text-[10px] font-mono text-slate-500 block">
+                                <span className="text-[10px] font-mono text-muted block">
                                     / 100
                                 </span>
                             </div>
                         </div>
 
                         {/* Risk Bar */}
-                        <div className="w-full h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-raised/50 overflow-hidden">
                             <motion.div
                                 initial={{ width: 0 }}
                                 animate={{ width: `${activeResult.riskScore}%` }}
                                 transition={{ duration: 0.7, ease: 'easeOut' }}
-                                className={`h-full rounded-full bg-gradient-to-r ${riskTheme.barGradient}`}
+                                className={`h-full rounded-full ${riskTheme.barColor}`}
                             />
                         </div>
 
                         {/* System 1 vs System 2 Balance */}
                         <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[10px]">
-                            <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
-                                <span className="text-slate-400 block">Sistema 1 (Impulsivo)</span>
+                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-muted block">Sistema 1 (Impulsivo)</span>
                                 <strong className={`text-sm font-black ${riskTheme.scoreColor}`}>
                                     {activeResult.system1Percent}%
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05]">
-                                <span className="text-slate-400 block">Sistema 2 (Analitico)</span>
-                                <strong className="text-sm font-black text-[#10B981]">
+                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-muted block">Sistema 2 (Analitico)</span>
+                                <strong className="text-sm font-black text-text">
                                     {activeResult.system2Percent}%
                                 </strong>
                             </div>
                         </div>
 
-                        <p className="text-[11px] text-slate-300 leading-relaxed pt-0.5">
+                        <p className="text-[11px] text-muted leading-relaxed pt-0.5">
                             {activeResult.riskSummary}
                         </p>
                     </div>
@@ -1095,10 +1017,10 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                     {/* Recommended Tailored Protocols */}
                     <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text">
                                 Protocollo Consigliato su Misura
                             </span>
-                            <span className="text-[10px] font-mono text-slate-500">
+                            <span className="text-[10px] font-mono text-muted">
                                 Auto-configurato
                             </span>
                         </div>
@@ -1107,12 +1029,12 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             {activeResult.recommendedProtocols.map((protocol) => (
                                 <div
                                     key={protocol.id}
-                                    className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] space-y-1.5"
+                                    className="p-3.5 rounded-2xl bg-raised/50 border border-line space-y-1.5"
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="flex items-start gap-2">
-                                            <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
-                                            <h3 className="text-xs font-extrabold text-white leading-snug">
+                                            <CheckCircle2 className="w-4 h-4 text-text shrink-0 mt-0.5" />
+                                            <h3 className="text-xs font-extrabold text-text leading-snug">
                                                 {protocol.title}
                                             </h3>
                                         </div>
@@ -1124,7 +1046,7 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                             {protocol.tag}
                                         </span>
                                     </div>
-                                    <p className="text-[11px] text-slate-400 leading-relaxed pl-6">
+                                    <p className="text-[11px] text-muted leading-relaxed pl-6">
                                         {protocol.description}
                                     </p>
                                 </div>
@@ -1148,9 +1070,8 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                             saveDiagnosticProfile(completedAnswers, activeResult);
                             onUnlockSignup(activeResult, completedAnswers);
                         }}
-                        className="group relative w-full min-h-[56px] px-5 py-4 rounded-2xl bg-[#10B981] hover:bg-emerald-400 active:scale-[0.98] text-[#050A08] font-black text-sm sm:text-[15px] tracking-tight shadow-[0_0_35px_rgba(16,185,129,0.34)] transition-all flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
+                        className="group relative w-full min-h-[56px] px-5 py-4 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-on-primary font-black text-sm sm:text-[15px] tracking-tight transition-all flex items-center justify-center gap-2 overflow-hidden cursor-pointer"
                     >
-                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                         <span>Crea il tuo Account e Attiva il Protocollo →</span>
                     </button>
 
@@ -1161,10 +1082,10 @@ export const OnboardingFunnel: React.FC<OnboardingFunnelProps> = ({
                                 triggerHaptic('click');
                                 onGoToLogin();
                             }}
-                            className="text-xs text-slate-400 hover:text-white transition py-1.5 px-3 cursor-pointer"
+                            className="text-xs text-muted hover:text-text transition py-1.5 px-3 cursor-pointer"
                         >
                             Hai già un account?{' '}
-                            <span className="text-[#10B981] font-bold underline underline-offset-4">
+                            <span className="text-text font-bold underline underline-offset-4">
                                 Accedi
                             </span>
                         </button>

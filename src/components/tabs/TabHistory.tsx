@@ -164,7 +164,7 @@ interface MiniSparklineProps {
 }
 
 const MiniPnlSparkline: React.FC<MiniSparklineProps> = ({ values, isPositive }) => {
-    const strokeColor = isPositive ? '#10B981' : '#EF4444';
+    const strokeColor = isPositive ? 'rgb(var(--positive))' : 'rgb(var(--negative))';
     const gradientId = isPositive ? 'historyPnlGradPos' : 'historyPnlGradNeg';
 
     const points = useMemo(() => {
@@ -752,20 +752,20 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
     const pnlPositive = kpiMetrics.totalPnl >= 0;
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
             {/* ======================================================================== */}
             {/* 1. COMPACT PAGE HEADER (AUDIT RECORDS / TRADE HISTORY LOGS)              */}
             {/* ======================================================================== */}
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                 <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#0B101B]/95 border border-slate-400/20 flex items-center justify-center shadow-[0_6px_20px_rgba(0,0,0,0.45)] shrink-0">
-                        <span className="font-sans font-black text-base text-[#10B981]">T</span>
+                    <div className="w-10 h-10 rounded-xl bg-bg border border-line flex items-center justify-center shrink-0">
+                        <span className="font-sans font-black text-base text-text">T</span>
                     </div>
                     <div className="flex flex-col min-w-0">
-                        <span className="text-[10px] font-mono text-slate-400 tracking-[0.14em] uppercase font-semibold leading-tight">
+                        <span className="text-[10px] font-mono text-muted tracking-[0.14em] uppercase font-semibold leading-tight">
                             AUDIT RECORDS
                         </span>
-                        <h1 className="text-lg sm:text-xl font-black text-white tracking-tight uppercase truncate">
+                        <h1 className="text-lg sm:text-xl font-black text-text tracking-tight uppercase truncate">
                             TRADE HISTORY LOGS
                         </h1>
                     </div>
@@ -773,22 +773,22 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
                 <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
                     {/* Segmented Toggle: Attivi (N) / Cestino */}
-                    <div className="inline-flex items-center p-1 rounded-xl bg-[#0B101B]/90 border border-slate-400/15 shadow-inner">
+                    <div className="inline-flex items-center p-1 rounded-xl bg-bg border border-line">
                         <button
                             type="button"
                             onClick={() => setActiveTab('active')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-2 ${
                                 activeTab === 'active'
-                                    ? 'bg-[#10B981] text-[#05110C] font-bold shadow-[0_0_16px_rgba(16,185,129,0.28)]'
-                                    : 'text-slate-300 hover:text-white'
+                                    ? 'bg-primary text-on-primary font-bold'
+                                    : 'text-muted hover:text-text'
                             }`}
                         >
                             <span>Attivi</span>
                             <span
                                 className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono font-extrabold inline-flex items-center justify-center tabular-nums ${
                                     activeTab === 'active'
-                                        ? 'bg-black/25 text-[#04120C]'
-                                        : 'bg-white/10 text-slate-300'
+                                        ? 'bg-on-primary text-primary'
+                                        : 'bg-raised text-muted'
                                 }`}
                             >
                                 {safeTrades.length}
@@ -800,8 +800,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             onClick={() => setActiveTab('trash')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                                 activeTab === 'trash'
-                                    ? 'bg-[#EF4444] text-white font-bold shadow-[0_0_16px_rgba(239,68,68,0.25)]'
-                                    : 'text-slate-300 hover:text-white'
+                                    ? 'bg-negative text-on-primary font-bold'
+                                    : 'text-muted hover:text-text'
                             }`}
                         >
                             <span>Cestino</span>
@@ -809,8 +809,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 <span
                                     className={`min-w-[18px] h-4.5 px-1.5 rounded-full text-[10px] font-mono font-extrabold inline-flex items-center justify-center tabular-nums ${
                                         activeTab === 'trash'
-                                            ? 'bg-black/25 text-white'
-                                            : 'bg-white/10 text-slate-300'
+                                            ? 'bg-bg/50 text-text'
+                                            : 'bg-raised text-muted'
                                     }`}
                                 >
                                     {safeDeletedTrades.length}
@@ -823,9 +823,9 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                     <button
                         type="button"
                         onClick={handleExportCsv}
-                        className="h-[38px] px-3.5 rounded-xl bg-[#0D1320]/85 hover:bg-white/[0.08] border border-slate-400/20 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer inline-flex items-center gap-2 active:scale-[0.98]"
+                        className="h-[38px] px-3.5 rounded-xl bg-surface hover:bg-raised border border-line text-text hover:text-text text-xs font-semibold transition cursor-pointer inline-flex items-center gap-2 active:scale-[0.98]"
                     >
-                        <Upload className="w-3.5 h-3.5 text-slate-300" />
+                        <Upload className="w-3.5 h-3.5 text-muted" />
                         <span>Esporta CSV</span>
                     </button>
                 </div>
@@ -833,7 +833,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
             {/* Feedback Toast */}
             {feedbackMessage && (
-                <div className="w-full px-3.5 py-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/35 text-[#10B981] font-mono text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+                <div className="w-full px-3.5 py-2.5 rounded-xl bg-raised border border-line text-text font-mono text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{feedbackMessage}</span>
                 </div>
@@ -845,22 +845,15 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             {activeTab === 'active' && (
                 <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     {/* KPI 1: PNL STORICO */}
-                    <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-4 flex flex-col justify-between min-h-[120px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                        <div
-                            className={`pointer-events-none absolute inset-x-0 top-0 h-16 ${
-                                pnlPositive
-                                    ? 'bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.16),transparent_70%)]'
-                                    : 'bg-[radial-gradient(ellipse_at_top_center,rgba(239,68,68,0.16),transparent_70%)]'
-                            }`}
-                        />
-                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                    <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-4 flex flex-col justify-between min-h-[120px]">
+                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                             PNL STORICO
                         </span>
 
                         <div className="relative z-10 flex items-center justify-between gap-2 my-1.5">
                             <div
                                 className={`text-2xl font-black tracking-tight tabular-nums truncate ${
-                                    pnlPositive ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                    pnlPositive ? 'text-positive' : 'text-negative'
                                 }`}
                             >
                                 <AnimatedNumber
@@ -877,24 +870,24 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             />
                         </div>
 
-                        <div className="relative z-10 flex items-center gap-1.5 text-[11px] font-mono tabular-nums pt-1.5 border-t border-white/[0.06]">
+                        <div className="relative z-10 flex items-center gap-1.5 text-[11px] font-mono tabular-nums pt-1.5 border-t border-line">
                             {kpiMetrics.periodDeltaPct !== null ? (
                                 <>
                                     <span
                                         className={`font-bold ${
                                             kpiMetrics.periodDeltaPct >= 0
-                                                ? 'text-[#10B981]'
-                                                : 'text-[#EF4444]'
+                                                ? 'text-positive'
+                                                : 'text-negative'
                                         }`}
                                     >
                                         {formatItalianPercent(kpiMetrics.periodDeltaPct, 1)}
                                     </span>
-                                    <span className="text-slate-400">
+                                    <span className="text-muted">
                                         {kpiMetrics.periodDeltaCaption}
                                     </span>
                                 </>
                             ) : (
-                                <span className="text-slate-400">
+                                <span className="text-muted">
                                     Dati live su {kpiMetrics.totalCount} operazioni
                                 </span>
                             )}
@@ -902,68 +895,65 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                     </div>
 
                     {/* KPI 2: WIN RATE */}
-                    <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-4 flex flex-col justify-between min-h-[120px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                        <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.14),transparent_70%)]" />
-                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                    <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-4 flex flex-col justify-between min-h-[120px]">
+                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                             WIN RATE
                         </span>
 
-                        <div className="relative z-10 text-2xl font-black text-white tracking-tight tabular-nums my-1">
+                        <div className="relative z-10 text-2xl font-black text-text tracking-tight tabular-nums my-1">
                             <AnimatedNumber value={kpiMetrics.winRate} format="percent" decimals={1} />
                         </div>
 
                         <div className="relative z-10 flex flex-col gap-1.5">
-                            <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden flex gap-0.5">
+                            <div className="h-1.5 w-full rounded-full bg-raised overflow-hidden flex gap-0.5">
                                 {kpiMetrics.winSharePct > 0 && (
                                     <div
-                                        className="h-full bg-[#10B981] rounded-l-full transition-all duration-500"
+                                        className="h-full bg-positive rounded-l-full transition-all duration-500"
                                         style={{ width: `${kpiMetrics.winSharePct}%` }}
                                     />
                                 )}
                                 {kpiMetrics.lossSharePct > 0 && (
                                     <div
-                                        className="h-full bg-[#EF4444] rounded-r-full transition-all duration-500"
+                                        className="h-full bg-negative rounded-r-full transition-all duration-500"
                                         style={{ width: `${kpiMetrics.lossSharePct}%` }}
                                     />
                                 )}
                             </div>
-                            <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                            <span className="text-[11px] font-mono text-muted tabular-nums">
                                 {kpiMetrics.winsCount} W / {kpiMetrics.lossesCount} L
                             </span>
                         </div>
                     </div>
 
                     {/* KPI 3: R:R MEDIO */}
-                    <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-4 flex flex-col justify-between min-h-[120px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                        <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.12),transparent_70%)]" />
-                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                    <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-4 flex flex-col justify-between min-h-[120px]">
+                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                             R:R MEDIO
                         </span>
 
-                        <div className="relative z-10 text-2xl font-black text-white tracking-tight tabular-nums my-1">
+                        <div className="relative z-10 text-2xl font-black text-text tracking-tight tabular-nums my-1">
                             {kpiMetrics.avgRR !== null ? `1:${kpiMetrics.avgRR.toFixed(1)}` : '—'}
                         </div>
 
-                        <span className="relative z-10 text-[11px] font-mono text-slate-400 tabular-nums">
+                        <span className="relative z-10 text-[11px] font-mono text-muted tabular-nums">
                             Profit Factor{' '}
-                            <span className="text-slate-200 font-semibold">
+                            <span className="text-text font-semibold">
                                 {kpiMetrics.profitFactorLabel}
                             </span>
                         </span>
                     </div>
 
                     {/* KPI 4: OPERAZIONI */}
-                    <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-4 flex flex-col justify-between min-h-[120px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                        <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-[radial-gradient(ellipse_at_top_center,rgba(148,163,184,0.1),transparent_70%)]" />
-                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                    <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-4 flex flex-col justify-between min-h-[120px]">
+                        <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                             OPERAZIONI
                         </span>
 
-                        <div className="relative z-10 text-2xl font-black text-white tracking-tight tabular-nums my-1">
+                        <div className="relative z-10 text-2xl font-black text-text tracking-tight tabular-nums my-1">
                             <AnimatedNumber value={kpiMetrics.totalCount} format="integer" />
                         </div>
 
-                        <span className="relative z-10 text-[11px] font-mono text-slate-400 tabular-nums">
+                        <span className="relative z-10 text-[11px] font-mono text-muted tabular-nums">
                             {kpiMetrics.winsCount} Vincenti • {kpiMetrics.lossesCount} Perdenti
                             {hasOpenTrades ? ` • ${openTrades.length} Aperte` : ''}
                         </span>
@@ -973,21 +963,21 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
             {/* Slim Live Open Positions Banner (only when OPEN trades exist) */}
             {activeTab === 'active' && hasOpenTrades && (
-                <div className="w-full px-4 py-2.5 rounded-xl bg-[#0B101B]/90 border border-[#10B981]/30 flex flex-wrap items-center justify-between gap-2 font-mono">
+                <div className="w-full px-4 py-2.5 rounded-xl bg-surface border border-line flex flex-wrap items-center justify-between gap-2 font-mono">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <Radio className="w-4 h-4 text-[#10B981] animate-pulse shrink-0" />
-                        <span className="text-xs font-bold text-[#10B981]">
+                        <Radio className="w-4 h-4 text-text animate-pulse shrink-0" />
+                        <span className="text-xs font-bold text-text">
                             {openTrades.length}{' '}
                             {openTrades.length === 1
                                 ? 'posizione aperta in tempo reale'
                                 : 'posizioni aperte in tempo reale'}
                         </span>
-                        <span className="hidden sm:inline text-[11px] text-slate-400">
+                        <span className="hidden sm:inline text-[11px] text-muted">
                             • Floating PnL sincronizzato ogni secondo
                         </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs tabular-nums">
-                        <span className="text-slate-400 uppercase text-[10px]">Floating P&amp;L:</span>
+                        <span className="text-muted uppercase text-[10px]">Floating P&amp;L:</span>
                         <span className="font-black text-sm">
                             <AnimatedNumber
                                 value={convertFromLedger(totalFloatingPnl)}
@@ -1010,7 +1000,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                     <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                         {/* Search input */}
                         <div className="relative w-full sm:w-[270px] lg:w-[290px] shrink-0">
-                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
                                 type="text"
                                 value={searchQuery}
@@ -1020,13 +1010,13 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                         ? 'Cerca asset, strategia o note...'
                                         : 'Cerca nel cestino...'
                                 }
-                                className="w-full h-9 pl-9 pr-8 rounded-lg bg-[#090D16]/95 border border-slate-400/15 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#F59E0B]/60 focus:outline-none transition"
+                                className="w-full h-9 pl-9 pr-8 rounded-lg bg-bg border border-line text-xs text-text placeholder:text-muted focus:border-primary focus:outline-none transition"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-text cursor-pointer"
                                     aria-label="Cancella ricerca"
                                 >
                                     <X className="w-3.5 h-3.5" />
@@ -1054,8 +1044,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                             onClick={() => setQuickFilter(pill.id)}
                                             className={`h-8 px-3.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                                                 active
-                                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] font-semibold shadow-[0_0_14px_rgba(245,158,11,0.16)]'
-                                                    : 'bg-[#0B101B]/85 border-slate-400/15 text-slate-300 hover:text-white hover:border-slate-300/30'
+                                                    ? 'bg-raised border-muted/50 text-text font-semibold'
+                                                    : 'bg-bg border-line text-muted hover:text-text hover:border-muted/50'
                                             }`}
                                         >
                                             {pill.label}
@@ -1070,8 +1060,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                         onClick={() => setIsDateMenuOpen((prev) => !prev)}
                                         className={`h-8 px-3.5 rounded-full text-xs font-medium border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                                             dateFilter !== 'all'
-                                                ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] font-semibold'
-                                                : 'bg-[#0B101B]/85 border-slate-400/15 text-slate-300 hover:text-white hover:border-slate-300/30'
+                                                ? 'bg-raised border-muted/50 text-text font-semibold'
+                                                : 'bg-bg border-line text-muted hover:text-text hover:border-muted/50'
                                         }`}
                                     >
                                         <span>{dateFilterLabel[dateFilter]}</span>
@@ -1083,7 +1073,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                     </button>
 
                                     {isDateMenuOpen && (
-                                        <div className="absolute left-0 mt-1.5 w-40 rounded-xl bg-[#0D1320]/98 backdrop-blur-xl border border-slate-400/20 shadow-[0_14px_36px_rgba(0,0,0,0.65)] py-1 z-30">
+                                        <div className="absolute left-0 mt-1.5 w-40 rounded-xl bg-surface border border-line py-1 z-30">
                                             {(
                                                 [
                                                     { id: 'all', label: 'Tutte le date' },
@@ -1102,13 +1092,13 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                     }}
                                                     className={`w-full px-3 py-1.5 text-left text-xs transition cursor-pointer flex items-center justify-between ${
                                                         dateFilter === opt.id
-                                                            ? 'text-[#FACC15] bg-[#F59E0B]/10 font-semibold'
-                                                            : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+                                                            ? 'text-text bg-raised font-semibold'
+                                                            : 'text-muted hover:text-text hover:bg-raised'
                                                     }`}
                                                 >
                                                     <span>{opt.label}</span>
                                                     {dateFilter === opt.id && (
-                                                        <Calendar className="w-3 h-3 text-[#F59E0B]" />
+                                                        <Calendar className="w-3 h-3 text-text" />
                                                     )}
                                                 </button>
                                             ))}
@@ -1126,8 +1116,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             onClick={() => setShowAdvancedFilters((prev) => !prev)}
                             className={`h-8 px-3 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
                                 showAdvancedFilters || hasAdvancedActive
-                                    ? 'bg-[#F59E0B]/15 text-[#FACC15] border border-[#F59E0B]/50'
-                                    : 'text-slate-300 hover:text-white hover:bg-white/[0.05] border border-transparent'
+                                    ? 'bg-raised text-text border border-muted/50'
+                                    : 'text-muted hover:text-text hover:bg-raised border border-transparent'
                             }`}
                         >
                             <span>Aggiungi Filtro</span>
@@ -1142,10 +1132,10 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
                 {/* Optional Compact Advanced Filters Drawer */}
                 {activeTab === 'active' && showAdvancedFilters && (
-                    <div className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B101B]/90 border border-slate-400/15 flex flex-wrap items-center justify-between gap-3 text-xs animate-in fade-in slide-in-from-top-1">
+                    <div className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line flex flex-wrap items-center justify-between gap-3 text-xs animate-in fade-in slide-in-from-top-1">
                         <div className="flex flex-wrap items-center gap-3">
-                            <div className="flex items-center gap-1.5 text-slate-400">
-                                <SlidersHorizontal className="w-3.5 h-3.5 text-[#F59E0B]" />
+                            <div className="flex items-center gap-1.5 text-muted">
+                                <SlidersHorizontal className="w-3.5 h-3.5 text-text" />
                                 <span className="font-mono text-[10px] uppercase tracking-wider">
                                     Esito:
                                 </span>
@@ -1164,8 +1154,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                             onClick={() => setOutcomeFilter(item.id)}
                                             className={`px-2.5 py-1 rounded-md text-[11px] border transition cursor-pointer ${
                                                 outcomeFilter === item.id
-                                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/60 text-[#FACC15] font-semibold'
-                                                    : 'bg-white/[0.03] border-white/10 text-slate-300 hover:text-white'
+                                                    ? 'bg-raised border-muted/50 text-text font-semibold'
+                                                    : 'bg-raised/50 border-line text-muted hover:text-text'
                                             }`}
                                         >
                                             {item.label}
@@ -1175,14 +1165,14 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             </div>
 
                             {availableStrategies.length > 0 && (
-                                <div className="flex items-center gap-1.5 text-slate-400">
+                                <div className="flex items-center gap-1.5 text-muted">
                                     <span className="font-mono text-[10px] uppercase tracking-wider">
                                         Strategia:
                                     </span>
                                     <select
                                         value={strategyFilter}
                                         onChange={(e) => setStrategyFilter(e.target.value)}
-                                        className="h-7 px-2.5 rounded-md bg-[#090D16] border border-slate-400/20 text-xs text-slate-200 focus:border-[#F59E0B]/60 focus:outline-none cursor-pointer"
+                                        className="h-7 px-2.5 rounded-md bg-bg border border-line text-xs text-text focus:border-primary focus:outline-none cursor-pointer"
                                     >
                                         <option value="all">Tutte le strategie</option>
                                         {availableStrategies.map((strat) => (
@@ -1199,7 +1189,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <button
                                 type="button"
                                 onClick={resetAllFilters}
-                                className="text-[11px] font-mono text-slate-400 hover:text-[#FACC15] underline cursor-pointer"
+                                className="text-[11px] font-mono text-muted hover:text-text underline cursor-pointer"
                             >
                                 Reimposta filtri
                             </button>
@@ -1213,11 +1203,11 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             {/* ======================================================================== */}
             {activeTab === 'active' && (
                 <SmoothViewTransition viewKey="history-ledger-active">
-                    <div className="w-full rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 overflow-hidden shadow-[0_14px_42px_rgba(0,0,0,0.48)]">
+                    <div className="w-full rounded-xl bg-surface border border-line overflow-hidden">
                         <div className="w-full overflow-x-auto">
                             <table className="w-full min-w-[920px] border-collapse text-left">
                                 <thead>
-                                    <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] font-mono uppercase tracking-[0.11em] text-slate-400 font-semibold">
+                                    <tr className="border-b border-line bg-raised/50 text-[10px] font-mono uppercase tracking-[0.11em] text-muted font-semibold">
                                         <th className="py-3.5 pl-5 pr-3">ASSET &amp; DATA</th>
                                         <th className="py-3.5 px-3">DIREZIONE</th>
                                         <th className="py-3.5 px-3">ENTRATA</th>
@@ -1231,7 +1221,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                     </tr>
                                 </thead>
 
-                                <tbody className="divide-y divide-white/[0.07]">
+                                <tbody className="divide-y divide-line">
                                     {paginatedTrades.map((trade) => {
                                         const open = isTradeOpen(trade);
                                         const metrics = computeTradeMetrics(
@@ -1261,27 +1251,27 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                             <tr
                                                 key={trade.id}
                                                 onClick={() => setSelectedTrade(trade)}
-                                                className="group hover:bg-white/[0.03] transition-colors cursor-pointer"
+                                                className="group hover:bg-raised transition-colors cursor-pointer"
                                             >
                                                 {/* ASSET & DATA */}
                                                 <td className="py-3.5 pl-5 pr-3 align-middle">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-[13px] font-bold text-white tracking-tight">
+                                                        <span className="text-[13px] font-bold text-text tracking-tight">
                                                             {trade.asset_pair}
                                                         </span>
                                                         {open && (
-                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] text-[9px] font-mono font-bold uppercase">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-raised border border-line text-text text-[9px] font-mono font-bold uppercase">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                                                                 LIVE
                                                             </span>
                                                         )}
                                                         {trade.source === 'ATLAS' && (
-                                                            <span className="px-1.5 py-0.5 rounded bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FACC15] text-[8px] font-mono font-bold uppercase">
+                                                            <span className="px-1.5 py-0.5 rounded bg-raised border border-line text-text text-[8px] font-mono font-bold uppercase">
                                                                 ATLAS
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <div className="text-[11px] text-slate-400 font-mono mt-0.5 tabular-nums">
+                                                    <div className="text-[11px] text-muted font-mono mt-0.5 tabular-nums">
                                                         {formatTimestamp(trade.created_at)}
                                                     </div>
                                                 </td>
@@ -1291,8 +1281,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                     <span
                                                         className={`inline-flex items-center justify-center min-w-[54px] px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${
                                                             trade.direction === 'LONG'
-                                                                ? 'bg-[#10B981] text-[#04120C]'
-                                                                : 'bg-[#EF4444] text-white'
+                                                                ? 'bg-positive text-on-primary'
+                                                                : 'bg-negative text-on-primary'
                                                         }`}
                                                     >
                                                         {trade.direction}
@@ -1300,7 +1290,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                 </td>
 
                                                 {/* ENTRATA */}
-                                                <td className="py-3.5 px-3 align-middle font-mono text-[13px] text-slate-200 tabular-nums whitespace-nowrap">
+                                                <td className="py-3.5 px-3 align-middle font-mono text-[13px] text-text tabular-nums whitespace-nowrap">
                                                     {getInstrumentPriceDisplay(
                                                         metrics.entryPrice,
                                                         trade.asset_pair,
@@ -1309,23 +1299,23 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                 </td>
 
                                                 {/* QUANTITÀ */}
-                                                <td className="py-3.5 px-3 align-middle font-mono text-[13px] text-slate-200 tabular-nums">
+                                                <td className="py-3.5 px-3 align-middle font-mono text-[13px] text-text tabular-nums">
                                                     {metrics.quantity}
                                                 </td>
 
                                                 {/* SL / TP */}
-                                                <td className="py-3.5 px-3 align-middle font-mono text-[12px] text-slate-400 tabular-nums whitespace-nowrap">
+                                                <td className="py-3.5 px-3 align-middle font-mono text-[12px] text-muted tabular-nums whitespace-nowrap">
                                                     {slStr} / {tpStr}
                                                 </td>
 
                                                 {/* R:R */}
-                                                <td className="py-3.5 px-3 align-middle font-mono text-[13px] text-slate-200 tabular-nums whitespace-nowrap">
+                                                <td className="py-3.5 px-3 align-middle font-mono text-[13px] text-text tabular-nums whitespace-nowrap">
                                                     {rrDisplay}
                                                 </td>
 
                                                 {/* STRATEGIA */}
                                                 <td className="py-3.5 px-3 align-middle">
-                                                    <span className="text-[13px] text-slate-200 block truncate max-w-[200px]">
+                                                    <span className="text-[13px] text-text block truncate max-w-[200px]">
                                                         {trade.strategy || 'Tactical Setup'}
                                                     </span>
                                                 </td>
@@ -1335,8 +1325,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                     <div
                                                         className={`text-[13px] font-bold ${
                                                             isProfit
-                                                                ? 'text-[#10B981]'
-                                                                : 'text-[#EF4444]'
+                                                                ? 'text-positive'
+                                                                : 'text-negative'
                                                         }`}
                                                     >
                                                         {formatMoney(displayPnl, true)}
@@ -1352,7 +1342,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                                         metrics.currentPrice
                                                                     );
                                                                 }}
-                                                                className="px-1.5 py-0.5 rounded bg-[#F59E0B]/15 hover:bg-[#F59E0B] text-[#FACC15] hover:text-[#050A08] border border-[#F59E0B]/40 text-[9px] font-bold uppercase transition cursor-pointer"
+                                                                className="px-1.5 py-0.5 rounded bg-raised hover:bg-primary hover:text-on-primary text-text hover:text-on-primary border border-line text-[9px] font-bold uppercase transition cursor-pointer"
                                                             >
                                                                 Chiudi
                                                             </button>
@@ -1360,8 +1350,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                         <span
                                                             className={`text-[11px] font-semibold ${
                                                                 isProfit
-                                                                    ? 'text-[#10B981]/85'
-                                                                    : 'text-[#EF4444]/85'
+                                                                    ? 'text-positive'
+                                                                    : 'text-negative'
                                                             }`}
                                                         >
                                                             {formatItalianPercent(displayRoi, 2)}
@@ -1377,9 +1367,9 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                             e.stopPropagation();
                                                             handleAskAIForTrade(trade);
                                                         }}
-                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 border border-[#10B981]/30 text-[#10B981] text-[11px] font-medium transition cursor-pointer active:scale-95 whitespace-nowrap"
+                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-raised hover:bg-raised border border-line text-text text-[11px] font-medium transition cursor-pointer active:scale-95 whitespace-nowrap"
                                                     >
-                                                        <span className="px-1 py-0.2 rounded border border-[#10B981]/50 text-[9px] font-mono font-bold leading-tight">
+                                                        <span className="px-1 py-0.2 rounded border border-line text-[9px] font-mono font-bold leading-tight">
                                                             AI
                                                         </span>
                                                         <span>Analisi</span>
@@ -1389,7 +1379,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
                                                 {/* TRAILING CHEVRON */}
                                                 <td className="py-3.5 pl-2 pr-4 align-middle text-right">
-                                                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-200 group-hover:translate-x-0.5 transition inline-block" />
+                                                    <ChevronRight className="w-4 h-4 text-muted group-hover:text-text group-hover:translate-x-0.5 transition inline-block" />
                                                 </td>
                                             </tr>
                                         );
@@ -1399,14 +1389,14 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                         <tr>
                                             <td
                                                 colSpan={10}
-                                                className="py-12 px-6 text-center text-slate-400 font-mono text-xs"
+                                                className="py-12 px-6 text-center text-muted font-mono text-xs"
                                             >
                                                 Nessuna operazione trovata con i filtri selezionati.
                                                 {hasAnyFilterActive && (
                                                     <button
                                                         type="button"
                                                         onClick={resetAllFilters}
-                                                        className="ml-2 text-[#FACC15] hover:underline cursor-pointer"
+                                                        className="ml-2 text-text hover:underline cursor-pointer"
                                                     >
                                                         Reimposta filtri
                                                     </button>
@@ -1419,7 +1409,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         </div>
 
                         {/* Table Footer */}
-                        <div className="px-5 py-3 border-t border-white/[0.07] bg-white/[0.015] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 font-mono">
+                        <div className="px-5 py-3 border-t border-line bg-raised/50 flex flex-wrap items-center justify-between gap-2 text-xs text-muted font-mono">
                             <div className="flex-1 text-center sm:text-left">
                                 Mostrando {paginatedTrades.length} di {filteredTrades.length}{' '}
                                 operazioni • Pagina {safePage} di {totalPages}
@@ -1431,7 +1421,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                         type="button"
                                         disabled={safePage <= 1}
                                         onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                        className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+                                        className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-line text-text inline-flex items-center gap-1 transition cursor-pointer"
                                     >
                                         <ChevronLeft className="w-3.5 h-3.5" />
                                         <span>Prec.</span>
@@ -1442,7 +1432,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                         onClick={() =>
                                             setCurrentPage((p) => Math.min(totalPages, p + 1))
                                         }
-                                        className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+                                        className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-line text-text inline-flex items-center gap-1 transition cursor-pointer"
                                     >
                                         <span>Succ.</span>
                                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1460,8 +1450,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
             {activeTab === 'trash' && (
                 <SmoothViewTransition viewKey="history-trash">
                     <div className="space-y-3 font-mono">
-                        <div className="px-4 py-3 rounded-xl bg-[#0B101B]/90 border border-[#EF4444]/25 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-2 text-rose-300">
+                        <div className="px-4 py-3 rounded-xl bg-bg border border-negative/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 text-negative">
                                 <Trash2 className="w-4 h-4" />
                                 <span>
                                     Cestino ({safeDeletedTrades.length} operazioni eliminate)
@@ -1471,7 +1461,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 <button
                                     type="button"
                                     onClick={handleEmptyTrash}
-                                    className="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-[11px] font-bold transition cursor-pointer active:scale-95"
+                                    className="px-3 py-1.5 rounded-lg bg-negative/[0.06] hover:bg-raised border border-negative/30 text-negative text-[11px] font-bold transition cursor-pointer active:scale-95"
                                 >
                                     Svuota definitivamente
                                 </button>
@@ -1489,23 +1479,23 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                             initial={{ opacity: 0, y: 8 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, height: 0 }}
-                                            className="w-full rounded-xl p-4 bg-[#0B101B]/90 border border-slate-400/15 flex flex-col gap-2.5"
+                                            className="w-full rounded-xl p-4 bg-bg border border-line flex flex-col gap-2.5"
                                         >
                                             <div className="flex items-center justify-between gap-2">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-sm font-extrabold text-white">
+                                                    <span className="text-sm font-extrabold text-text">
                                                         {trade.asset_pair}
                                                     </span>
                                                     <span
                                                         className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
                                                             trade.direction === 'LONG'
-                                                                ? 'bg-[#10B981] text-[#04120C]'
-                                                                : 'bg-[#EF4444] text-white'
+                                                                ? 'bg-positive text-on-primary'
+                                                                : 'bg-negative text-on-primary'
                                                         }`}
                                                     >
                                                         {trade.direction}
                                                     </span>
-                                                    <span className="text-[11px] text-slate-400">
+                                                    <span className="text-[11px] text-muted">
                                                         {formatTimestamp(trade.created_at)}
                                                     </span>
                                                 </div>
@@ -1513,8 +1503,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                 <span
                                                     className={`text-sm font-black tabular-nums ${
                                                         pnlVal >= 0
-                                                            ? 'text-[#10B981]'
-                                                            : 'text-[#EF4444]'
+                                                            ? 'text-positive'
+                                                            : 'text-negative'
                                                     }`}
                                                 >
                                                     {formatMoney(pnlVal, true)}
@@ -1522,16 +1512,16 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                             </div>
 
                                             {trade.notes && (
-                                                <p className="text-xs text-slate-400 italic truncate">
+                                                <p className="text-xs text-muted italic truncate">
                                                     &quot;{trade.notes}&quot;
                                                 </p>
                                             )}
 
-                                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRestore(trade.id)}
-                                                    className="px-3 py-1.5 rounded-lg bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#10B981] border border-[#10B981]/35 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                                                    className="px-3 py-1.5 rounded-lg bg-raised hover:bg-raised text-text border border-line text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                                                 >
                                                     <RotateCcw className="w-3.5 h-3.5" />
                                                     <span>Ripristina</span>
@@ -1543,7 +1533,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                                         permanentDeleteTrade(trade.id);
                                                         showToast('Trade eliminato definitivamente');
                                                     }}
-                                                    className="px-3 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                                                    className="px-3 py-1.5 rounded-lg bg-negative/[0.06] hover:bg-raised text-negative border border-negative/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                                                 >
                                                     <Trash2 className="w-3.5 h-3.5" />
                                                     <span>Elimina per sempre</span>
@@ -1555,7 +1545,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             </AnimatePresence>
 
                             {filteredDeletedTrades.length === 0 && (
-                                <div className="w-full p-10 text-center rounded-xl bg-[#0B101B]/90 border border-slate-400/15 text-slate-400 text-xs">
+                                <div className="w-full p-10 text-center rounded-xl bg-surface border border-line text-muted text-xs">
                                     Il cestino è vuoto. Nessun trade eliminato di recente.
                                 </div>
                             )}
@@ -1573,41 +1563,41 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                     onClick={() => setClosingTrade(null)}
                 >
                     <div
-                        className="w-full max-w-md bg-[#0B101B] border-t sm:border border-slate-400/20 rounded-t-3xl sm:rounded-2xl p-5 space-y-4 font-mono shadow-2xl"
+                        className="w-full max-w-md bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-2xl p-5 space-y-4 font-mono"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                        <div className="flex items-center justify-between border-b border-line pb-3">
                             <div>
-                                <span className="text-[10px] uppercase font-bold text-[#F59E0B] block">
+                                <span className="text-[10px] uppercase font-bold text-text block">
                                     CHIUDI POSIZIONE APERTA
                                 </span>
-                                <h3 className="text-base font-black text-white">
+                                <h3 className="text-base font-black text-text">
                                     {closingTrade.asset_pair} · {closingTrade.direction}
                                 </h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setClosingTrade(null)}
-                                className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                                <span className="text-[9px] text-slate-400 uppercase block">
+                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-[9px] text-muted uppercase block">
                                     Entry Price
                                 </span>
-                                <strong className="text-white tabular-nums">
+                                <strong className="text-text tabular-nums">
                                     {formatInstrumentPrice(closingTrade.entry_price)}
                                 </strong>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                                <span className="text-[9px] text-slate-400 uppercase block">
+                            <div className="p-2.5 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-[9px] text-muted uppercase block">
                                     Prezzo Live
                                 </span>
-                                <strong className="text-[#10B981] tabular-nums">
+                                <strong className="text-text tabular-nums">
                                     {formatInstrumentPrice(
                                         livePricesByTradeId[closingTrade.id] ??
                                             closingTrade.entry_price
@@ -1618,7 +1608,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <label className="text-[10px] uppercase font-bold text-slate-300">
+                                <label className="text-[10px] uppercase font-bold text-muted">
                                     Prezzo di Chiusura (Exit)
                                 </label>
                                 {livePricesByTradeId[closingTrade.id] && (
@@ -1628,7 +1618,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                             const p = livePricesByTradeId[closingTrade.id];
                                             setExitPriceDraft(p.toFixed(p < 5 ? 4 : 2));
                                         }}
-                                        className="text-[10px] text-[#10B981] hover:underline font-bold cursor-pointer"
+                                        className="text-[10px] text-text hover:underline font-bold cursor-pointer"
                                     >
                                         Usa prezzo live
                                     </button>
@@ -1640,20 +1630,20 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 value={exitPriceDraft}
                                 onChange={(e) => setExitPriceDraft(e.target.value)}
                                 placeholder="Inserisci prezzo exit"
-                                className="w-full h-12 px-3.5 rounded-xl bg-[#070A12] border border-slate-400/20 text-white text-sm font-black tabular-nums focus:border-[#10B981] outline-none"
+                                className="w-full h-12 px-3.5 rounded-xl bg-bg border border-line text-text text-sm font-black tabular-nums focus:border-primary outline-none"
                             />
                         </div>
 
                         {closePreviewMetrics && (
-                            <div className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between">
-                                <span className="text-[10px] uppercase text-slate-400">
+                            <div className="p-3 rounded-xl bg-raised/50 border border-line flex items-center justify-between">
+                                <span className="text-[10px] uppercase text-muted">
                                     PnL Realizzato Stimato:
                                 </span>
                                 <span
                                     className={`text-base font-black tabular-nums ${
                                         closePreviewMetrics.floatingPnl >= 0
-                                            ? 'text-[#10B981]'
-                                            : 'text-[#EF4444]'
+                                            ? 'text-positive'
+                                            : 'text-negative'
                                     }`}
                                 >
                                     {formatMoney(closePreviewMetrics.floatingPnl, true)} (
@@ -1667,14 +1657,14 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <button
                                 type="button"
                                 onClick={() => setClosingTrade(null)}
-                                className="h-11 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-xs font-bold uppercase cursor-pointer"
+                                className="h-11 rounded-xl bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text text-xs font-bold uppercase cursor-pointer"
                             >
                                 Annulla
                             </button>
                             <button
                                 type="button"
                                 onClick={handleConfirmCloseTrade}
-                                className="h-11 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#050A08] text-xs font-black uppercase cursor-pointer active:scale-95 transition shadow-lg shadow-[#10B981]/25"
+                                className="h-11 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-xs font-black uppercase cursor-pointer active:scale-95 transition"
                             >
                                 Conferma Chiusura
                             </button>
@@ -1692,30 +1682,30 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                     onClick={() => setSelectedTrade(null)}
                 >
                     <div
-                        className="w-full max-w-lg bg-[#0B101B]/96 backdrop-blur-2xl border-t sm:border border-slate-400/20 shadow-[0_16px_48px_rgba(0,0,0,0.65)] rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto pb-10 flex flex-col gap-3 scroll-smooth text-slate-100 overscroll-contain"
+                        className="w-full max-w-lg bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto pb-10 flex flex-col gap-3 scroll-smooth text-text overscroll-contain"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Drawer Header */}
-                        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 shrink-0">
+                        <div className="flex items-center justify-between border-b border-line pb-3 shrink-0">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-base sm:text-lg font-black text-white font-mono">
+                                <span className="text-base sm:text-lg font-black text-text font-mono">
                                     {activeSelectedTrade.asset_pair}
                                 </span>
                                 <span
                                     className={`text-[10px] font-black font-mono px-2 py-0.5 rounded-md ${
                                         activeSelectedTrade.direction === 'LONG'
-                                            ? 'bg-[#10B981] text-[#04120C]'
-                                            : 'bg-[#EF4444] text-white'
+                                            ? 'bg-positive text-on-primary'
+                                            : 'bg-negative text-on-primary'
                                     }`}
                                 >
                                     {activeSelectedTrade.direction}
                                 </span>
                                 {isTradeOpen(activeSelectedTrade) && (
-                                    <span className="text-[9px] font-black font-mono px-2 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/40">
+                                    <span className="text-[9px] font-black font-mono px-2 py-0.5 rounded bg-raised text-text border border-line">
                                         APERTA (LIVE)
                                     </span>
                                 )}
-                                <span className="text-[11px] text-slate-400 font-mono">
+                                <span className="text-[11px] text-muted font-mono">
                                     • {formatTimestamp(activeSelectedTrade.created_at)}
                                 </span>
                             </div>
@@ -1723,7 +1713,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <button
                                 type="button"
                                 onClick={() => setSelectedTrade(null)}
-                                className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer active:scale-95 shrink-0"
+                                className="w-8 h-8 rounded-full bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text transition cursor-pointer active:scale-95 shrink-0"
                                 title="Chiudi Scheda Trade"
                             >
                                 <X className="w-4 h-4" />
@@ -1731,8 +1721,8 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         </div>
 
                         {/* ROW 1: Net / Floating Performance Big Banner */}
-                        <div className="w-full p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] text-center space-y-1">
-                            <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest block font-bold">
+                        <div className="w-full p-4 rounded-xl bg-raised/50 border border-line text-center space-y-1">
+                            <span className="text-[10px] font-mono text-muted uppercase tracking-widest block font-bold">
                                 {isTradeOpen(activeSelectedTrade)
                                     ? 'LIVE FLOATING PERFORMANCE'
                                     : 'NET REALIZED PERFORMANCE'}
@@ -1749,28 +1739,28 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                     <>
                                         <div
                                             className={`text-2xl sm:text-3xl font-black font-mono tabular-nums ${
-                                                val >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                val >= 0 ? 'text-positive' : 'text-negative'
                                             }`}
                                         >
                                             {formatMoney(val, true)}
                                         </div>
                                         <div className="flex items-center justify-center gap-2 pt-0.5">
-                                            <span className="text-xs font-mono text-slate-300">
+                                            <span className="text-xs font-mono text-muted">
                                                 ROI:{' '}
                                                 <strong
                                                     className={
                                                         roiVal >= 0
-                                                            ? 'text-[#10B981]'
-                                                            : 'text-[#EF4444]'
+                                                            ? 'text-positive'
+                                                            : 'text-negative'
                                                     }
                                                 >
                                                     {formatItalianPercent(roiVal, 2)}
                                                 </strong>
                                             </span>
-                                            <span className="text-slate-600">•</span>
-                                            <span className="text-xs font-mono text-slate-300">
+                                            <span className="text-muted">•</span>
+                                            <span className="text-xs font-mono text-muted">
                                                 Strategia:{' '}
-                                                <strong className="text-white">
+                                                <strong className="text-text">
                                                     {activeSelectedTrade.strategy ||
                                                         'Trend Following'}
                                                 </strong>
@@ -1783,24 +1773,24 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
 
                         {/* ROW 2: Complete Price & Risk Grid */}
                         <div className="grid grid-cols-2 gap-2.5 font-mono text-xs">
-                            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                                <span className="text-[10px] text-slate-400 block uppercase">
+                            <div className="p-3 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-[10px] text-muted block uppercase">
                                     Entry Price
                                 </span>
-                                <span className="font-extrabold text-white tabular-nums text-sm">
+                                <span className="font-extrabold text-text tabular-nums text-sm">
                                     {selectedMetrics.entryPrice > 0
                                         ? formatInstrumentPrice(selectedMetrics.entryPrice)
                                         : 'N/D'}
                                 </span>
                             </div>
 
-                            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                                <span className="text-[10px] text-slate-400 block uppercase">
+                            <div className="p-3 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-[10px] text-muted block uppercase">
                                     {isTradeOpen(activeSelectedTrade)
                                         ? 'Prezzo Live'
                                         : 'Exit Price'}
                                 </span>
-                                <span className="font-extrabold text-[#10B981] tabular-nums text-sm">
+                                <span className="font-extrabold text-text tabular-nums text-sm">
                                     {isTradeOpen(activeSelectedTrade)
                                         ? formatInstrumentPrice(selectedMetrics.currentPrice)
                                         : activeSelectedTrade.exit_price
@@ -1809,33 +1799,33 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 </span>
                             </div>
 
-                            <div className="p-3 rounded-xl bg-white/[0.03] border border-[#EF4444]/20">
-                                <span className="text-[10px] text-rose-400 block uppercase">
+                            <div className="p-3 rounded-xl bg-raised/50 border border-negative/30">
+                                <span className="text-[10px] text-negative block uppercase">
                                     Stop Loss (SL)
                                 </span>
-                                <span className="font-extrabold text-rose-300 tabular-nums text-sm">
+                                <span className="font-extrabold text-negative tabular-nums text-sm">
                                     {selectedMetrics.stopLoss !== undefined
                                         ? formatInstrumentPrice(selectedMetrics.stopLoss)
                                         : 'Non impostato'}
                                 </span>
                                 {selectedMetrics.slRiskAmount !== undefined && (
-                                    <span className="block text-[10px] text-rose-400/90 mt-0.5 tabular-nums">
+                                    <span className="block text-[10px] text-negative mt-0.5 tabular-nums">
                                         Rischio: {formatMoney(selectedMetrics.slRiskAmount, true)}
                                     </span>
                                 )}
                             </div>
 
-                            <div className="p-3 rounded-xl bg-white/[0.03] border border-[#10B981]/20">
-                                <span className="text-[10px] text-emerald-400 block uppercase">
+                            <div className="p-3 rounded-xl bg-raised/50 border border-line">
+                                <span className="text-[10px] text-positive block uppercase">
                                     Take Profit (TP)
                                 </span>
-                                <span className="font-extrabold text-emerald-300 tabular-nums text-sm">
+                                <span className="font-extrabold text-positive tabular-nums text-sm">
                                     {selectedMetrics.takeProfit !== undefined
                                         ? formatInstrumentPrice(selectedMetrics.takeProfit)
                                         : 'Non impostato'}
                                 </span>
                                 {selectedMetrics.tpTargetAmount !== undefined && (
-                                    <span className="block text-[10px] text-[#10B981]/90 mt-0.5 tabular-nums">
+                                    <span className="block text-[10px] text-text mt-0.5 tabular-nums">
                                         Target: {formatMoney(selectedMetrics.tpTargetAmount, true)}
                                     </span>
                                 )}
@@ -1843,16 +1833,16 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         </div>
 
                         {/* ROW 3: Position Size & Risk/Reward */}
-                        <div className="w-full p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between font-mono text-xs">
+                        <div className="w-full p-3 rounded-xl bg-raised/50 border border-line flex items-center justify-between font-mono text-xs">
                             <div className="flex items-center gap-1.5">
-                                <span className="text-slate-400">Quantità / Size:</span>
-                                <strong className="text-white tabular-nums">
+                                <span className="text-muted">Quantità / Size:</span>
+                                <strong className="text-text tabular-nums">
                                     {selectedMetrics.quantity}
                                 </strong>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <span className="text-slate-400">R:R:</span>
-                                <strong className="text-[#FACC15] tabular-nums">
+                                <span className="text-muted">R:R:</span>
+                                <strong className="text-text tabular-nums">
                                     {selectedMetrics.rrLabel ||
                                         activeSelectedTrade.risk_reward ||
                                         'N/D'}
@@ -1870,7 +1860,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                         selectedMetrics.currentPrice
                                     )
                                 }
-                                className="w-full py-3 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-slate-950 text-xs font-mono font-black uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] shadow-lg shadow-[#F59E0B]/20"
+                                className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-xs font-mono font-black uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
                             >
                                 <Lock className="w-4 h-4" />
                                 <span>Chiudi Posizione e Consolida P&amp;L</span>
@@ -1878,9 +1868,9 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         )}
 
                         {/* ROW 5: Emotion State */}
-                        <div className="w-full p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between font-mono text-xs">
-                            <span className="text-slate-400">Emotional State:</span>
-                            <span className="px-2.5 py-1 rounded-lg font-bold bg-white/[0.06] text-slate-200 border border-white/15 uppercase text-[11px]">
+                        <div className="w-full p-3 rounded-xl bg-raised/50 border border-line flex items-center justify-between font-mono text-xs">
+                            <span className="text-muted">Emotional State:</span>
+                            <span className="px-2.5 py-1 rounded-lg font-bold bg-raised/50 text-text border border-line uppercase text-[11px]">
                                 {activeSelectedTrade.psychology ||
                                     activeSelectedTrade.emotional_state ||
                                     'CONFIDENCE'}
@@ -1888,21 +1878,21 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         </div>
 
                         {/* ROW 6: Discipline Error */}
-                        <div className="w-full p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between font-mono text-xs">
-                            <span className="text-slate-400">Discipline Error:</span>
+                        <div className="w-full p-3 rounded-xl bg-raised/50 border border-line flex items-center justify-between font-mono text-xs">
+                            <span className="text-muted">Discipline Error:</span>
                             <div className="flex items-center gap-1.5">
                                 {activeSelectedTrade.errors &&
                                 activeSelectedTrade.errors.length > 0 ? (
                                     activeSelectedTrade.errors.map((err) => (
                                         <span
                                             key={err}
-                                            className="px-2 py-0.5 rounded text-[9px] font-black bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/35 uppercase"
+                                            className="px-2 py-0.5 rounded text-[9px] font-black bg-negative/[0.06] text-negative border border-negative/30 uppercase"
                                         >
                                             {err}
                                         </span>
                                     ))
                                 ) : (
-                                    <span className="px-2 py-0.5 rounded text-[9px] font-black bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 uppercase flex items-center gap-1">
+                                    <span className="px-2 py-0.5 rounded text-[9px] font-black bg-raised text-text border border-line uppercase flex items-center gap-1">
                                         <CheckCircle2 className="w-3 h-3" />
                                         CLEAN EXECUTION
                                     </span>
@@ -1911,12 +1901,12 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                         </div>
 
                         {/* ROW 7: Strategic Reason & Notes */}
-                        <div className="w-full p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1.5 font-mono">
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 uppercase font-bold">
-                                <FileText className="w-3.5 h-3.5 text-[#10B981]" />
+                        <div className="w-full p-3.5 rounded-xl bg-raised/50 border border-line space-y-1.5 font-mono">
+                            <div className="flex items-center gap-1.5 text-[10px] text-muted uppercase font-bold">
+                                <FileText className="w-3.5 h-3.5 text-text" />
                                 <span>Strategic Reason &amp; Notes</span>
                             </div>
-                            <p className="text-xs text-slate-200 leading-relaxed">
+                            <p className="text-xs text-text leading-relaxed">
                                 {activeSelectedTrade.reasoning ||
                                     activeSelectedTrade.notes ||
                                     'Institutional entry executed strictly adhering to pre-defined algorithmic risk and volatility boundaries.'}
@@ -1928,7 +1918,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <button
                                 type="button"
                                 onClick={() => handleAskAIForTrade(activeSelectedTrade)}
-                                className="w-full py-2.5 rounded-xl bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/40 text-[#10B981] text-xs font-mono font-black flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
+                                className="w-full py-2.5 rounded-xl bg-raised hover:bg-raised border border-line text-text text-xs font-mono font-black flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
                             >
                                 <Sparkles className="w-4 h-4" />
                                 <span>Chiedi a Tradyx AI di analizzare questo trade</span>
@@ -1943,9 +1933,9 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                                 setSelectedTrade(null);
                                 showToast('Trade spostato nel cestino');
                             }}
-                            className="w-full py-2.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-mono font-bold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
+                            className="w-full py-2.5 rounded-xl bg-negative/[0.06] hover:bg-raised border border-negative/30 text-negative text-xs font-mono font-bold flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98]"
                         >
-                            <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                            <Trash2 className="w-3.5 h-3.5 text-negative" />
                             <span>Sposta nel Cestino</span>
                         </button>
 
@@ -1954,7 +1944,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <button
                                 type="button"
                                 onClick={() => setStoryTrade(activeSelectedTrade)}
-                                className="h-11 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-xs font-black uppercase transition cursor-pointer active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-lg shadow-[#10B981]/20"
+                                className="h-11 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-mono text-xs font-black uppercase transition cursor-pointer active:scale-[0.98] flex items-center justify-center gap-1.5"
                             >
                                 <Share2 className="w-4 h-4 shrink-0" />
                                 <span>Condividi Story</span>
@@ -1963,7 +1953,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             <button
                                 type="button"
                                 onClick={() => setSelectedTrade(null)}
-                                className="h-11 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white font-mono text-xs font-bold uppercase transition cursor-pointer active:scale-[0.99]"
+                                className="h-11 rounded-xl bg-raised/50 hover:bg-raised border border-line text-text font-mono text-xs font-bold uppercase transition cursor-pointer active:scale-[0.99]"
                             >
                                 Chiudi
                             </button>

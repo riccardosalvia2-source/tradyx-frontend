@@ -298,7 +298,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
     const periodDelta = lastPrice - firstPrice;
     const periodDeltaPct = firstPrice > 0 ? (periodDelta / firstPrice) * 100 : asset.changePct;
     const isPositive = periodDelta >= 0;
-    const strokeColor = isPositive ? '#10B981' : '#EF4444';
+    const strokeColor = isPositive ? 'rgb(var(--positive))' : 'rgb(var(--negative))';
 
     // Responsive SVG Layout Padding (Right Y-Axis + Bottom X-Axis)
     const padTop = 18;
@@ -415,36 +415,32 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
     const headerPos = headerDelta >= 0;
 
     return (
-        <div className="w-full min-w-0 rounded-2xl bg-[#0B0E14] border border-white/[0.1] overflow-hidden shadow-2xl">
+        <div className="w-full min-w-0 rounded-2xl bg-bg border border-line overflow-hidden">
             {/* 1. ASSET HEADER */}
-            <div className="px-3.5 sm:px-4 pt-3.5 pb-3 border-b border-white/[0.07] space-y-2.5">
+            <div className="px-3.5 sm:px-4 pt-3.5 pb-3 border-b border-line space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-base sm:text-lg font-black font-mono text-white tracking-tight">
+                            <span className="text-base sm:text-lg font-black font-mono text-text tracking-tight">
                                 {asset.symbol}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded bg-white/[0.07] text-slate-300 text-[9px] font-mono font-bold uppercase">
+                            <span className="px-1.5 py-0.5 rounded bg-raised text-muted text-[9px] font-mono font-bold uppercase">
                                 {asset.category}
                             </span>
                             <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-black border ${
-                                    isLiveRunning
-                                        ? 'bg-emerald-500/15 text-[#10B981] border-emerald-500/35'
-                                        : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                                }`}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-black border bg-raised text-text border-muted/50"
                             >
                                 <span
                                     className={`w-1.5 h-1.5 rounded-full ${
-                                        isLiveRunning ? 'bg-[#10B981] animate-pulse' : 'bg-amber-400'
+                                        isLiveRunning ? 'bg-primary animate-pulse' : 'bg-muted'
                                     }`}
                                 />
                                 <span>{isLiveRunning ? 'LIVE 1s' : 'PAUSA'}</span>
                             </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <p className="text-[11px] text-muted truncate mt-0.5">
                             {asset.name} ·{' '}
-                            <span className="text-slate-500 font-mono">
+                            <span className="text-muted font-mono">
                                 {hub.exchangeCode} · {hub.countryName}
                             </span>
                         </p>
@@ -458,12 +454,12 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 title={isStarred ? 'Rimuovi da Watchlist' : 'Salva in Watchlist'}
                                 className={`w-8 h-8 rounded-lg border flex items-center justify-center transition cursor-pointer active:scale-90 ${
                                     isStarred
-                                        ? 'bg-[#FACC15]/15 border-[#FACC15]/50 text-[#FACC15]'
-                                        : 'bg-white/[0.04] border-white/[0.1] text-slate-400 hover:text-[#FACC15]'
+                                        ? 'bg-raised border-muted/50 text-text'
+                                        : 'bg-raised/50 border-line text-muted hover:text-text'
                                 }`}
                             >
                                 <Star
-                                    className={`w-3.5 h-3.5 ${isStarred ? 'fill-[#FACC15]' : ''}`}
+                                    className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`}
                                 />
                             </button>
                         )}
@@ -472,7 +468,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 type="button"
                                 onClick={() => onOpenFullscreenChart(asset)}
                                 title="Apri Grafico Candele Fullscreen"
-                                className="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer active:scale-90"
+                                className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text flex items-center justify-center transition cursor-pointer active:scale-90"
                             >
                                 <Maximize2 className="w-3.5 h-3.5" />
                             </button>
@@ -482,7 +478,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 type="button"
                                 onClick={onClose}
                                 title="Nascondi Grafico"
-                                className="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer active:scale-90"
+                                className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text flex items-center justify-center transition cursor-pointer active:scale-90"
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
@@ -497,12 +493,12 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             <span
                                 className={`text-2xl sm:text-3xl font-black tabular-nums tracking-tight transition-colors duration-200 ${
                                     hoveredCoord
-                                        ? 'text-cyan-300'
+                                        ? 'text-text'
                                         : asset.flash === 'up'
-                                        ? 'text-[#10B981]'
+                                        ? 'text-positive'
                                         : asset.flash === 'down'
-                                        ? 'text-[#EF4444]'
-                                        : 'text-white'
+                                        ? 'text-negative'
+                                        : 'text-text'
                                 }`}
                             >
                                 {formatAssetPrice(headerDisplayPrice, dec, asset.unit)}
@@ -511,8 +507,8 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             <span
                                 className={`inline-flex items-center gap-1 text-xs font-extrabold tabular-nums px-2 py-0.5 rounded-lg ${
                                     headerPos
-                                        ? 'bg-emerald-500/15 text-[#10B981]'
-                                        : 'bg-rose-500/15 text-[#EF4444]'
+                                        ? 'bg-positive/[0.06] text-positive'
+                                        : 'bg-negative/[0.06] text-negative'
                                 }`}
                             >
                                 {headerPos ? (
@@ -528,22 +524,22 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-1 tabular-nums">
+                        <div className="flex items-center gap-3 text-[10px] text-muted mt-1 tabular-nums">
                             <span>
                                 H:{' '}
-                                <strong className="text-slate-200">
+                                <strong className="text-text">
                                     {formatAssetPrice(asset.dayHigh, dec, asset.unit)}
                                 </strong>
                             </span>
                             <span>
                                 L:{' '}
-                                <strong className="text-slate-200">
+                                <strong className="text-text">
                                     {formatAssetPrice(asset.dayLow, dec, asset.unit)}
                                 </strong>
                             </span>
                             <span className="hidden xs:inline">
                                 Bid/Ask:{' '}
-                                <strong className="text-slate-300">
+                                <strong className="text-muted">
                                     {asset.bid.toFixed(dec)} / {asset.ask.toFixed(dec)}
                                 </strong>
                             </span>
@@ -551,7 +547,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                     </div>
 
                     {/* Working Timeframes: 1H | 1D | 1W | 1M | 1Y */}
-                    <div className="flex items-center gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/[0.08] self-start sm:self-end">
+                    <div className="flex items-center gap-1 bg-raised/50 p-1 rounded-xl border border-line self-start sm:self-end">
                         {TIMEFRAMES.map((tf) => (
                             <button
                                 key={tf}
@@ -559,8 +555,8 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 onClick={() => setTimeframe(tf)}
                                 className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-black transition cursor-pointer ${
                                     timeframe === tf
-                                        ? 'bg-[#10B981] text-[#050A08] shadow-sm shadow-[#10B981]/30'
-                                        : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+                                        ? 'bg-primary text-on-primary'
+                                        : 'text-muted hover:text-text hover:bg-raised'
                                 }`}
                             >
                                 {tf}
@@ -582,7 +578,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 }}
                 onPointerLeave={() => setHoverIndex(null)}
                 onPointerCancel={() => setHoverIndex(null)}
-                className="w-full h-[300px] sm:h-[360px] min-w-0 relative bg-[#08090C] select-none touch-none cursor-crosshair overflow-hidden"
+                className="w-full h-[300px] sm:h-[360px] min-w-0 relative bg-bg select-none touch-none cursor-crosshair overflow-hidden"
             >
                 <svg
                     width={chartSize.width}
@@ -606,13 +602,13 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 y1={tick.y}
                                 x2={padLeft + plotW}
                                 y2={tick.y}
-                                stroke="rgba(255,255,255,0.05)"
+                                stroke="rgb(var(--line))"
                                 strokeWidth="1"
                             />
                             <text
                                 x={padLeft + plotW + 6}
                                 y={tick.y + 3}
-                                fill="#94A3B8"
+                                fill="rgb(var(--muted))"
                                 fontSize="10"
                                 fontFamily="JetBrains Mono, ui-monospace, monospace"
                             >
@@ -629,7 +625,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 y1={padTop}
                                 x2={tick.x}
                                 y2={padTop + plotH}
-                                stroke="rgba(255,255,255,0.04)"
+                                stroke="rgb(var(--line))"
                                 strokeWidth="1"
                             />
                             <text
@@ -642,7 +638,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                         ? 'end'
                                         : 'middle'
                                 }
-                                fill="#64748B"
+                                fill="rgb(var(--muted))"
                                 fontSize="10"
                                 fontFamily="JetBrains Mono, ui-monospace, monospace"
                             >
@@ -657,7 +653,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                         y1={padTop}
                         x2={padLeft + plotW}
                         y2={padTop + plotH}
-                        stroke="rgba(255,255,255,0.08)"
+                        stroke="rgb(var(--line))"
                         strokeWidth="1"
                     />
 
@@ -702,7 +698,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 cy={lastCoord.y}
                                 r="3"
                                 fill={strokeColor}
-                                stroke="#08090C"
+                                stroke="rgb(var(--bg))"
                                 strokeWidth="1.2"
                             />
                             {/* Highlighted Live Price Badge on Right Y-Axis */}
@@ -717,7 +713,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             <text
                                 x={padLeft + plotW + 6}
                                 y={Math.max(16, Math.min(padTop + plotH - 4, lastCoord.y + 3))}
-                                fill="#050A08"
+                                fill="rgb(var(--on-primary))"
                                 fontSize="9.5"
                                 fontWeight="800"
                                 fontFamily="JetBrains Mono, ui-monospace, monospace"
@@ -735,7 +731,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 y1={padTop}
                                 x2={hoveredCoord.x}
                                 y2={padTop + plotH}
-                                stroke="rgba(148,163,184,0.65)"
+                                stroke="rgb(var(--muted))"
                                 strokeWidth="1"
                                 strokeDasharray="3 3"
                             />
@@ -744,7 +740,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 y1={hoveredCoord.y}
                                 x2={padLeft + plotW}
                                 y2={hoveredCoord.y}
-                                stroke="rgba(148,163,184,0.65)"
+                                stroke="rgb(var(--muted))"
                                 strokeWidth="1"
                                 strokeDasharray="3 3"
                             />
@@ -752,8 +748,8 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                                 cx={hoveredCoord.x}
                                 cy={hoveredCoord.y}
                                 r="4.5"
-                                fill="#38BDF8"
-                                stroke="#08090C"
+                                fill="rgb(var(--primary))"
+                                stroke="rgb(var(--bg))"
                                 strokeWidth="2"
                             />
                         </g>
@@ -763,7 +759,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 {/* Floating Crosshair Tooltip (Clamped safely inside chart container) */}
                 {hoveredCoord && (
                     <div
-                        className="pointer-events-none absolute top-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-[#0D111A]/95 border border-white/15 shadow-xl font-mono text-[10px] backdrop-blur-md"
+                        className="pointer-events-none absolute top-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-surface border border-line font-mono text-[10px]"
                         style={{
                             left: Math.max(
                                 8,
@@ -771,10 +767,10 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                             )
                         }}
                     >
-                        <div className="text-white font-black tabular-nums">
+                        <div className="text-text font-black tabular-nums">
                             {formatAssetPrice(hoveredCoord.point.price, dec, asset.unit)}
                         </div>
-                        <div className="text-slate-400 text-[9px] tabular-nums">
+                        <div className="text-muted text-[9px] tabular-nums">
                             {formatTooltipTime(hoveredCoord.point.timestamp, timeframe)}
                         </div>
                     </div>
@@ -782,11 +778,11 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
             </div>
 
             {/* 3. DIRECT EXECUTION BAR: BUY / LONG & SELL / SHORT */}
-            <div className="px-3.5 sm:px-4 py-3 bg-[#0E121B] border-t border-white/[0.08] grid grid-cols-2 gap-2.5">
+            <div className="px-3.5 sm:px-4 py-3 bg-surface border-t border-line grid grid-cols-2 gap-2.5">
                 <button
                     type="button"
                     onClick={() => launchTrade('LONG')}
-                    className="h-11 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#050A08] font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98] shadow-lg shadow-[#10B981]/20"
+                    className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-on-primary font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                 >
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
                     <span>BUY / LONG</span>
@@ -795,7 +791,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 <button
                     type="button"
                     onClick={() => launchTrade('SHORT')}
-                    className="h-11 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98] shadow-lg shadow-[#EF4444]/20"
+                    className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-on-primary font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                 >
                     <ArrowDownRight className="w-4 h-4 shrink-0" />
                     <span>SELL / SHORT</span>

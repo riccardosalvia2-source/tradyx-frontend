@@ -380,7 +380,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
 
     const modalNode = (
         <div
-            className="fixed inset-0 z-[9995] bg-[#050812]/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
+            className="fixed inset-0 z-[9995] bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
@@ -388,15 +388,15 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-2xl max-h-[85dvh] rounded-2xl bg-[#131B2E]/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_24px_64px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-white"
+                className="w-full max-w-2xl max-h-[85dvh] rounded-2xl bg-surface border border-line flex flex-col overflow-hidden text-text"
             >
                 {/* Modal Header */}
-                <div className="px-5 py-4 border-b border-white/[0.1] flex items-center justify-between gap-3">
+                <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
                     <div>
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#FACC15] block">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-text block">
                             ATLAS MULTI-ASSET CATALOG
                         </span>
-                        <h2 className="text-sm sm:text-base font-extrabold text-white">
+                        <h2 className="text-sm sm:text-base font-extrabold text-text">
                             Seleziona Strumento o Mercato
                         </h2>
                     </div>
@@ -404,7 +404,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="w-8 h-8 rounded-lg bg-[#0B101B]/80 hover:bg-white/[0.1] border border-white/[0.12] text-slate-300 hover:text-white flex items-center justify-center cursor-pointer transition"
+                        className="w-8 h-8 rounded-lg bg-bg hover:bg-raised border border-line text-muted hover:text-text flex items-center justify-center cursor-pointer transition"
                         aria-label="Chiudi selettore asset"
                     >
                         <X className="w-4 h-4" />
@@ -412,26 +412,26 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                 </div>
 
                 {/* Search + Country Filter Bar */}
-                <div className="px-5 py-3.5 border-b border-white/[0.08] space-y-3 bg-[#0B101B]/40">
+                <div className="px-5 py-3.5 border-b border-line space-y-3 bg-bg/50">
                     <form
                         onSubmit={handleSearchSubmit}
                         className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
                     >
                         <div className="relative flex-1">
-                            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
                                 ref={searchInputRef}
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Cerca ticker, azienda o mercato (es. NVDA, EUR/USD, UCG.MI, Gold)..."
-                                className="w-full h-10 pl-9 pr-8 rounded-xl bg-[#0B101B] border border-white/[0.14] focus:border-[#F59E0B]/70 text-xs font-mono text-white placeholder-slate-400 outline-none transition"
+                                className="w-full h-10 pl-9 pr-8 rounded-xl bg-bg border border-line focus:border-primary text-xs font-mono text-text placeholder:text-muted outline-none transition"
                             />
                             {searchQuery && (
                                 <button
                                     type="button"
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-text cursor-pointer"
                                 >
                                     <X className="w-3.5 h-3.5" />
                                 </button>
@@ -440,12 +440,12 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
 
                         {/* Country / Market Selector (Reusing ATLAS 193 Countries) */}
                         <div className="relative sm:w-52 shrink-0">
-                            <Globe className="w-3.5 h-3.5 text-[#FACC15] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <Globe className="w-3.5 h-3.5 text-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <select
                                 value={selectedCountryIso}
                                 onChange={(e) => setSelectedCountryIso(e.target.value)}
                                 aria-label="Filtra per Paese o Mercato"
-                                className="w-full h-10 pl-8 pr-3 rounded-xl bg-[#0B101B] border border-white/[0.14] focus:border-[#F59E0B]/70 text-xs font-mono text-white outline-none transition cursor-pointer"
+                                className="w-full h-10 pl-8 pr-3 rounded-xl bg-bg border border-line focus:border-primary text-xs font-mono text-text outline-none transition cursor-pointer"
                             >
                                 <option value="ALL">Tutti i Paesi ({countryOptions.length})</option>
                                 {countryOptions.map((hub) => (
@@ -468,8 +468,8 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                                     onClick={() => setActiveCategory(pill.id)}
                                     className={`px-3 py-1 rounded-lg text-[11px] font-mono font-bold border transition shrink-0 cursor-pointer ${
                                         isActive
-                                            ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
-                                            : 'bg-[#0B101B]/70 border-white/[0.1] text-slate-300 hover:text-white'
+                                            ? 'bg-raised border-muted/50 text-text'
+                                            : 'bg-bg border-line text-muted hover:text-text'
                                     }`}
                                 >
                                     {pill.label}
@@ -480,27 +480,27 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                 </div>
 
                 {/* Live Asset List */}
-                <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06] px-2 py-1.5">
+                <div className="flex-1 overflow-y-auto divide-y divide-line px-2 py-1.5">
                     {searchQuery.trim() && !exactMatchExists && (
                         <button
                             type="button"
                             onClick={() => handlePick(createCustomTradeAsset(searchQuery))}
-                            className="w-full px-3.5 py-3 rounded-xl hover:bg-[#F59E0B]/10 transition flex items-center justify-between gap-3 text-left cursor-pointer"
+                            className="w-full px-3.5 py-3 rounded-xl hover:bg-raised transition flex items-center justify-between gap-3 text-left cursor-pointer"
                         >
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/40 flex items-center justify-center shrink-0">
-                                    <Sparkles className="w-4 h-4 text-[#FACC15]" />
+                                <div className="w-8 h-8 rounded-lg bg-raised border border-line flex items-center justify-center shrink-0">
+                                    <Sparkles className="w-4 h-4 text-text" />
                                 </div>
                                 <div className="min-w-0">
-                                    <div className="text-xs font-mono font-black text-[#FACC15] truncate">
+                                    <div className="text-xs font-mono font-black text-text truncate">
                                         Usa ticker personalizzato &quot;{searchQuery.trim().toUpperCase()}&quot;
                                     </div>
-                                    <div className="text-[11px] text-slate-400 truncate">
+                                    <div className="text-[11px] text-muted truncate">
                                         Aggiorna subito grafico e ticket ordine per questo simbolo
                                     </div>
                                 </div>
                             </div>
-                            <span className="px-2.5 py-1 rounded-md bg-[#F59E0B] text-[#0B101B] text-[10px] font-mono font-black shrink-0">
+                            <span className="px-2.5 py-1 rounded-md bg-primary text-on-primary text-[10px] font-mono font-black shrink-0">
                                 SELEC.
                             </span>
                         </button>
@@ -516,8 +516,8 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                                 onClick={() => handlePick(asset)}
                                 className={`w-full px-3.5 py-2.5 rounded-xl transition flex items-center justify-between gap-3 text-left cursor-pointer ${
                                     isCurrent
-                                        ? 'bg-[#F59E0B]/12 border border-[#F59E0B]/45'
-                                        : 'hover:bg-white/[0.05] border border-transparent'
+                                        ? 'bg-raised border border-muted/50'
+                                        : 'hover:bg-raised border border-transparent'
                                 }`}
                             >
                                 <div className="min-w-0 flex-1">
@@ -527,31 +527,31 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                                                 {asset.flag}
                                             </span>
                                         )}
-                                        <span className="text-xs sm:text-[13px] font-mono font-black text-white truncate">
+                                        <span className="text-xs sm:text-[13px] font-mono font-black text-text truncate">
                                             {asset.symbol}
                                         </span>
-                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.07] text-[9px] font-mono font-bold text-slate-300 uppercase shrink-0">
+                                        <span className="px-1.5 py-0.5 rounded bg-raised text-[9px] font-mono font-bold text-muted uppercase shrink-0">
                                             {asset.category}
                                         </span>
                                         {isCurrent && (
-                                            <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+                                            <Check className="w-3.5 h-3.5 text-text shrink-0" />
                                         )}
                                     </div>
-                                    <div className="text-[11px] text-slate-400 truncate mt-0.5">
-                                        <span className="text-slate-200">{asset.name}</span>
-                                        <span className="mx-1.5 text-slate-600">•</span>
+                                    <div className="text-[11px] text-muted truncate mt-0.5">
+                                        <span className="text-text">{asset.name}</span>
+                                        <span className="mx-1.5 text-muted">•</span>
                                         <span>{asset.exchangeOrCountry}</span>
                                     </div>
                                 </div>
 
                                 <div className="text-right font-mono tabular-nums shrink-0">
-                                    <div className="text-xs sm:text-[13px] font-extrabold text-white">
+                                    <div className="text-xs sm:text-[13px] font-extrabold text-text">
                                         {formatAssetQuote(asset.price, asset.decimals, asset.unit)}
                                     </div>
                                     {asset.price > 0 ? (
                                         <div
                                             className={`text-[10px] font-bold inline-flex items-center justify-end gap-0.5 ${
-                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                isPos ? 'text-positive' : 'text-negative'
                                             }`}
                                         >
                                             {isPos ? (
@@ -565,7 +565,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                                             </span>
                                         </div>
                                     ) : (
-                                        <div className="text-[9px] font-bold text-slate-500 uppercase">
+                                        <div className="text-[9px] font-bold text-muted uppercase">
                                             Carica su grafico
                                         </div>
                                     )}
@@ -575,18 +575,18 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                     })}
 
                     {filteredEntries.length === 0 && !searchQuery.trim() && (
-                        <div className="p-8 text-center text-xs font-mono text-slate-400">
+                        <div className="p-8 text-center text-xs font-mono text-muted">
                             Nessuno strumento disponibile per questo filtro.
                         </div>
                     )}
                 </div>
 
                 {/* Footer Hint */}
-                <div className="px-5 py-2.5 border-t border-white/[0.08] bg-[#0B101B]/60 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <div className="px-5 py-2.5 border-t border-line bg-bg flex items-center justify-between text-[10px] font-mono text-muted">
                     <span>
                         {filteredEntries.length} strumenti disponibili • Quote live 1s
                     </span>
-                    <span className="text-[#FACC15]">Premi Invio per confermare</span>
+                    <span className="text-text">Premi Invio per confermare</span>
                 </div>
             </div>
         </div>

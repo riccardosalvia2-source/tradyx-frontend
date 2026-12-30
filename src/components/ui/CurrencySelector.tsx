@@ -154,13 +154,13 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                     width: coords.width,
                     maxHeight: coords.maxHeight
                 }}
-                className="z-[9999] flex flex-col rounded-2xl bg-[#0B0F17] border border-slate-700/70 shadow-2xl shadow-black/90 overflow-hidden text-white"
+                className="z-[9999] flex flex-col rounded-2xl bg-bg border border-line overflow-hidden text-text"
             >
                 {/* Header + Live Rate Status */}
-                <div className="px-3.5 py-2.5 border-b border-slate-800 bg-[#111827] flex items-center justify-between gap-2 shrink-0">
+                <div className="px-3.5 py-2.5 border-b border-line bg-surface flex items-center justify-between gap-2 shrink-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                        <Globe className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
-                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-white truncate">
+                        <Globe className="w-3.5 h-3.5 text-text shrink-0" />
+                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-text truncate">
                             Valuta Preferita
                         </span>
                     </div>
@@ -168,10 +168,10 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                         <span
                             className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-black border ${
                                 ratesStatus === 'LIVE'
-                                    ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/35'
+                                    ? 'bg-raised text-text border-muted/50'
                                     : ratesStatus === 'CACHE'
-                                    ? 'bg-[#F59E0B]/15 text-[#FACC15] border-[#F59E0B]/35'
-                                    : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                                    ? 'bg-raised text-text border-muted/50'
+                                    : 'bg-negative/[0.06] text-negative border-negative/30'
                             }`}
                         >
                             {ratesStatus === 'LIVE'
@@ -187,11 +187,11 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                 await refreshRates();
                                 setIsRefreshing(false);
                             }}
-                            className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+                            className="p-1 rounded-lg hover:bg-raised text-muted hover:text-text cursor-pointer"
                             title="Aggiorna tassi di cambio"
                         >
                             <RefreshCw
-                                className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-[#FACC15]' : ''}`}
+                                className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-text' : ''}`}
                             />
                         </button>
                     </div>
@@ -199,9 +199,9 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
 
                 {/* Active FX reference strip */}
                 {usdToSelected !== null && (
-                    <div className="px-3.5 py-1.5 bg-[#080B12] border-b border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
+                    <div className="px-3.5 py-1.5 bg-bg border-b border-line flex items-center justify-between text-[10px] font-mono text-muted tabular-nums shrink-0">
                         <span>Tasso BCE / Frankfurter</span>
-                        <span className="text-slate-100 font-bold">
+                        <span className="text-text font-bold">
                             1 USD = {usdToSelected.toFixed(usdToSelected > 20 ? 2 : 4)}{' '}
                             {currency.code}
                         </span>
@@ -209,7 +209,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 )}
 
                 {/* Quick-Pick Primary Currencies */}
-                <div className="p-2.5 border-b border-slate-800 bg-[#0B0F17] shrink-0">
+                <div className="p-2.5 border-b border-line bg-bg shrink-0">
                     <div className="grid grid-cols-4 gap-1.5">
                         {PRIMARY_CURRENCIES.map((c) => {
                             const active = c.code === currency.code;
@@ -223,8 +223,8 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                     }}
                                     className={`px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
                                         active
-                                            ? 'bg-[#F59E0B]/20 border-[#F59E0B]/70 text-[#FACC15]'
-                                            : 'bg-[#111827] border-slate-700/60 text-slate-200 hover:bg-slate-800 hover:text-white'
+                                            ? 'bg-raised border-muted/50 text-text'
+                                            : 'bg-surface border-line text-text hover:bg-raised hover:text-text'
                                     }`}
                                 >
                                     <span>{c.flag}</span>
@@ -236,21 +236,21 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 </div>
 
                 {/* Search ISO 4217 */}
-                <div className="p-2.5 border-b border-slate-800 bg-[#0B0F17] shrink-0">
+                <div className="p-2.5 border-b border-line bg-bg shrink-0">
                     <div className="relative">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cerca valuta (es. PLN, SEK, BRL, AED)..."
-                            className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-[#070A10] border border-slate-700/70 focus:border-[#F59E0B]/70 text-[11px] font-mono text-white placeholder-slate-400 outline-none"
+                            className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-bg border border-line focus:border-primary text-[11px] font-mono text-text placeholder:text-muted outline-none"
                         />
                     </div>
                 </div>
 
                 {/* Scrollable ISO 4217 List */}
-                <div className="flex-1 min-h-[120px] max-h-44 overflow-y-auto divide-y divide-slate-800/80 bg-[#0B0F17]">
+                <div className="flex-1 min-h-[120px] max-h-44 overflow-y-auto divide-y divide-line bg-bg">
                     {filteredList.map((c) => {
                         const active = c.code === currency.code;
                         const rateFromUsd = c.code === 'USD' ? 1 : rates[c.code];
@@ -264,33 +264,33 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                 }}
                                 className={`w-full px-3.5 py-2 flex items-center justify-between gap-2 text-left transition cursor-pointer ${
                                     active
-                                        ? 'bg-[#F59E0B]/15'
-                                        : 'bg-[#0B0F17] hover:bg-[#131B2E]'
+                                        ? 'bg-raised'
+                                        : 'bg-bg hover:bg-raised'
                                 }`}
                             >
                                 <div className="flex items-center gap-2 min-w-0">
                                     <span className="text-sm shrink-0">{c.flag}</span>
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                            <span className="text-xs font-mono font-black text-white">
+                                            <span className="text-xs font-mono font-black text-text">
                                                 {c.code}
                                             </span>
-                                            <span className="text-[10px] font-mono text-[#FACC15]">
+                                            <span className="text-[10px] font-mono text-text">
                                                 {c.symbol}
                                             </span>
                                         </div>
-                                        <div className="text-[10px] text-slate-400 truncate">
+                                        <div className="text-[10px] text-muted truncate">
                                             {c.name}
                                         </div>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0 font-mono text-[10px] tabular-nums">
                                     {rateFromUsd && (
-                                        <span className="text-slate-300">
+                                        <span className="text-muted">
                                             {rateFromUsd.toFixed(rateFromUsd > 20 ? 1 : 3)}
                                         </span>
                                     )}
-                                    {active && <Check className="w-3.5 h-3.5 text-[#FACC15]" />}
+                                    {active && <Check className="w-3.5 h-3.5 text-text" />}
                                 </div>
                             </button>
                         );
@@ -300,9 +300,9 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 {/* Custom ISO 4217 Input */}
                 <form
                     onSubmit={handleAddCustom}
-                    className="p-2.5 border-t border-slate-800 bg-[#080B12] space-y-1.5 shrink-0"
+                    className="p-2.5 border-t border-line bg-bg space-y-1.5 shrink-0"
                 >
-                    <label className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                    <label className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted block">
                         Altra valuta ISO 4217 personalizzata
                     </label>
                     <div className="flex items-center gap-1.5">
@@ -315,18 +315,18 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                                 setCustomError(null);
                             }}
                             placeholder="Es. SEK, PLN, ARS"
-                            className="flex-1 h-8 px-2.5 rounded-lg bg-[#111827] border border-slate-700/70 focus:border-[#F59E0B]/70 text-[11px] font-mono font-bold text-white uppercase placeholder-slate-500 outline-none"
+                            className="flex-1 h-8 px-2.5 rounded-lg bg-surface border border-line focus:border-primary text-[11px] font-mono font-bold text-text uppercase placeholder:text-muted outline-none"
                         />
                         <button
                             type="submit"
-                            className="h-8 px-2.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B101B] font-mono font-black text-[10px] uppercase inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="h-8 px-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-mono font-black text-[10px] uppercase inline-flex items-center gap-1 cursor-pointer shrink-0"
                         >
                             <Plus className="w-3 h-3" />
                             <span>Usa</span>
                         </button>
                     </div>
                     {customError && (
-                        <p className="text-[10px] font-mono text-rose-400">{customError}</p>
+                        <p className="text-[10px] font-mono text-negative">{customError}</p>
                     )}
                 </form>
             </div>
@@ -342,22 +342,22 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                     fullWidth ? 'w-full justify-between' : ''
                 } ${
                     compact ? 'h-8 px-2 text-[10px]' : 'h-9 px-2.5 text-[11px]'
-                } rounded-xl bg-[#0D1320]/95 hover:bg-white/[0.1] border border-slate-400/20 hover:border-[#F59E0B]/60 text-white font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer`}
+                } rounded-xl bg-surface hover:bg-raised border border-line hover:border-muted/50 text-text font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer`}
                 title="Valuta preferita globale (conversione tassi live Frankfurter)"
                 aria-label="Seleziona valuta preferita"
             >
                 <span className="inline-flex items-center gap-1.5">
                     <span className="text-xs leading-none">{currency.flag}</span>
-                    <span className="text-[#FACC15] font-black">{currency.code}</span>
+                    <span className="text-text font-black">{currency.code}</span>
                     {!compact && (
-                        <span className="text-slate-400 text-[10px] hidden xl:inline">
+                        <span className="text-muted text-[10px] hidden xl:inline">
                             ({currency.symbol})
                         </span>
                     )}
                 </span>
                 <ChevronDown
-                    className={`w-3.5 h-3.5 text-slate-300 transition-transform ${
-                        isOpen ? 'rotate-180 text-[#FACC15]' : ''
+                    className={`w-3.5 h-3.5 text-muted transition-transform ${
+                        isOpen ? 'rotate-180 text-text' : ''
                     }`}
                 />
             </button>

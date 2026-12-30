@@ -160,16 +160,7 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
     }, [setIsProfileModalOpen]);
 
     return (
-        <div className="w-full min-h-[100dvh] bg-[#0B101B] flex flex-col selection:bg-[#F59E0B] selection:text-[#0B101B] relative">
-            {/* Soft Ambient Radial Background Lights for 2K Obsidian Glass Depth */}
-            {!isAtlasView && (
-                <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-                    <div className="absolute -top-[8%] left-1/2 -translate-x-1/2 w-[820px] h-[520px] bg-gradient-to-b from-amber-400/[0.06] via-slate-400/[0.04] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute top-[30%] -right-32 w-[480px] h-[480px] bg-gradient-to-br from-sky-400/[0.05] to-transparent rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute bottom-20 -left-32 w-[480px] h-[480px] bg-gradient-to-tr from-amber-500/[0.04] to-transparent rounded-full blur-3xl pointer-events-none" />
-                </div>
-            )}
-
+        <div className="w-full min-h-[100dvh] bg-bg flex flex-col selection:bg-primary selection:text-on-primary relative">
             {/* UNIFIED 2-TIER HEADER: Tier 1 (Live 1s Tape) + Tier 2 (Desktop Navbar >= 768px) */}
             <DesktopTopHeader
                 activeTab={activeTab}
@@ -186,8 +177,8 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
             <div
                 className={
                     isAtlasView
-                        ? 'w-full flex-1 bg-[#0B101B] text-white overflow-hidden relative z-10 flex flex-col min-h-0'
-                        : 'w-full max-w-[1440px] mx-auto text-white overflow-x-hidden relative z-10 block h-auto md:py-2'
+                        ? 'w-full flex-1 bg-bg text-text overflow-hidden relative z-10 flex flex-col min-h-0'
+                        : 'w-full max-w-[1440px] mx-auto text-text overflow-x-hidden relative z-10 block h-auto md:py-2'
                 }
             >
                 {/* Mobile-Only Top-Right Quick Access Bar (Currency + "Profilo") */}
@@ -197,10 +188,10 @@ export const MobileAppLayout: React.FC<MobileAppLayoutProps> = ({
                         <button
                             type="button"
                             onClick={() => setIsProfileModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0D1320]/95 hover:bg-white/[0.1] border border-slate-400/20 hover:border-[#10B981]/55 text-[11px] font-medium text-slate-200 hover:text-white transition shadow-lg backdrop-blur-xl cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface hover:bg-raised border border-line hover:border-muted/50 text-[11px] font-medium text-text hover:text-text transition cursor-pointer active:scale-95"
                             title="Apri Profilo & Protocol Settings"
                         >
-                            <User className="w-3.5 h-3.5 text-[#10B981]" />
+                            <User className="w-3.5 h-3.5 text-text" />
                             <span>Profilo</span>
                         </button>
                     </div>

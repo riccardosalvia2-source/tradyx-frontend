@@ -98,26 +98,24 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
         );
 
         return (
-            <div className="w-full bg-[#0E1525]/94 border-b border-white/[0.12] backdrop-blur-xl pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
+            <div className="w-full bg-surface border-b border-line pt-[env(safe-area-inset-top,0px)] pointer-events-auto">
                 <div className="flex items-center h-8 sm:h-9 overflow-hidden">
-                    <div className="shrink-0 h-full px-2.5 bg-[#131B2E] border-r border-white/[0.12] flex items-center gap-2 z-10">
+                    <div className="shrink-0 h-full px-2.5 bg-surface border-r border-line flex items-center gap-2 z-10">
                         <div className="flex items-center gap-1.5">
                             <span
                                 className={`w-1.5 h-1.5 rounded-full ${
                                     !isPlaying
-                                        ? 'bg-slate-400'
+                                        ? 'bg-muted'
                                         : isWsLive || hasLiveCrypto
-                                        ? 'bg-[#10B981] animate-pulse shadow-[0_0_8px_#10B981]'
-                                        : 'bg-[#F59E0B]'
+                                        ? 'bg-primary animate-pulse'
+                                        : 'bg-muted'
                                 }`}
                             />
                             <span
                                 className={`text-[10px] font-mono font-black tracking-wider ${
                                     !isPlaying
-                                        ? 'text-slate-400'
-                                        : isWsLive || hasLiveCrypto
-                                        ? 'text-[#10B981]'
-                                        : 'text-[#FACC15]'
+                                        ? 'text-muted'
+                                        : 'text-text'
                                 }`}
                             >
                                 {!isPlaying
@@ -134,7 +132,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                             onClick={() => setIsPlaying((p) => !p)}
                             title={isPlaying ? 'Metti in pausa il ticker live' : 'Riprendi ticker live 1s'}
                             aria-label={isPlaying ? 'Pausa ticker live' : 'Avvia ticker live'}
-                            className="w-5 h-5 rounded bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
+                            className="w-5 h-5 rounded bg-raised/50 hover:bg-raised border border-line flex items-center justify-center text-muted hover:text-text transition cursor-pointer"
                         >
                             {isPlaying ? (
                                 <Pause className="w-2.5 h-2.5" />
@@ -158,18 +156,18 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                         key={`${asset.symbol}-${idx}`}
                                         type="button"
                                         onClick={() => onSelectAsset(asset)}
-                                        className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-white/[0.05] hover:bg-white/[0.05] transition cursor-pointer font-mono text-[11px] shrink-0"
+                                        className="inline-flex items-center gap-2 px-3.5 h-8 sm:h-9 border-r border-line hover:bg-raised transition cursor-pointer font-mono text-[11px] shrink-0"
                                     >
-                                        <span className="font-bold text-slate-300">{display}</span>
+                                        <span className="font-bold text-muted">{display}</span>
                                         {hasPrice ? (
                                             <>
                                                 <span
                                                     className={`font-black tabular-nums transition-colors duration-200 ${
                                                         asset.flash === 'up'
-                                                            ? 'text-[#10B981]'
+                                                            ? 'text-positive'
                                                             : asset.flash === 'down'
-                                                            ? 'text-[#EF4444]'
-                                                            : 'text-white'
+                                                            ? 'text-negative'
+                                                            : 'text-text'
                                                     }`}
                                                 >
                                                     {asset.price.toLocaleString('it-IT', {
@@ -179,7 +177,7 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                                 </span>
                                                 <span
                                                     className={`inline-flex items-center gap-0.5 text-[10px] font-bold tabular-nums ${
-                                                        isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                        isPos ? 'text-positive' : 'text-negative'
                                                     }`}
                                                 >
                                                     {isPos ? (
@@ -191,13 +189,13 @@ export const TopGlobalTickerBar: React.FC<TopGlobalTickerBarProps> = React.memo(
                                                     {asset.changePct.toFixed(2)}%
                                                 </span>
                                                 {asset.marketStatus === 'closed' && (
-                                                    <span className="px-1 py-0.2 rounded bg-slate-700/70 text-slate-300 text-[8px] font-bold">
+                                                    <span className="px-1 py-0.2 rounded bg-raised text-muted text-[8px] font-bold">
                                                         CHIUSO
                                                     </span>
                                                 )}
                                             </>
                                         ) : (
-                                            <span className="text-[10px] text-slate-400">—</span>
+                                            <span className="text-[10px] text-muted">—</span>
                                         )}
                                     </button>
                                 );

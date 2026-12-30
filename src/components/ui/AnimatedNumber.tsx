@@ -129,8 +129,8 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
 
     const colorClass = colorBySign
         ? safeTarget >= 0
-            ? 'text-[#10B981]'
-            : 'text-[#EF4444]'
+            ? 'text-positive'
+            : 'text-negative'
         : '';
 
     const formatted = formatNumericValue(

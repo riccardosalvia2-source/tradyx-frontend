@@ -58,12 +58,12 @@ interface LedgerMovement {
 }
 
 const DEFAULT_SECTOR_ALLOCATION: SectorSlice[] = [
-    { id: 'tech', label: 'Tech', pct: 31, color: '#10B981' },
-    { id: 'finanza', label: 'Finanza', pct: 19, color: '#3B82F6' },
-    { id: 'sanita', label: 'Sanità', pct: 13, color: '#F97316' },
-    { id: 'manifatturiero', label: 'Manifatturiero', pct: 12, color: '#EF4444' },
-    { id: 'energia', label: 'Energia', pct: 10, color: '#FACC15' },
-    { id: 'altro', label: 'Altro', pct: 15, color: '#8B5CF6' }
+    { id: 'tech', label: 'Tech', pct: 31, color: 'rgb(var(--cat-1))' },
+    { id: 'finanza', label: 'Finanza', pct: 19, color: 'rgb(var(--cat-2))' },
+    { id: 'sanita', label: 'Sanità', pct: 13, color: 'rgb(var(--cat-3))' },
+    { id: 'manifatturiero', label: 'Manifatturiero', pct: 12, color: 'rgb(var(--cat-4))' },
+    { id: 'energia', label: 'Energia', pct: 10, color: 'rgb(var(--cat-5))' },
+    { id: 'altro', label: 'Altro', pct: 15, color: 'rgb(var(--cat-6))' }
 ];
 
 const SECTORS_STORAGE_KEY = 'tradyx_wallet_sectors_v1';
@@ -77,18 +77,18 @@ const INDEX_TOKENS = ['SPX', 'S&P', 'US500', 'NDX', 'NASDAQ', 'US100', 'DJI', 'U
 function detectExposureBucket(symbol: string): { key: string; label: string; color: string } {
     const upper = (symbol || '').trim().toUpperCase();
     if (CRYPTO_TOKENS.some((t) => upper.includes(t))) {
-        return { key: 'crypto', label: 'Crypto', color: '#818CF8' };
+        return { key: 'crypto', label: 'Crypto', color: 'rgb(var(--cat-1))' };
     }
     if (COMMODITY_TOKENS.some((t) => upper.includes(t))) {
-        return { key: 'commodities', label: 'Materie Prime', color: '#EAB308' };
+        return { key: 'commodities', label: 'Materie Prime', color: 'rgb(var(--cat-4))' };
     }
     if (INDEX_TOKENS.some((t) => upper.includes(t))) {
-        return { key: 'indices', label: 'Indici', color: '#F59E0B' };
+        return { key: 'indices', label: 'Indici', color: 'rgb(var(--cat-2))' };
     }
     if (/^(EUR|GBP|USD|JPY|CHF|AUD|CAD|NZD)\/(EUR|GBP|USD|JPY|CHF|AUD|CAD|NZD)$/.test(upper)) {
-        return { key: 'forex', label: 'Forex', color: '#38BDF8' };
+        return { key: 'forex', label: 'Forex', color: 'rgb(var(--cat-3))' };
     }
-    return { key: 'equities', label: 'Azioni', color: '#A78BFA' };
+    return { key: 'equities', label: 'Azioni', color: 'rgb(var(--cat-5))' };
 }
 
 function shortTickerTag(symbol: string): string {
@@ -292,7 +292,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 label: `${baseCurrency.code} Liquidità`,
                 amount: availableCash,
                 pct: totalCapital > 0 ? Math.round((availableCash / totalCapital) * 100) : 100,
-                color: '#10B981'
+                color: 'rgb(var(--cat-6))'
             }
         ];
 
@@ -527,16 +527,16 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
     const isPositivePerformance = walletData.realizedPnl >= 0;
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
             {/* ======================================================================== */}
             {/* 1. COMPACT PAGE HEADER                                                   */}
             {/* ======================================================================== */}
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                 <div className="min-w-0">
-                    <span className="text-[10px] font-mono text-slate-400 tracking-[0.14em] uppercase font-semibold block">
+                    <span className="text-[10px] font-mono text-muted tracking-[0.14em] uppercase font-semibold block">
                         CAPITAL &amp; TREASURY
                     </span>
-                    <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase mt-0.5 truncate">
+                    <h1 className="text-xl sm:text-2xl font-black text-text tracking-tight uppercase mt-0.5 truncate">
                         WALLET &amp; ALLOCATION
                     </h1>
                 </div>
@@ -545,9 +545,9 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                     <button
                         type="button"
                         onClick={handleOpenRebalance}
-                        className="h-[38px] px-4 rounded-xl bg-[#0B101B]/95 hover:bg-white/[0.08] border border-slate-400/20 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-2 transition cursor-pointer active:scale-[0.98]"
+                        className="h-[38px] px-4 rounded-xl bg-bg hover:bg-raised border border-line text-xs font-semibold text-text hover:text-text inline-flex items-center gap-2 transition cursor-pointer active:scale-[0.98]"
                     >
-                        <RefreshCw className="w-3.5 h-3.5 text-slate-300" />
+                        <RefreshCw className="w-3.5 h-3.5 text-muted" />
                         <span>Ribilancia</span>
                     </button>
 
@@ -558,7 +558,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                             setTransferAmountInput('1000');
                             setIsTransferModalOpen(true);
                         }}
-                        className="h-[38px] px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#05110C] font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-[0.98] shadow-[0_0_20px_rgba(16,185,129,0.28)]"
+                        className="h-[38px] px-4 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                     >
                         <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                         <span>Deposito / Prelievo</span>
@@ -568,7 +568,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
 
             {/* Feedback Toast */}
             {toastMessage && (
-                <div className="w-full px-3.5 py-2.5 rounded-xl bg-[#10B981]/12 border border-[#10B981]/35 text-[#10B981] font-mono text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+                <div className="w-full px-3.5 py-2.5 rounded-xl bg-raised border border-line text-text font-mono text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{toastMessage}</span>
                 </div>
@@ -579,21 +579,14 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
             {/* ======================================================================== */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* KPI 1: CAPITALE TOTALE */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[118px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div
-                        className={`pointer-events-none absolute inset-x-0 top-0 h-14 ${
-                            isPositivePerformance
-                                ? 'bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.14),transparent_70%)]'
-                                : 'bg-[radial-gradient(ellipse_at_top_center,rgba(239,68,68,0.14),transparent_70%)]'
-                        }`}
-                    />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         CAPITALE TOTALE
                     </span>
 
                     <div
                         className={`relative z-10 text-2xl sm:text-[28px] font-black tracking-tight tabular-nums my-1 ${
-                            isPositivePerformance ? 'text-[#10B981]' : 'text-[#EF4444]'
+                            isPositivePerformance ? 'text-positive' : 'text-negative'
                         }`}
                     >
                         <AnimatedNumber
@@ -605,7 +598,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
 
                     <div
                         className={`relative z-10 text-xs font-mono font-semibold tabular-nums ${
-                            isPositivePerformance ? 'text-[#10B981]/90' : 'text-[#EF4444]/90'
+                            isPositivePerformance ? 'text-positive' : 'text-negative'
                         }`}
                     >
                         {formatMoney(walletData.realizedPnl, true)} (
@@ -614,13 +607,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 </div>
 
                 {/* KPI 2: LIQUIDITÀ DISPONIBILE */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[118px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[radial-gradient(ellipse_at_top_center,rgba(148,163,184,0.1),transparent_70%)]" />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         LIQUIDITÀ DISPONIBILE
                     </span>
 
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-white tracking-tight tabular-nums my-1">
+                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
                         <AnimatedNumber
                             value={convertFromLedger(walletData.availableCash)}
                             format="currency"
@@ -628,19 +620,18 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         />
                     </div>
 
-                    <div className="relative z-10 text-xs font-mono text-slate-400 tabular-nums">
+                    <div className="relative z-10 text-xs font-mono text-muted tabular-nums">
                         {formatItalianPercent(walletData.freePct, 1, false)} libero
                     </div>
                 </div>
 
                 {/* KPI 3: MARGINE ALLOCATO */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[118px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[radial-gradient(ellipse_at_top_center,rgba(245,158,11,0.14),transparent_70%)]" />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         MARGINE ALLOCATO
                     </span>
 
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-[#F59E0B] tracking-tight tabular-nums my-1">
+                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
                         <AnimatedNumber
                             value={convertFromLedger(walletData.allocatedMargin)}
                             format="currency"
@@ -648,19 +639,18 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         />
                     </div>
 
-                    <div className="relative z-10 text-xs font-mono text-[#F59E0B]/85 tabular-nums">
+                    <div className="relative z-10 text-xs font-mono text-text tabular-nums">
                         {formatItalianPercent(walletData.usedPct, 1, false)} utilizzato
                     </div>
                 </div>
 
                 {/* KPI 4: RISCHIO MAX / TRADE */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[118px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[radial-gradient(ellipse_at_top_center,rgba(148,163,184,0.1),transparent_70%)]" />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[118px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         RISCHIO MAX / TRADE
                     </span>
 
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-white tracking-tight tabular-nums my-1">
+                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
                         <AnimatedNumber
                             value={convertFromLedger(walletData.maxRiskAmount)}
                             format="currency"
@@ -668,7 +658,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         />
                     </div>
 
-                    <div className="relative z-10 text-xs font-mono text-slate-400 tabular-nums">
+                    <div className="relative z-10 text-xs font-mono text-muted tabular-nums">
                         {formatItalianPercent(walletData.maxRiskPct, 2, false)} •{' '}
                         {maxRiskType === 'FIXED' ? 'Tetto Fisso' : 'Rischio %'}
                     </div>
@@ -680,12 +670,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
             {/* ======================================================================== */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
                 {/* LEFT: ALLOCAZIONE CAPITALE (DONUT + LEGEND) */}
-                <div className="rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+                <div className="rounded-xl bg-surface border border-line p-5 sm:p-6 flex flex-col justify-between gap-5">
                     <div>
-                        <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-white">
+                        <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
                             ALLOCAZIONE CAPITALE
                         </h2>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-muted mt-0.5">
                             Budget allocato per settore macro
                         </p>
                     </div>
@@ -702,7 +692,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                     cy="100"
                                     r="82"
                                     fill="transparent"
-                                    stroke="rgba(255,255,255,0.06)"
+                                    stroke="rgb(var(--line))"
                                     strokeWidth="15"
                                 />
                                 {donutGeometry.map((seg) => {
@@ -736,12 +726,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
 
                             {/* Donut Center Label (single clean block, always inside the dark hole) */}
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-5">
-                                <span className="text-base sm:text-lg font-bold text-white font-mono tabular-nums leading-tight whitespace-nowrap">
+                                <span className="text-base sm:text-lg font-bold text-text font-mono tabular-nums leading-tight whitespace-nowrap">
                                     {activeDonutSector
                                         ? formatMoney(activeDonutSector.amount, false)
                                         : formatMoney(walletData.baseBudget, false)}
                                 </span>
-                                <span className="text-[11px] text-slate-400 mt-0.5 max-w-[125px] inline-flex items-center justify-center gap-1.5">
+                                <span className="text-[11px] text-muted mt-0.5 max-w-[125px] inline-flex items-center justify-center gap-1.5">
                                     {activeDonutSector ? (
                                         <>
                                             <span
@@ -775,8 +765,8 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                         }
                                         className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg transition cursor-pointer ${
                                             isFocused
-                                                ? 'bg-white/[0.06] ring-1 ring-white/10'
-                                                : 'hover:bg-white/[0.03]'
+                                                ? 'bg-raised/50 ring-1 ring-primary/40'
+                                                : 'hover:bg-raised'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
@@ -784,16 +774,16 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                                 className="w-2.5 h-2.5 rounded-full shrink-0"
                                                 style={{ backgroundColor: seg.color }}
                                             />
-                                            <span className="text-xs sm:text-[13px] text-slate-200 truncate">
+                                            <span className="text-xs sm:text-[13px] text-text truncate">
                                                 {seg.label}
                                             </span>
                                         </div>
 
                                         <div className="flex items-center gap-4 font-mono text-xs sm:text-[13px] tabular-nums shrink-0">
-                                            <span className="text-slate-300 w-9 text-right">
+                                            <span className="text-muted w-9 text-right">
                                                 {seg.normalizedPct}%
                                             </span>
-                                            <span className="text-white font-bold w-24 text-right">
+                                            <span className="text-text font-bold w-24 text-right">
                                                 {formatMoney(seg.amount, false)}
                                             </span>
                                         </div>
@@ -805,12 +795,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 </div>
 
                 {/* RIGHT: ESPOSIZIONE ATTIVA (HORIZONTAL BARS) */}
-                <div className="rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+                <div className="rounded-xl bg-surface border border-line p-5 sm:p-6 flex flex-col justify-between gap-5">
                     <div>
-                        <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-white">
+                        <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
                             ESPOSIZIONE ATTIVA
                         </h2>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <p className="text-xs text-muted mt-0.5">
                             Ripartizione corrente del patrimonio
                         </p>
                     </div>
@@ -820,29 +810,27 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                             <div key={row.id} className="space-y-2">
                                 <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="font-semibold text-slate-100 truncate">
+                                        <span className="font-semibold text-text truncate">
                                             {row.label}
                                         </span>
-                                        <span className="text-slate-500">•</span>
-                                        <span className="font-mono font-bold text-white tabular-nums shrink-0">
+                                        <span className="text-muted">•</span>
+                                        <span className="font-mono font-bold text-text tabular-nums shrink-0">
                                             {formatMoney(row.amount, false)}
                                         </span>
                                     </div>
                                     <span
-                                        className="font-mono font-bold tabular-nums shrink-0"
-                                        style={{ color: row.color }}
+                                        className="font-mono font-bold text-text tabular-nums shrink-0"
                                     >
                                         {row.pct}%
                                     </span>
                                 </div>
 
-                                <div className="h-2.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                                <div className="h-2.5 w-full rounded-full bg-raised overflow-hidden">
                                     <div
                                         className="h-full rounded-full transition-all duration-500"
                                         style={{
                                             width: `${Math.max(4, Math.min(100, row.pct))}%`,
-                                            backgroundColor: row.color,
-                                            boxShadow: `0 0 12px ${row.color}55`
+                                            backgroundColor: row.color
                                         }}
                                     />
                                 </div>
@@ -855,12 +843,12 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
             {/* ======================================================================== */}
             {/* 4. FULL-WIDTH MOVIMENTI & CASH FLOW LEDGER TABLE                         */}
             {/* ======================================================================== */}
-            <section className="w-full rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 overflow-hidden shadow-[0_14px_42px_rgba(0,0,0,0.48)]">
-                <div className="px-5 py-4 border-b border-white/[0.08]">
-                    <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-white">
+            <section className="w-full rounded-xl bg-surface border border-line overflow-hidden">
+                <div className="px-5 py-4 border-b border-line">
+                    <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
                         MOVIMENTI &amp; CASH FLOW
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                         Storico depositi, prelievi e regolamenti trade
                     </p>
                 </div>
@@ -868,7 +856,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 <div className="w-full overflow-x-auto">
                     <table className="w-full min-w-[760px] border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-white/[0.08] bg-white/[0.02] text-[10px] font-mono uppercase tracking-[0.11em] text-slate-400 font-semibold">
+                            <tr className="border-b border-line bg-raised/50 text-[10px] font-mono uppercase tracking-[0.11em] text-muted font-semibold">
                                 <th className="py-3 pl-5 pr-3">DATA</th>
                                 <th className="py-3 px-3">TIPO</th>
                                 <th className="py-3 px-3">DESCRIZIONE</th>
@@ -878,24 +866,24 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                             </tr>
                         </thead>
 
-                        <tbody className="divide-y divide-white/[0.07]">
+                        <tbody className="divide-y divide-line">
                             {paginatedLedger.map((mov) => {
                                 const isPos = mov.amount >= 0;
                                 const badgeClass =
                                     mov.type === 'DEPOSITO'
-                                        ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
+                                        ? 'bg-raised border-muted/50 text-text'
                                         : mov.type === 'PRELIEVO'
-                                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FACC15]'
+                                        ? 'bg-raised border-muted/50 text-text'
                                         : isPos
-                                        ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]'
-                                        : 'bg-[#EF4444]/15 border-[#EF4444]/35 text-[#EF4444]';
+                                        ? 'bg-positive/[0.06] border-positive/30 text-positive'
+                                        : 'bg-negative/[0.06] border-negative/30 text-negative';
 
                                 return (
                                     <tr
                                         key={mov.id}
-                                        className="hover:bg-white/[0.025] transition-colors"
+                                        className="hover:bg-raised transition-colors"
                                     >
-                                        <td className="py-3.5 pl-5 pr-3 font-mono text-xs text-slate-300 tabular-nums whitespace-nowrap">
+                                        <td className="py-3.5 pl-5 pr-3 font-mono text-xs text-muted tabular-nums whitespace-nowrap">
                                             {formatMovementDate(mov.createdAt)}
                                         </td>
 
@@ -907,23 +895,23 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                             </span>
                                         </td>
 
-                                        <td className="py-3.5 px-3 text-[13px] text-slate-200">
+                                        <td className="py-3.5 px-3 text-[13px] text-text">
                                             {mov.description}
                                         </td>
 
-                                        <td className="py-3.5 px-3 text-xs text-slate-400 whitespace-nowrap">
+                                        <td className="py-3.5 px-3 text-xs text-muted whitespace-nowrap">
                                             {mov.status}
                                         </td>
 
                                         <td
                                             className={`py-3.5 px-3 text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap ${
-                                                isPos ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                                isPos ? 'text-positive' : 'text-negative'
                                             }`}
                                         >
                                             {formatMoney(mov.amount, true)}
                                         </td>
 
-                                        <td className="py-3.5 pl-3 pr-5 text-right font-mono text-[13px] font-bold text-white tabular-nums whitespace-nowrap">
+                                        <td className="py-3.5 pl-3 pr-5 text-right font-mono text-[13px] font-bold text-text tabular-nums whitespace-nowrap">
                                             {formatMoney(mov.runningBalance, false)}
                                         </td>
                                     </tr>
@@ -934,7 +922,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                 </div>
 
                 {/* Footer */}
-                <div className="px-5 py-3 border-t border-white/[0.07] bg-white/[0.015] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 font-mono">
+                <div className="px-5 py-3 border-t border-line bg-raised/50 flex flex-wrap items-center justify-between gap-2 text-xs text-muted font-mono">
                     <span>
                         Mostrando {paginatedLedger.length} di {walletData.ledger.length} movimenti •
                         Pagina {safePage} di {totalPages}
@@ -946,7 +934,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                 type="button"
                                 disabled={safePage <= 1}
                                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-line text-text inline-flex items-center gap-1 transition cursor-pointer"
                             >
                                 <ChevronLeft className="w-3.5 h-3.5" />
                                 <span>Prec.</span>
@@ -955,7 +943,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                 type="button"
                                 disabled={safePage >= totalPages}
                                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-40 disabled:cursor-not-allowed border border-white/10 text-slate-200 inline-flex items-center gap-1 transition cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed border border-line text-text inline-flex items-center gap-1 transition cursor-pointer"
                             >
                                 <span>Succ.</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -976,22 +964,22 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         onClick={() => setIsTransferModalOpen(false)}
                     >
                         <div
-                            className="w-full max-w-md rounded-2xl bg-[#070B13] border border-slate-400/20 shadow-2xl overflow-hidden text-white"
+                            className="w-full max-w-md rounded-2xl bg-bg border border-line overflow-hidden text-text"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
                                 <div>
-                                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
                                         CAPITAL TREASURY
                                     </span>
-                                    <h3 className="text-sm font-black uppercase tracking-wide text-white">
+                                    <h3 className="text-sm font-black uppercase tracking-wide text-text">
                                         Deposito / Prelievo
                                     </h3>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setIsTransferModalOpen(false)}
-                                    className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                                    className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text cursor-pointer"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -999,14 +987,14 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
 
                             <form onSubmit={handleConfirmTransfer} className="p-5 space-y-4">
                                 {/* Mode Switch */}
-                                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0D1320] border border-slate-400/15">
+                                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface border border-line">
                                     <button
                                         type="button"
                                         onClick={() => setTransferType('DEPOSITO')}
                                         className={`h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                                             transferType === 'DEPOSITO'
-                                                ? 'bg-[#10B981] text-[#05110C]'
-                                                : 'text-slate-300 hover:text-white'
+                                                ? 'bg-primary text-on-primary'
+                                                : 'text-muted hover:text-text'
                                         }`}
                                     >
                                         <ArrowDownLeft className="w-3.5 h-3.5" />
@@ -1017,8 +1005,8 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                         onClick={() => setTransferType('PRELIEVO')}
                                         className={`h-9 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                                             transferType === 'PRELIEVO'
-                                                ? 'bg-[#F59E0B] text-[#05110C]'
-                                                : 'text-slate-300 hover:text-white'
+                                                ? 'bg-primary text-on-primary'
+                                                : 'text-muted hover:text-text'
                                         }`}
                                     >
                                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1027,7 +1015,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-mono uppercase text-slate-400 font-semibold block">
+                                    <label className="text-[11px] font-mono uppercase text-muted font-semibold block">
                                         Importo ({baseCurrency.code} {baseCurrency.symbol})
                                     </label>
                                     <input
@@ -1036,7 +1024,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                         value={transferAmountInput}
                                         onChange={(e) => setTransferAmountInput(e.target.value)}
                                         placeholder="1000"
-                                        className="w-full h-11 px-3.5 rounded-xl bg-[#0D1320] border border-slate-400/20 text-white font-mono text-sm font-bold tabular-nums focus:border-[#10B981] focus:outline-none"
+                                        className="w-full h-11 px-3.5 rounded-xl bg-surface border border-line text-text font-mono text-sm font-bold tabular-nums focus:border-primary focus:outline-none"
                                         required
                                     />
                                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -1047,7 +1035,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                                 onClick={() =>
                                                     setTransferAmountInput(String(preset))
                                                 }
-                                                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] font-mono text-slate-300 hover:text-white cursor-pointer tabular-nums"
+                                                className="px-2.5 py-1 rounded-lg bg-raised/50 hover:bg-raised border border-line text-[11px] font-mono text-muted hover:text-text cursor-pointer tabular-nums"
                                             >
                                                 {preset.toLocaleString('it-IT')}{' '}
                                                 {baseCurrency.symbol}
@@ -1057,7 +1045,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-mono uppercase text-slate-400 font-semibold block">
+                                    <label className="text-[11px] font-mono uppercase text-muted font-semibold block">
                                         Causale / Descrizione (opzionale)
                                     </label>
                                     <input
@@ -1069,7 +1057,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                                 ? 'Es. Ricarica Capitale Mensile'
                                                 : 'Es. Prelievo Profitti'
                                         }
-                                        className="w-full h-11 px-3.5 rounded-xl bg-[#0D1320] border border-slate-400/20 text-white text-xs focus:border-[#10B981] focus:outline-none"
+                                        className="w-full h-11 px-3.5 rounded-xl bg-surface border border-line text-text text-xs focus:border-primary focus:outline-none"
                                     />
                                 </div>
 
@@ -1077,17 +1065,13 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                     <button
                                         type="button"
                                         onClick={() => setIsTransferModalOpen(false)}
-                                        className="h-10 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 cursor-pointer"
+                                        className="h-10 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-muted cursor-pointer"
                                     >
                                         Annulla
                                     </button>
                                     <button
                                         type="submit"
-                                        className={`h-10 rounded-xl font-bold text-xs cursor-pointer transition ${
-                                            transferType === 'DEPOSITO'
-                                                ? 'bg-[#10B981] hover:bg-[#059669] text-[#05110C]'
-                                                : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#05110C]'
-                                        }`}
+                                        className="h-10 rounded-xl font-bold text-xs cursor-pointer transition bg-primary hover:bg-primary/90 text-on-primary"
                                     >
                                         Conferma {transferType === 'DEPOSITO' ? 'Deposito' : 'Prelievo'}
                                     </button>
@@ -1109,22 +1093,22 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                         onClick={() => setIsRebalanceModalOpen(false)}
                     >
                         <div
-                            className="w-full max-w-lg rounded-2xl bg-[#070B13] border border-slate-400/20 shadow-2xl overflow-hidden text-white"
+                            className="w-full max-w-lg rounded-2xl bg-bg border border-line overflow-hidden text-text"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+                            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
                                 <div>
-                                    <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
+                                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
                                         PORTFOLIO GOVERNANCE
                                     </span>
-                                    <h3 className="text-sm font-black uppercase tracking-wide text-white">
+                                    <h3 className="text-sm font-black uppercase tracking-wide text-text">
                                         Ribilancia Allocazione Capitale
                                     </h3>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setIsRebalanceModalOpen(false)}
-                                    className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+                                    className="w-8 h-8 rounded-lg bg-raised/50 hover:bg-raised flex items-center justify-center text-muted hover:text-text cursor-pointer"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -1132,7 +1116,7 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
 
                             <form onSubmit={handleSaveRebalance} className="p-5 space-y-4">
                                 <div className="space-y-1.5">
-                                    <label className="text-[11px] font-mono uppercase text-slate-400 font-semibold block">
+                                    <label className="text-[11px] font-mono uppercase text-muted font-semibold block">
                                         Budget Mensile Target ({baseCurrency.symbol})
                                     </label>
                                     <input
@@ -1140,21 +1124,17 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                         inputMode="decimal"
                                         value={draftBudgetInput}
                                         onChange={(e) => setDraftBudgetInput(e.target.value)}
-                                        className="w-full h-11 px-3.5 rounded-xl bg-[#0D1320] border border-slate-400/20 text-white font-mono text-sm font-bold tabular-nums focus:border-[#10B981] focus:outline-none"
+                                        className="w-full h-11 px-3.5 rounded-xl bg-surface border border-line text-text font-mono text-sm font-bold tabular-nums focus:border-primary focus:outline-none"
                                     />
                                 </div>
 
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between text-[11px] font-mono">
-                                        <span className="text-slate-400 uppercase">
+                                        <span className="text-muted uppercase">
                                             Pesi Settori Macro
                                         </span>
                                         <span
-                                            className={`font-bold tabular-nums ${
-                                                draftSectorSum === 100
-                                                    ? 'text-[#10B981]'
-                                                    : 'text-[#F59E0B]'
-                                            }`}
+                                            className="font-bold tabular-nums text-text"
                                         >
                                             Totale: {draftSectorSum}% (auto-normalizzato a 100%)
                                         </span>
@@ -1163,14 +1143,14 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                     {draftSectors.map((sec, idx) => (
                                         <div key={sec.id} className="space-y-1">
                                             <div className="flex items-center justify-between text-xs font-mono">
-                                                <span className="flex items-center gap-2 text-slate-200">
+                                                <span className="flex items-center gap-2 text-text">
                                                     <span
                                                         className="w-2.5 h-2.5 rounded-full"
                                                         style={{ backgroundColor: sec.color }}
                                                     />
                                                     {sec.label}
                                                 </span>
-                                                <span className="text-white font-bold tabular-nums">
+                                                <span className="text-text font-bold tabular-nums">
                                                     {sec.pct}%
                                                 </span>
                                             </div>
@@ -1188,17 +1168,17 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                                         )
                                                     );
                                                 }}
-                                                className="w-full accent-[#10B981] cursor-pointer"
+                                                className="w-full accent-primary cursor-pointer"
                                             />
                                         </div>
                                     ))}
                                 </div>
 
-                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
                                     <button
                                         type="button"
                                         onClick={() => setDraftSectors(DEFAULT_SECTOR_ALLOCATION)}
-                                        className="text-xs font-mono text-slate-400 hover:text-white underline cursor-pointer"
+                                        className="text-xs font-mono text-muted hover:text-text underline cursor-pointer"
                                     >
                                         Ripristina default
                                     </button>
@@ -1207,13 +1187,13 @@ export const TabWallet: React.FC<TabWalletProps> = ({ authUser: _authUser, onLog
                                         <button
                                             type="button"
                                             onClick={() => setIsRebalanceModalOpen(false)}
-                                            className="h-10 px-4 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 cursor-pointer"
+                                            className="h-10 px-4 rounded-xl bg-raised/50 hover:bg-raised border border-line text-xs font-semibold text-muted cursor-pointer"
                                         >
                                             Annulla
                                         </button>
                                         <button
                                             type="submit"
-                                            className="h-10 px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#05110C] font-bold text-xs cursor-pointer transition"
+                                            className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs cursor-pointer transition"
                                         >
                                             Applica Ribilanciamento
                                         </button>

@@ -17,7 +17,6 @@ import {
     AreaSeries,
     LineSeries,
     HistogramSeries,
-    ColorType,
     CrosshairMode,
     LineStyle,
     type IChartApi,
@@ -43,6 +42,9 @@ import {
     Maximize2,
     Minimize2
 } from 'lucide-react';
+import { areaColors, candleColors, chartFrameColors, volumeColor } from '../../lib/chartTheme';
+import { themeColor } from '../../lib/theme';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { TradeDirection } from '../../types/trade';
 import { parseOptionalTradeNumber } from '../../utils/tradeMath';
 import { TradeSelectedAsset, formatAssetQuote } from './TradeAssetPickerModal';
@@ -312,14 +314,13 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
             );
         }
 
+        const upVol = volumeColor(true);
+        const downVol = volumeColor(false);
         vol.setData(
             bars.map((b) => ({
                 time: b.time as UTCTimestamp,
                 value: b.volume,
-                color:
-                    b.close >= b.open
-                        ? 'rgba(16, 185, 129, 0.28)'
-                        : 'rgba(239, 68, 68, 0.28)'
+                color: b.close >= b.open ? upVol : downVol
             }))
         );
 
@@ -345,7 +346,7 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         if (stopLoss && Number.isFinite(stopLoss) && stopLoss > 0) {
             slLineRef.current = main.createPriceLine({
                 price: stopLoss,
-                color: '#EF4444',
+                color: themeColor('negative'),
                 lineWidth: 1,
                 lineStyle: LineStyle.Dashed,
                 axisLabelVisible: true,
@@ -355,7 +356,7 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         if (takeProfit && Number.isFinite(takeProfit) && takeProfit > 0) {
             tpLineRef.current = main.createPriceLine({
                 price: takeProfit,
-                color: '#10B981',
+                color: themeColor('positive'),
                 lineWidth: 1,
                 lineStyle: LineStyle.Dashed,
                 axisLabelVisible: true,
@@ -423,40 +424,35 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         const minMove = Number((1 / Math.pow(10, Math.min(5, asset.decimals))).toFixed(5));
         const initWidth = Math.max(280, container.clientWidth);
         const initHeight = Math.max(260, container.clientHeight || 360);
+        const frame = chartFrameColors();
         const chart = createChart(container, {
             width: initWidth,
             height: initHeight,
             layout: {
-                background: { type: ColorType.Solid, color: '#0B101B' },
-                textColor: '#94A3B8',
+                ...frame.layout,
                 fontFamily: 'JetBrains Mono, ui-monospace, monospace',
                 fontSize: 10
             },
-            grid: {
-                vertLines: { color: 'rgba(255,255,255,0.04)' },
-                horzLines: { color: 'rgba(255,255,255,0.05)' }
-            },
+            grid: frame.grid,
             crosshair: {
                 mode: CrosshairMode.Normal,
                 vertLine: {
-                    color: 'rgba(245,158,11,0.55)',
+                    ...frame.crosshair.vertLine,
                     width: 1,
-                    style: LineStyle.Dashed,
-                    labelBackgroundColor: '#1E293B'
+                    style: LineStyle.Dashed
                 },
                 horzLine: {
-                    color: 'rgba(245,158,11,0.55)',
+                    ...frame.crosshair.horzLine,
                     width: 1,
-                    style: LineStyle.Dashed,
-                    labelBackgroundColor: '#F59E0B'
+                    style: LineStyle.Dashed
                 }
             },
             rightPriceScale: {
-                borderColor: 'rgba(255,255,255,0.08)',
+                borderColor: frame.rightPriceScale.borderColor,
                 scaleMargins: { top: 0.08, bottom: 0.22 }
             },
             timeScale: {
-                borderColor: 'rgba(255,255,255,0.08)',
+                borderColor: frame.rightPriceScale.borderColor,
                 timeVisible: isTradeIntraday(timeframe),
                 secondsVisible: false,
                 rightOffset: 6,
@@ -485,14 +481,14 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         volSeriesRef.current = volSeries;
 
         ema7Ref.current = chart.addSeries(LineSeries, {
-            color: 'rgba(45, 212, 191, 0.78)',
+            color: themeColor('cat-1'),
             lineWidth: 1,
             priceLineVisible: false,
             lastValueVisible: false,
             crosshairMarkerVisible: false
         });
         ema21Ref.current = chart.addSeries(LineSeries, {
-            color: 'rgba(245, 158, 11, 0.78)',
+            color: themeColor('cat-2'),
             lineWidth: 1,
             priceLineVisible: false,
             lastValueVisible: false,
@@ -507,17 +503,12 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         mainSeriesRef.current =
             chartMode === 'CANDLE'
                 ? chart.addSeries(CandlestickSeries, {
-                      upColor: '#10B981',
-                      downColor: '#EF4444',
-                      wickUpColor: '#10B981',
-                      wickDownColor: '#EF4444',
+                      ...candleColors(),
                       borderVisible: false,
                       priceFormat
                   })
                 : chart.addSeries(AreaSeries, {
-                      lineColor: '#10B981',
-                      topColor: 'rgba(16,185,129,0.28)',
-                      bottomColor: 'rgba(16,185,129,0)',
+                      ...areaColors(),
                       lineWidth: 2,
                       priceFormat
                   });
@@ -726,17 +717,12 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         mainSeriesRef.current =
             chartMode === 'CANDLE'
                 ? chart.addSeries(CandlestickSeries, {
-                      upColor: '#10B981',
-                      downColor: '#EF4444',
-                      wickUpColor: '#10B981',
-                      wickDownColor: '#EF4444',
+                      ...candleColors(),
                       borderVisible: false,
                       priceFormat
                   })
                 : chart.addSeries(AreaSeries, {
-                      lineColor: '#10B981',
-                      topColor: 'rgba(16,185,129,0.28)',
-                      bottomColor: 'rgba(16,185,129,0)',
+                      ...areaColors(),
                       lineWidth: 2,
                       priceFormat
                   });
@@ -746,6 +732,27 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
             if (prevRange) chart.timeScale().setVisibleLogicalRange(prevRange);
         }
     }, [applySeriesData, asset.decimals, chartMode, syncSlTpLines]);
+
+    // Recolour the live chart on a tone change: same chart, data, zoom and position
+    const theme = useSettingsStore((s) => s.theme);
+    useEffect(() => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        const range = chart.timeScale().getVisibleLogicalRange();
+        chart.applyOptions(chartFrameColors());
+        mainSeriesRef.current?.applyOptions(
+            modeRef.current === 'CANDLE' ? candleColors() : areaColors()
+        );
+        ema7Ref.current?.applyOptions({ color: themeColor('cat-1') });
+        ema21Ref.current?.applyOptions({ color: themeColor('cat-2') });
+        if (barsRef.current.length > 0) {
+            applySeriesData(barsRef.current, modeRef.current);
+            syncSlTpLines();
+            if (range) chart.timeScale().setVisibleLogicalRange(range);
+        }
+        // Runs only when the tone changes; the mount effect already uses the current colours
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [theme]);
 
     // 3. Keep SL & TP horizontal lines synchronized
     useEffect(() => {
@@ -827,7 +834,7 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
 
     return (
         <div
-            className={`relative w-full rounded-xl bg-[#0B101B] border border-white/[0.08] overflow-hidden ${
+            className={`relative w-full rounded-xl bg-bg border border-line overflow-hidden ${
                 isFullscreen ? 'flex-1 min-h-[260px]' : 'h-[360px]'
             }`}
         >
@@ -836,37 +843,37 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
 
             {/* Interactive OHLCV Crosshair HUD */}
             {crosshair && (
-                <div className="pointer-events-none absolute top-2 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-[#131B2E]/92 border border-white/[0.12] text-[10px] font-mono text-slate-300 flex items-center flex-wrap gap-x-2.5 gap-y-0.5 tabular-nums shadow-lg">
-                    <span className="text-[#FACC15] font-bold">
+                <div className="pointer-events-none absolute top-2 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-surface border border-line text-[10px] font-mono text-muted flex items-center flex-wrap gap-x-2.5 gap-y-0.5 tabular-nums">
+                    <span className="text-text font-bold">
                         {formatCrosshairTime(crosshair.time, timeframe)}
                     </span>
                     <span>
-                        O <strong className="text-white">{crosshair.open.toFixed(asset.decimals)}</strong>
+                        O <strong className="text-text">{crosshair.open.toFixed(asset.decimals)}</strong>
                     </span>
                     <span>
-                        H <strong className="text-[#10B981]">{crosshair.high.toFixed(asset.decimals)}</strong>
+                        H <strong className="text-positive">{crosshair.high.toFixed(asset.decimals)}</strong>
                     </span>
                     <span>
-                        L <strong className="text-[#EF4444]">{crosshair.low.toFixed(asset.decimals)}</strong>
+                        L <strong className="text-negative">{crosshair.low.toFixed(asset.decimals)}</strong>
                     </span>
                     <span>
-                        C <strong className="text-white">{crosshair.close.toFixed(asset.decimals)}</strong>
+                        C <strong className="text-text">{crosshair.close.toFixed(asset.decimals)}</strong>
                     </span>
                     <span>
-                        Vol <strong className="text-slate-200">{formatCompactVol(crosshair.volume)}</strong>
+                        Vol <strong className="text-text">{formatCompactVol(crosshair.volume)}</strong>
                     </span>
                 </div>
             )}
 
             {/* Non-blocking subtle EMA legend */}
             {!crosshair && (
-                <div className="pointer-events-none absolute top-2 left-2.5 z-10 flex items-center gap-2.5 text-[9.5px] font-mono text-slate-400">
+                <div className="pointer-events-none absolute top-2 left-2.5 z-10 flex items-center gap-2.5 text-[9.5px] font-mono text-muted">
                     <span className="inline-flex items-center gap-1">
-                        <span className="w-2 h-0.5 bg-teal-400 inline-block" />
+                        <span className="w-2 h-0.5 bg-cat-1 inline-block" />
                         EMA 7
                     </span>
                     <span className="inline-flex items-center gap-1">
-                        <span className="w-2 h-0.5 bg-[#F59E0B] inline-block" />
+                        <span className="w-2 h-0.5 bg-cat-2 inline-block" />
                         EMA 21
                     </span>
                 </div>
@@ -1011,12 +1018,12 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
     const badgeToneClass =
         badge.tone === 'emerald'
-            ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+            ? 'bg-raised border-muted/50 text-text'
             : badge.tone === 'amber'
-            ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FACC15]'
+            ? 'bg-raised border-muted/50 text-text'
             : badge.tone === 'rose'
-            ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-            : 'bg-slate-700/60 border-white/15 text-slate-200';
+            ? 'bg-negative/[0.06] border-negative/30 text-negative'
+            : 'bg-raised border-line text-text';
 
     const handleStatsFromChart = useCallback(
         (next: { price: number; high: number; low: number; changePct: number; changeAbs: number }) => {
@@ -1030,14 +1037,14 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
         <section
             className={
                 isChartFullscreen
-                    ? 'w-full flex-1 min-h-0 rounded-2xl bg-[#0B101B]/95 border border-slate-400/15 p-3.5 sm:p-5 flex flex-col gap-3 shadow-2xl overflow-hidden text-white select-none'
-                    : 'w-full min-w-0 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_10px_32px_rgba(0,0,0,0.38)]'
+                    ? 'w-full flex-1 min-h-0 rounded-2xl bg-bg border border-line p-3.5 sm:p-5 flex flex-col gap-3 overflow-hidden text-text select-none'
+                    : 'w-full min-w-0 rounded-xl bg-surface border border-line p-4 sm:p-5 flex flex-col justify-between gap-4'
             }
         >
             {/* TOP ROW: Title + Honest Status Badge + Quick Ticker Chips + Fullscreen Toggle */}
             <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-white">
+                    <h1 className="text-xs font-mono font-bold uppercase tracking-wider text-text">
                         LIVE TRADING CHART TERMINAL
                     </h1>
 
@@ -1047,12 +1054,12 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         <span
                             className={`w-1.5 h-1.5 rounded-full ${
                                 badge.tone === 'emerald'
-                                    ? 'bg-[#10B981] animate-pulse'
+                                    ? 'bg-primary animate-pulse'
                                     : badge.tone === 'amber'
-                                    ? 'bg-[#FACC15]'
+                                    ? 'bg-primary'
                                     : badge.tone === 'rose'
-                                    ? 'bg-rose-400'
-                                    : 'bg-slate-300'
+                                    ? 'bg-negative'
+                                    : 'bg-muted'
                             }`}
                         />
                         <span>{badge.label}</span>
@@ -1060,7 +1067,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setReloadNonce((n) => n + 1)}
-                                className="ml-1 hover:text-white cursor-pointer"
+                                className="ml-1 hover:text-text cursor-pointer"
                                 title="Riprova caricamento candele"
                             >
                                 <RefreshCw className="w-2.5 h-2.5" />
@@ -1069,14 +1076,14 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     </span>
 
                     {meta.barCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B101B]/80 border border-white/[0.1] text-[9px] font-mono text-slate-400 tabular-nums">
-                            <Database className="w-2.5 h-2.5 text-[#FACC15]" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bg border border-line text-[9px] font-mono text-muted tabular-nums">
+                            <Database className="w-2.5 h-2.5 text-text" />
                             <span>{meta.barCount} barre</span>
                         </span>
                     )}
 
                     {meta.isLoadingMore && (
-                        <span className="text-[9px] font-mono text-[#FACC15] animate-pulse">
+                        <span className="text-[9px] font-mono text-text animate-pulse">
                             Caricamento storico...
                         </span>
                     )}
@@ -1092,8 +1099,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                                 onClick={() => onQuickSelectSymbol(chip)}
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border transition cursor-pointer shrink-0 ${
                                     active
-                                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/60 text-[#FACC15]'
-                                        : 'bg-[#0B101B]/60 border-white/[0.08] text-slate-400 hover:text-white'
+                                        ? 'bg-raised border-muted/50 text-text'
+                                        : 'bg-bg border-line text-muted hover:text-text'
                                 }`}
                             >
                                 {chip}
@@ -1108,8 +1115,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         aria-label={isChartFullscreen ? 'Riduci grafico' : 'Espandi grafico'}
                         className={`ml-1 h-7 px-2 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 ${
                             isChartFullscreen
-                                ? 'bg-[#10B981]/15 hover:bg-[#10B981]/25 border-[#10B981]/45 text-[#10B981]'
-                                : 'bg-[#0B101B]/80 hover:bg-white/[0.08] border-slate-400/20 hover:border-[#10B981]/50 text-slate-300 hover:text-white'
+                                ? 'bg-raised hover:bg-raised border-muted/50 text-text'
+                                : 'bg-bg hover:bg-raised border-line hover:border-muted/50 text-muted hover:text-text'
                         }`}
                     >
                         {isChartFullscreen ? (
@@ -1131,28 +1138,28 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         <button
                             type="button"
                             onClick={onOpenAssetPicker}
-                            className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/[0.14] hover:border-[#F59E0B]/65 transition cursor-pointer group"
+                            className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-bg hover:bg-raised border border-line hover:border-muted/50 transition cursor-pointer group"
                             title="Cambia strumento, mercato o paese"
                         >
-                            <span className="w-5 h-5 rounded-full bg-[#F59E0B] text-[#0B101B] font-mono font-black text-[10px] flex items-center justify-center shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-primary text-on-primary font-mono font-black text-[10px] flex items-center justify-center shrink-0">
                                 {getAssetMonogram(selectedAsset)}
                             </span>
-                            <span className="text-sm font-extrabold text-white tracking-tight font-mono">
+                            <span className="text-sm font-extrabold text-text tracking-tight font-mono">
                                 {selectedAsset.symbol}
                             </span>
-                            <ChevronDown className="w-3.5 h-3.5 text-[#FACC15] group-hover:translate-y-0.5 transition-transform shrink-0" />
+                            <ChevronDown className="w-3.5 h-3.5 text-text group-hover:translate-y-0.5 transition-transform shrink-0" />
                         </button>
 
-                        <span className="text-xs text-slate-300 truncate">
+                        <span className="text-xs text-muted truncate">
                             • {selectedAsset.name}
                         </span>
-                        <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-mono text-slate-400 uppercase">
+                        <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-raised/50 text-[9px] font-mono text-muted uppercase">
                             {selectedAsset.exchangeOrCountry}
                         </span>
                     </div>
 
                     <div className="flex items-baseline gap-2.5 mt-1.5 font-mono tabular-nums flex-wrap">
-                        <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-white tracking-tight">
+                        <span className="text-2xl sm:text-[32px] leading-none font-extrabold text-text tracking-tight">
                             {stats.price > 0
                                 ? formatAssetQuote(
                                       stats.price,
@@ -1165,7 +1172,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             selectedAsset.unit &&
                             selectedAsset.unit !== '%' &&
                             unitToIsoCode(selectedAsset.unit) !== preferredCurrency.code && (
-                                <span className="text-xs font-mono font-bold text-[#FACC15] tabular-nums">
+                                <span className="text-xs font-mono font-bold text-text tabular-nums">
                                     ≈{' '}
                                     {formatCurrency(stats.price, {
                                         fromCurrency: unitToIsoCode(selectedAsset.unit),
@@ -1176,7 +1183,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         {stats.price > 0 && (
                             <span
                                 className={`text-xs sm:text-sm font-bold ${
-                                    isUp ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                    isUp ? 'text-positive' : 'text-negative'
                                 }`}
                             >
                                 {isUp ? '+' : ''}
@@ -1193,31 +1200,31 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-x-4 gap-y-0.5 text-[11px] font-mono tabular-nums shrink-0">
-                    <div className="text-slate-400">
+                    <div className="text-muted">
                         {meta.marketStatus === 'open' ? '24h High:' : 'Max Seduta:'}{' '}
-                        <strong className="text-slate-100">
+                        <strong className="text-text">
                             {stats.high > 0
                                 ? formatAssetQuote(stats.high, selectedAsset.decimals, selectedAsset.unit)
                                 : '—'}
                         </strong>
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-muted">
                         {meta.marketStatus === 'open' ? '24h Low:' : 'Min Seduta:'}{' '}
-                        <strong className="text-slate-100">
+                        <strong className="text-text">
                             {stats.low > 0
                                 ? formatAssetQuote(stats.low, selectedAsset.decimals, selectedAsset.unit)
                                 : '—'}
                         </strong>
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-muted">
                         Volume:{' '}
-                        <strong className="text-slate-100">{selectedAsset.volumeDisplay}</strong>
+                        <strong className="text-text">{selectedAsset.volumeDisplay}</strong>
                     </div>
                 </div>
             </div>
 
             {/* TOOLBAR: 1m..ALL + Zoom (+/-) + Torna al live + Linea/Candele */}
-            <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-white/[0.06]">
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-line">
                 <div className="flex items-center gap-1 font-mono overflow-x-auto no-scrollbar max-w-full">
                     {TIMEFRAMES.map((tf) => (
                         <button
@@ -1226,8 +1233,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             onClick={() => setTimeframe(tf)}
                             className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer shrink-0 ${
                                 timeframe === tf
-                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15] shadow-[0_0_12px_rgba(245,158,11,0.16)]'
-                                    : 'bg-[#0B101B]/60 border-white/[0.08] text-slate-300 hover:text-white'
+                                    ? 'bg-raised border-muted/50 text-text'
+                                    : 'bg-bg border-line text-muted hover:text-text'
                             }`}
                         >
                             {tf}
@@ -1236,11 +1243,11 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
+                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-bg border border-line font-mono">
                         <button
                             type="button"
                             onClick={() => controlsRef.current?.zoomIn()}
-                            className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+                            className="p-1.5 rounded-md text-muted hover:text-text hover:bg-raised transition cursor-pointer"
                             title="Zoom avanti (+)"
                             aria-label="Zoom avanti"
                         >
@@ -1249,7 +1256,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         <button
                             type="button"
                             onClick={() => controlsRef.current?.zoomOut()}
-                            className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+                            className="p-1.5 rounded-md text-muted hover:text-text hover:bg-raised transition cursor-pointer"
                             title="Zoom indietro (-)"
                             aria-label="Zoom indietro"
                         >
@@ -1260,8 +1267,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             onClick={() => controlsRef.current?.scrollToLive()}
                             className={`px-2 py-1 rounded-md text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
                                 meta.isViewingHistory
-                                    ? 'bg-[#F59E0B]/20 border-[#F59E0B]/65 text-[#FACC15] animate-pulse'
-                                    : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.08]'
+                                    ? 'bg-raised border-muted/50 text-text animate-pulse'
+                                    : 'border-transparent text-muted hover:text-text hover:bg-raised'
                             }`}
                             title="Torna all'ultima candela"
                         >
@@ -1270,14 +1277,14 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         </button>
                     </div>
 
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0B101B]/80 border border-white/[0.1] font-mono">
+                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-bg border border-line font-mono">
                         <button
                             type="button"
                             onClick={() => setChartMode('LINE')}
                             className={`px-2 py-1 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
                                 chartMode === 'LINE'
-                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
-                                    : 'border-transparent text-slate-300 hover:text-white'
+                                    ? 'bg-raised border-muted/50 text-text'
+                                    : 'border-transparent text-muted hover:text-text'
                             }`}
                         >
                             <LineChartIcon className="w-3.5 h-3.5" />
@@ -1288,8 +1295,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                             onClick={() => setChartMode('CANDLE')}
                             className={`px-2 py-1 rounded-md text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
                                 chartMode === 'CANDLE'
-                                    ? 'bg-[#F59E0B]/15 border-[#F59E0B]/65 text-[#FACC15]'
-                                    : 'border-transparent text-slate-300 hover:text-white'
+                                    ? 'bg-raised border-muted/50 text-text'
+                                    : 'border-transparent text-muted hover:text-text'
                             }`}
                         >
                             <CandlestickChart className="w-3.5 h-3.5" />
@@ -1323,8 +1330,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     onClick={() => onSelectDirection('LONG')}
                     className={`h-12 rounded-xl font-sans font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                         direction === 'LONG'
-                            ? 'bg-[#10B981] hover:bg-[#059669] text-white border-[#10B981] shadow-[0_4px_22px_rgba(16,185,129,0.34)]'
-                            : 'bg-[#10B981]/20 hover:bg-[#10B981]/30 text-[#10B981] border-[#10B981]/45'
+                            ? 'bg-positive hover:bg-positive/90 text-on-primary border-positive'
+                            : 'bg-positive/[0.06] hover:bg-raised text-positive border-positive/30'
                     }`}
                 >
                     <TrendingUp className="w-4 h-4" />
@@ -1336,8 +1343,8 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     onClick={() => onSelectDirection('SHORT')}
                     className={`h-12 rounded-xl font-sans font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                         direction === 'SHORT'
-                            ? 'bg-[#EF4444] hover:bg-[#DC2626] text-white border-[#EF4444] shadow-[0_4px_22px_rgba(239,68,68,0.34)]'
-                            : 'bg-[#EF4444]/20 hover:bg-[#EF4444]/30 text-[#EF4444] border-[#EF4444]/45'
+                            ? 'bg-negative hover:bg-negative/90 text-on-primary border-negative'
+                            : 'bg-negative/[0.06] hover:bg-raised text-negative border-negative/30'
                     }`}
                 >
                     <TrendingDown className="w-4 h-4" />
@@ -1348,34 +1355,34 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
             {/* BOTTOM QUICK TOOLS STRIP: OPEN POSITIONS + VOICE-TO-TRADE + CARICA SCREENSHOT */}
             {!isChartFullscreen && (
-            <div className="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] font-mono">
+            <div className="pt-3 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] font-mono">
                 <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
                         OPEN POSITIONS &amp; QUICK TOOLS
                     </span>
-                    <span className="text-slate-600 hidden sm:inline">|</span>
-                    <span className="text-slate-300">
+                    <span className="text-muted hidden sm:inline">|</span>
+                    <span className="text-muted">
                         Posizioni Aperte:{' '}
-                        <strong className="text-white">{openPositionsCount}</strong>
+                        <strong className="text-text">{openPositionsCount}</strong>
                         {openPositionSummary ? (
-                            <span className="text-slate-400 ml-1.5">({openPositionSummary})</span>
+                            <span className="text-muted ml-1.5">({openPositionSummary})</span>
                         ) : null}
                     </span>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] text-slate-400 hidden sm:inline">Strumenti:</span>
+                    <span className="text-[10px] text-muted hidden sm:inline">Strumenti:</span>
                     <button
                         type="button"
                         onClick={onVoiceToggle}
                         disabled={isProcessingVoice}
                         className={`px-2.5 py-1.5 rounded-lg border text-[10px] font-bold uppercase inline-flex items-center gap-1.5 transition cursor-pointer ${
                             isListening
-                                ? 'bg-[#EF4444]/20 border-[#EF4444] text-[#EF4444] animate-pulse'
-                                : 'bg-[#0B101B]/80 hover:bg-white/[0.08] border-white/[0.14] hover:border-[#F59E0B]/60 text-slate-200 hover:text-white'
+                                ? 'bg-negative/[0.06] border-negative/30 text-negative animate-pulse'
+                                : 'bg-bg hover:bg-raised border-line hover:border-muted/50 text-text hover:text-text'
                         }`}
                     >
-                        <Mic className="w-3.5 h-3.5 text-[#FACC15]" />
+                        <Mic className="w-3.5 h-3.5 text-text" />
                         <span>
                             {isListening
                                 ? 'STOP VOCE'
@@ -1389,9 +1396,9 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         type="button"
                         onClick={onTriggerScreenshot}
                         disabled={isUploadingOcr}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#0B101B]/80 hover:bg-white/[0.08] border border-white/[0.14] hover:border-[#F59E0B]/60 text-[10px] font-bold uppercase text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-bg hover:bg-raised border border-line hover:border-muted/50 text-[10px] font-bold uppercase text-text hover:text-text inline-flex items-center gap-1.5 transition cursor-pointer"
                     >
-                        <Camera className="w-3.5 h-3.5 text-[#FACC15]" />
+                        <Camera className="w-3.5 h-3.5 text-text" />
                         <span>{isUploadingOcr ? 'OCR...' : 'CARICA SCREENSHOT'}</span>
                     </button>
 
@@ -1399,7 +1406,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                         <button
                             type="button"
                             onClick={onClearScreenshot}
-                            className="p-1 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 hover:text-white cursor-pointer"
+                            className="p-1 rounded-md bg-negative/[0.06] border border-negative/30 text-negative hover:text-text cursor-pointer"
                             title="Rimuovi screenshot"
                         >
                             <X className="w-3 h-3" />
@@ -1413,7 +1420,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
 
     if (isChartFullscreen && typeof document !== 'undefined') {
         return createPortal(
-            <div className="fixed inset-0 z-[9990] bg-[#06080D] p-3 sm:p-4 flex flex-col animate-in fade-in duration-150">
+            <div className="fixed inset-0 z-[9990] bg-bg p-3 sm:p-4 flex flex-col animate-in fade-in duration-150">
                 {chartSection}
             </div>,
             document.body

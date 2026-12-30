@@ -19,7 +19,6 @@ import {
     CandlestickSeries,
     AreaSeries,
     HistogramSeries,
-    ColorType,
     CrosshairMode,
     LineStyle,
     type IChartApi,
@@ -42,6 +41,8 @@ import {
     RefreshCw,
     Database
 } from 'lucide-react';
+import { areaColors, candleColors, chartFrameColors, volumeColor } from '../../lib/chartTheme';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { AtlasLiveAsset } from '../../types/atlas';
 import { useTradeStore } from '../../store/useTradeStore';
 import { marketWebSocketService, MarketTick } from '../../services/marketWebSocketService';
@@ -101,32 +102,32 @@ function getSourceBadge(
     if (isLoading && !hasCandles) {
         return {
             label: 'SYNC FEED...',
-            dot: 'bg-[#F59E0B]',
-            pill: 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FACC15]',
+            dot: 'bg-primary',
+            pill: 'bg-raised border-muted/50 text-text',
             pulse: true
         };
     }
     if (source === 'error' || (!isLoading && !hasCandles)) {
         return {
             label: 'ERRORE FEED',
-            dot: 'bg-[#EF4444]',
-            pill: 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]',
+            dot: 'bg-negative',
+            pill: 'bg-negative/[0.06] border-negative/30 text-negative',
             pulse: false
         };
     }
     if (source === 'cache') {
         return {
             label: marketStatus === 'closed' ? 'CHIUSO • CACHE' : 'CACHE',
-            dot: 'bg-[#F59E0B]',
-            pill: 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FACC15]',
+            dot: 'bg-primary',
+            pill: 'bg-raised border-muted/50 text-text',
             pulse: false
         };
     }
     if (marketStatus === 'closed') {
         return {
             label: 'CHIUSO • Ultima seduta',
-            dot: 'bg-slate-400',
-            pill: 'bg-slate-500/15 border-slate-400/35 text-slate-300',
+            dot: 'bg-muted',
+            pill: 'bg-raised border-line text-muted',
             pulse: false
         };
     }
@@ -142,8 +143,8 @@ function getSourceBadge(
     };
     return {
         label: source ? labelMap[source] : 'LIVE',
-        dot: 'bg-[#10B981]',
-        pill: 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]',
+        dot: 'bg-primary',
+        pill: 'bg-raised border-muted/50 text-text',
         pulse: true
     };
 }
@@ -260,14 +261,13 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 );
             }
 
+            const upVol = volumeColor(true);
+            const downVol = volumeColor(false);
             volSeries.setData(
                 bars.map((b) => ({
                     time: b.time as UTCTimestamp,
                     value: b.volume || 0,
-                    color:
-                        b.close >= b.open
-                            ? 'rgba(16, 185, 129, 0.28)'
-                            : 'rgba(239, 68, 68, 0.28)'
+                    color: b.close >= b.open ? upVol : downVol
                 }))
             );
 
@@ -343,40 +343,35 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
         const container = chartContainerRef.current;
         if (!container) return;
 
+        const frame = chartFrameColors();
         const chart = createChart(container, {
             width: Math.max(260, container.clientWidth),
             height: 290,
             layout: {
-                background: { type: ColorType.Solid, color: '#050810' },
-                textColor: '#94A3B8',
+                ...frame.layout,
                 fontFamily: 'JetBrains Mono, ui-monospace, monospace',
                 fontSize: 10
             },
-            grid: {
-                vertLines: { color: 'rgba(255, 255, 255, 0.04)' },
-                horzLines: { color: 'rgba(255, 255, 255, 0.05)' }
-            },
+            grid: frame.grid,
             crosshair: {
                 mode: CrosshairMode.Normal,
                 vertLine: {
-                    color: 'rgba(245, 158, 11, 0.55)',
+                    ...frame.crosshair.vertLine,
                     width: 1,
-                    style: LineStyle.Dashed,
-                    labelBackgroundColor: '#1E293B'
+                    style: LineStyle.Dashed
                 },
                 horzLine: {
-                    color: 'rgba(245, 158, 11, 0.55)',
+                    ...frame.crosshair.horzLine,
                     width: 1,
-                    style: LineStyle.Dashed,
-                    labelBackgroundColor: '#F59E0B'
+                    style: LineStyle.Dashed
                 }
             },
             rightPriceScale: {
-                borderColor: 'rgba(255, 255, 255, 0.08)',
+                borderColor: frame.rightPriceScale.borderColor,
                 scaleMargins: { top: 0.08, bottom: 0.22 }
             },
             timeScale: {
-                borderColor: 'rgba(255, 255, 255, 0.08)',
+                borderColor: frame.rightPriceScale.borderColor,
                 timeVisible: true,
                 secondsVisible: false,
                 rightOffset: 6
@@ -403,17 +398,12 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
         const mainSeries =
             chartMode === 'CANDLE'
                 ? chart.addSeries(CandlestickSeries, {
-                      upColor: '#10B981',
-                      downColor: '#EF4444',
-                      wickUpColor: '#10B981',
-                      wickDownColor: '#EF4444',
+                      ...candleColors(),
                       borderVisible: false,
                       priceFormat
                   })
                 : chart.addSeries(AreaSeries, {
-                      lineColor: '#10B981',
-                      topColor: 'rgba(16, 185, 129, 0.30)',
-                      bottomColor: 'rgba(16, 185, 129, 0.0)',
+                      ...areaColors(),
                       lineWidth: 2,
                       priceFormat
                   });
@@ -467,6 +457,22 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
             volSeriesRef.current = null;
         };
     }, [asset?.id, asset?.symbol, chartMode, dec, applySeriesData, loadOlderHistory]);
+
+    // Recolour the live chart on a tone change: same chart, data, zoom and position
+    const theme = useSettingsStore((s) => s.theme);
+    useEffect(() => {
+        const chart = chartApiRef.current;
+        if (!chart) return;
+        const range = chart.timeScale().getVisibleLogicalRange();
+        chart.applyOptions(chartFrameColors());
+        mainSeriesRef.current?.applyOptions(
+            chartModeRef.current === 'CANDLE' ? candleColors() : areaColors()
+        );
+        if (candlesRef.current.length > 0) {
+            applySeriesData(candlesRef.current, false);
+            if (range) chart.timeScale().setVisibleLogicalRange(range);
+        }
+    }, [theme, applySeriesData]);
 
     // Fetch 100% REAL candles whenever asset / timeframe / manual reload changes
     useEffect(() => {
@@ -718,7 +724,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
     return (
         <div
-            className="fixed inset-0 z-[140] bg-[#03060E]/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+            className="fixed inset-0 z-[140] bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
             onClick={onClose}
         >
             <motion.div
@@ -726,17 +732,17 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-3xl max-h-[94dvh] bg-[#0B101B]/95 backdrop-blur-2xl border-t sm:border border-white/15 rounded-t-3xl sm:rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-white"
+                className="w-full max-w-3xl max-h-[94dvh] bg-bg border-t sm:border border-line rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden text-text"
             >
                 {/* 1. TOP CONTROLS BAR: Ticker, Asset Name, Honest Badge, TF, Candele/Linea, Close */}
-                <div className="px-4 sm:px-5 py-3.5 bg-[#070B14]/95 border-b border-white/10 space-y-2.5 shrink-0">
+                <div className="px-4 sm:px-5 py-3.5 bg-bg border-b border-line space-y-2.5 shrink-0">
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-base sm:text-lg font-black font-mono text-white">
+                                <span className="text-base sm:text-lg font-black font-mono text-text">
                                     {asset.symbol}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded bg-white/[0.07] text-[9px] font-mono font-bold text-slate-300 uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-raised text-[9px] font-mono font-bold text-muted uppercase">
                                     {asset.category}
                                 </span>
                                 <span
@@ -750,13 +756,13 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     {badge.label}
                                 </span>
                                 {isLoadingMore && (
-                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-mono text-slate-300">
-                                        <Database className="w-2.5 h-2.5 animate-spin text-[#FACC15]" />
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-raised/50 text-[9px] font-mono text-muted">
+                                        <Database className="w-2.5 h-2.5 animate-spin text-text" />
                                         Storico...
                                     </span>
                                 )}
                             </div>
-                            <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                            <p className="text-[11px] text-muted truncate mt-0.5">
                                 {asset.name}
                                 {countryLabel ? ` · ${countryLabel}` : ''}
                             </p>
@@ -767,10 +773,10 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 <div
                                     className={`text-base sm:text-xl font-black tabular-nums transition-colors duration-200 ${
                                         priceFlash === 'up'
-                                            ? 'text-[#10B981]'
+                                            ? 'text-positive'
                                             : priceFlash === 'down'
-                                            ? 'text-[#EF4444]'
-                                            : 'text-white'
+                                            ? 'text-negative'
+                                            : 'text-text'
                                     }`}
                                 >
                                     {formatNum(displayedPrice, dec, asset.unit)}
@@ -778,7 +784,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 {displayedPrice > 0 && (
                                     <div
                                         className={`text-[10px] font-bold tabular-nums inline-flex items-center gap-0.5 ${
-                                            changePct >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'
+                                            changePct >= 0 ? 'text-positive' : 'text-negative'
                                         }`}
                                     >
                                         {changePct >= 0 ? (
@@ -798,7 +804,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 type="button"
                                 onClick={onClose}
                                 aria-label="Chiudi modale ordine"
-                                className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 border border-white/10 text-slate-300 hover:text-rose-400 flex items-center justify-center transition cursor-pointer"
+                                className="w-9 h-9 rounded-xl bg-raised/50 hover:bg-raised border border-line text-muted hover:text-negative flex items-center justify-center transition cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -815,8 +821,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     onClick={() => setTimeframe(tf)}
                                     className={`px-2 py-1 rounded-lg text-[10px] font-black transition cursor-pointer shrink-0 ${
                                         timeframe === tf
-                                            ? 'bg-[#F59E0B] text-[#050A08] shadow-sm shadow-[#F59E0B]/30'
-                                            : 'bg-white/[0.04] text-slate-400 hover:text-white hover:bg-white/[0.08]'
+                                            ? 'bg-primary text-on-primary'
+                                            : 'bg-raised/50 text-muted hover:text-text hover:bg-raised'
                                     }`}
                                 >
                                     {tf}
@@ -829,7 +835,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 type="button"
                                 onClick={() => handleZoom(0.75)}
                                 title="Zoom In"
-                                className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                                className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text cursor-pointer"
                             >
                                 <ZoomIn className="w-3 h-3" />
                             </button>
@@ -837,7 +843,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 type="button"
                                 onClick={() => handleZoom(1.35)}
                                 title="Zoom Out"
-                                className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                                className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text cursor-pointer"
                             >
                                 <ZoomOut className="w-3 h-3" />
                             </button>
@@ -845,21 +851,21 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 type="button"
                                 onClick={() => setReloadNonce((n) => n + 1)}
                                 title="Ricarica candele reali"
-                                className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                                className="p-1.5 rounded-lg bg-raised/50 hover:bg-raised border border-line text-muted hover:text-text cursor-pointer"
                             >
                                 <RefreshCw
-                                    className={`w-3 h-3 ${isLoading ? 'animate-spin text-[#FACC15]' : ''}`}
+                                    className={`w-3 h-3 ${isLoading ? 'animate-spin text-text' : ''}`}
                                 />
                             </button>
 
-                            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.04] border border-white/10">
+                            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-raised/50 border border-line">
                                 <button
                                     type="button"
                                     onClick={() => setChartMode('CANDLE')}
                                     className={`px-2 py-1 rounded-md text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
                                         chartMode === 'CANDLE'
-                                            ? 'bg-[#F59E0B]/20 text-[#FACC15]'
-                                            : 'text-slate-400 hover:text-white'
+                                            ? 'bg-raised text-text'
+                                            : 'text-muted hover:text-text'
                                     }`}
                                 >
                                     <CandlestickChart className="w-3 h-3" />
@@ -870,8 +876,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     onClick={() => setChartMode('LINE')}
                                     className={`px-2 py-1 rounded-md text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
                                         chartMode === 'LINE'
-                                            ? 'bg-[#F59E0B]/20 text-[#FACC15]'
-                                            : 'text-slate-400 hover:text-white'
+                                            ? 'bg-raised text-text'
+                                            : 'text-muted hover:text-text'
                                     }`}
                                 >
                                     <Activity className="w-3 h-3" />
@@ -885,7 +891,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                 {/* Scrollable Body (Always-Mounted Chart + Directional Buttons + Inline Form) */}
                 <div className="flex-1 overflow-y-auto">
                     {/* 2. ALWAYS-MOUNTED INTERACTIVE LIGHTWEIGHT-CHARTS v5 CANVAS (ZERO BLOCKING OVERLAYS) */}
-                    <div className="relative w-full h-[290px] min-w-0 bg-[#050810] border-b border-white/10">
+                    <div className="relative w-full h-[290px] min-w-0 bg-bg border-b border-line">
                         <div
                             ref={chartContainerRef}
                             className="w-full h-full"
@@ -893,25 +899,25 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
                         {/* OHLC Crosshair HUD */}
                         {hoveredCandle && (
-                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2.5 py-1 rounded-lg bg-[#0B101B]/95 border border-white/15 text-[10px] font-mono text-slate-300 flex items-center gap-2.5 shadow-lg tabular-nums">
+                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2.5 py-1 rounded-lg bg-bg border border-line text-[10px] font-mono text-muted flex items-center gap-2.5 tabular-nums">
                                 <span>
-                                    O <strong className="text-white">{hoveredCandle.open.toFixed(dec)}</strong>
+                                    O <strong className="text-text">{hoveredCandle.open.toFixed(dec)}</strong>
                                 </span>
                                 <span>
-                                    H <strong className="text-[#10B981]">{hoveredCandle.high.toFixed(dec)}</strong>
+                                    H <strong className="text-positive">{hoveredCandle.high.toFixed(dec)}</strong>
                                 </span>
                                 <span>
-                                    L <strong className="text-[#EF4444]">{hoveredCandle.low.toFixed(dec)}</strong>
+                                    L <strong className="text-negative">{hoveredCandle.low.toFixed(dec)}</strong>
                                 </span>
                                 <span>
-                                    C <strong className="text-white">{hoveredCandle.close.toFixed(dec)}</strong>
+                                    C <strong className="text-text">{hoveredCandle.close.toFixed(dec)}</strong>
                                 </span>
                             </div>
                         )}
 
                         {/* Non-blocking subtle hint when intraday pan-left history is available */}
                         {hasMoreHistory && isChartIntraday(timeframe) && candles.length > 0 && !hoveredCandle && (
-                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2 py-0.5 rounded bg-[#0B101B]/80 border border-white/10 text-[9px] font-mono text-slate-400">
+                            <div className="pointer-events-none absolute top-2 left-3 z-10 px-2 py-0.5 rounded bg-bg border border-line text-[9px] font-mono text-muted">
                                 ← Trascina a sinistra per caricare storico
                             </div>
                         )}
@@ -925,8 +931,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 onClick={() => handleSelectSide('LONG')}
                                 className={`h-12 rounded-2xl font-mono text-xs sm:text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                                     selectedSide === 'LONG'
-                                        ? 'bg-[#10B981] text-[#050A08] border-[#10B981] shadow-[0_0_24px_rgba(16,185,129,0.35)]'
-                                        : 'bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#10B981] border-[#10B981]/40'
+                                        ? 'bg-positive text-on-primary border-positive'
+                                        : 'bg-positive/[0.06] hover:bg-raised text-positive border-positive/30'
                                 }`}
                             >
                                 <ArrowUpRight className="w-4 h-4" />
@@ -938,8 +944,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 onClick={() => handleSelectSide('SHORT')}
                                 className={`h-12 rounded-2xl font-mono text-xs sm:text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                                     selectedSide === 'SHORT'
-                                        ? 'bg-[#EF4444] text-white border-[#EF4444] shadow-[0_0_24px_rgba(239,68,68,0.35)]'
-                                        : 'bg-[#EF4444]/15 hover:bg-[#EF4444]/25 text-[#EF4444] border-[#EF4444]/40'
+                                        ? 'bg-negative text-on-primary border-negative'
+                                        : 'bg-negative/[0.06] hover:bg-raised text-negative border-negative/30'
                                 }`}
                             >
                                 <ArrowDownRight className="w-4 h-4" />
@@ -957,15 +963,15 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                     exit={{ opacity: 0, y: -6 }}
                                     transition={{ duration: 0.2 }}
                                     onSubmit={handleAddTrade}
-                                    className="p-4 rounded-2xl bg-[#070B14]/90 border border-white/10 space-y-3.5 font-mono"
+                                    className="p-4 rounded-2xl bg-bg border border-line space-y-3.5 font-mono"
                                 >
-                                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                                        <span className="text-[11px] font-black uppercase text-white flex items-center gap-2">
+                                    <div className="flex items-center justify-between border-b border-line pb-2">
+                                        <span className="text-[11px] font-black uppercase text-text flex items-center gap-2">
                                             <span
                                                 className={`px-2 py-0.5 rounded text-[10px] ${
                                                     selectedSide === 'LONG'
-                                                        ? 'bg-[#10B981]/20 text-[#10B981]'
-                                                        : 'bg-[#EF4444]/20 text-[#EF4444]'
+                                                        ? 'bg-positive/[0.06] text-positive'
+                                                        : 'bg-negative/[0.06] text-negative'
                                                 }`}
                                             >
                                                 {selectedSide}
@@ -973,7 +979,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                             <span>Ordine Inline · {asset.symbol}</span>
                                         </span>
                                         {rrPreview?.rrLabel && (
-                                            <span className="text-[10px] font-black text-cyan-300 bg-cyan-500/15 px-2 py-0.5 rounded">
+                                            <span className="text-[10px] font-black text-text bg-raised px-2 py-0.5 rounded">
                                                 R:R {rrPreview.rrLabel}
                                             </span>
                                         )}
@@ -981,7 +987,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                                         <div className="space-y-1">
-                                            <label className="text-[10px] uppercase text-slate-400 font-bold block">
+                                            <label className="text-[10px] uppercase text-muted font-bold block">
                                                 Prezzo Entrata
                                             </label>
                                             <input
@@ -990,13 +996,13 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                 value={entryInput}
                                                 onChange={(e) => setEntryInput(e.target.value)}
                                                 placeholder={livePrice > 0 ? livePrice.toFixed(dec) : '0.00'}
-                                                className="w-full h-10 px-3 rounded-xl bg-[#0B101B] border border-white/10 text-white font-bold tabular-nums focus:border-[#10B981] outline-none"
+                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-line text-text font-bold tabular-nums focus:border-primary outline-none"
                                                 required
                                             />
                                         </div>
 
                                         <div className="space-y-1">
-                                            <label className="text-[10px] uppercase text-slate-400 font-bold block">
+                                            <label className="text-[10px] uppercase text-muted font-bold block">
                                                 Size / Lotti
                                             </label>
                                             <input
@@ -1005,13 +1011,13 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                 value={qtyInput}
                                                 onChange={(e) => setQtyInput(e.target.value)}
                                                 placeholder="1.0"
-                                                className="w-full h-10 px-3 rounded-xl bg-[#0B101B] border border-white/10 text-white font-bold tabular-nums focus:border-[#10B981] outline-none"
+                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-line text-text font-bold tabular-nums focus:border-primary outline-none"
                                                 required
                                             />
                                         </div>
 
                                         <div className="space-y-1">
-                                            <label className="text-[10px] uppercase text-rose-400 font-bold block">
+                                            <label className="text-[10px] uppercase text-negative font-bold block">
                                                 Stop Loss (SL)
                                             </label>
                                             <input
@@ -1026,12 +1032,12 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                             : (livePrice * 1.015).toFixed(dec)
                                                         : '—'
                                                 }
-                                                className="w-full h-10 px-3 rounded-xl bg-[#0B101B] border border-white/10 text-white font-bold tabular-nums focus:border-rose-400 outline-none"
+                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-line text-text font-bold tabular-nums focus:border-primary outline-none"
                                             />
                                         </div>
 
                                         <div className="space-y-1">
-                                            <label className="text-[10px] uppercase text-emerald-400 font-bold block">
+                                            <label className="text-[10px] uppercase text-positive font-bold block">
                                                 Take Profit (TP)
                                             </label>
                                             <input
@@ -1046,14 +1052,14 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                             : (livePrice * 0.97).toFixed(dec)
                                                         : '—'
                                                 }
-                                                className="w-full h-10 px-3 rounded-xl bg-[#0B101B] border border-white/10 text-white font-bold tabular-nums focus:border-emerald-400 outline-none"
+                                                className="w-full h-10 px-3 rounded-xl bg-bg border border-line text-text font-bold tabular-nums focus:border-primary outline-none"
                                             />
                                         </div>
                                     </div>
 
                                     {/* Leverage Selector */}
                                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                                        <span className="text-[10px] uppercase text-slate-400 font-bold">
+                                        <span className="text-[10px] uppercase text-muted font-bold">
                                             Leva Operativa
                                         </span>
                                         <div className="flex items-center gap-1 flex-wrap">
@@ -1064,8 +1070,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                                     onClick={() => setLeverage(lev)}
                                                     className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition cursor-pointer ${
                                                         leverage === lev
-                                                            ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50'
-                                                            : 'bg-white/[0.04] text-slate-400 border border-white/10 hover:text-white'
+                                                            ? 'bg-raised text-text border border-muted/50'
+                                                            : 'bg-raised/50 text-muted border border-line hover:text-text'
                                                     }`}
                                                 >
                                                     {lev}
@@ -1076,7 +1082,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
 
                                     {/* Notes / Setup */}
                                     <div className="space-y-1">
-                                        <label className="text-[10px] uppercase text-slate-400 font-bold block">
+                                        <label className="text-[10px] uppercase text-muted font-bold block">
                                             Note / Setup
                                         </label>
                                         <input
@@ -1084,7 +1090,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                             value={notesInput}
                                             onChange={(e) => setNotesInput(e.target.value)}
                                             placeholder="Es. Breakout su catalizzatore macro / retest supporto"
-                                            className="w-full h-10 px-3 rounded-xl bg-[#0B101B] border border-white/10 text-xs text-white focus:border-cyan-400 outline-none font-sans"
+                                            className="w-full h-10 px-3 rounded-xl bg-bg border border-line text-xs text-text focus:border-primary outline-none font-sans"
                                         />
                                     </div>
 
@@ -1093,8 +1099,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                         <div
                                             className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
                                                 confirmationBanner.startsWith('✓')
-                                                    ? 'bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981]'
-                                                    : 'bg-rose-500/15 border border-rose-500/40 text-rose-300'
+                                                    ? 'bg-raised border border-muted/50 text-text'
+                                                    : 'bg-negative/[0.06] border border-negative/30 text-negative'
                                             }`}
                                         >
                                             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1107,8 +1113,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                         disabled={isSaving}
                                         className={`w-full h-12 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] ${
                                             selectedSide === 'LONG'
-                                                ? 'bg-[#10B981] hover:bg-[#059669] text-[#050A08] shadow-lg shadow-[#10B981]/25'
-                                                : 'bg-[#EF4444] hover:bg-[#DC2626] text-white shadow-lg shadow-[#EF4444]/25'
+                                                ? 'bg-positive hover:bg-positive/90 text-on-primary'
+                                                : 'bg-negative hover:bg-negative/90 text-on-primary'
                                         }`}
                                     >
                                         <Zap className="w-4 h-4" />

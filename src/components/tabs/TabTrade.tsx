@@ -810,7 +810,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
     const isCryptoWsLive = selectedAsset.category === 'CRYPTO' && isTradeWsConnected();
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-28 md:pb-8 flex flex-col gap-4 text-white select-none overflow-x-hidden">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-5 pb-28 md:pb-8 flex flex-col gap-4 text-text select-none overflow-x-hidden">
             {/* Hidden file input for OCR screenshot upload */}
             <input
                 ref={fileInputRef}
@@ -822,12 +822,12 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
             {/* ATLAS Preselected Asset Banner */}
             {preselectedTradeAsset && (
-                <div className="w-full px-4 py-2.5 rounded-xl bg-[#131B2E]/90 border border-[#F59E0B]/45 flex items-center justify-between gap-2 text-xs font-mono">
+                <div className="w-full px-4 py-2.5 rounded-xl bg-surface border border-line flex items-center justify-between gap-2 text-xs font-mono">
                     <div className="flex items-center gap-2 min-w-0">
-                        <Globe className="w-4 h-4 text-[#FACC15] shrink-0" />
-                        <span className="truncate text-slate-200">
-                            Asset importato da <strong className="text-[#FACC15]">ATLAS</strong> —{' '}
-                            <strong className="text-white">{preselectedTradeAsset.symbol}</strong>
+                        <Globe className="w-4 h-4 text-text shrink-0" />
+                        <span className="truncate text-text">
+                            Asset importato da <strong className="text-text">ATLAS</strong> —{' '}
+                            <strong className="text-text">{preselectedTradeAsset.symbol}</strong>
                             {preselectedTradeAsset.sourceCountry
                                 ? ` (${preselectedTradeAsset.sourceCountry})`
                                 : ''}
@@ -837,7 +837,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                         <button
                             type="button"
                             onClick={onClearPreselectedAsset}
-                            className="p-1 rounded-md hover:bg-white/[0.08] text-slate-400 hover:text-white cursor-pointer"
+                            className="p-1 rounded-md hover:bg-raised text-muted hover:text-text cursor-pointer"
                             aria-label="Chiudi banner ATLAS"
                         >
                             <X className="w-3.5 h-3.5" />
@@ -848,7 +848,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
             {/* Status / Confirmation Toast */}
             {feedbackMessage && (
-                <div className="w-full px-4 py-2.5 rounded-xl bg-[#10B981]/15 border border-[#10B981]/45 flex items-center justify-between gap-3 text-xs font-mono text-[#10B981]">
+                <div className="w-full px-4 py-2.5 rounded-xl bg-raised border border-line flex items-center justify-between gap-3 text-xs font-mono text-text">
                     <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span className="font-bold">{feedbackMessage}</span>
@@ -857,7 +857,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                         <button
                             type="button"
                             onClick={() => setShowStoryModal(true)}
-                            className="px-2.5 py-1 rounded-lg bg-[#10B981] text-[#05100B] font-sans font-black text-[10px] uppercase transition hover:bg-[#059669] cursor-pointer flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-primary text-on-primary font-sans font-black text-[10px] uppercase transition hover:bg-primary/90 cursor-pointer flex items-center gap-1"
                         >
                             <Share2 className="w-3 h-3" />
                             <span>Story 9:16</span>
@@ -868,13 +868,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
             {/* Correlation of Doom Advisory */}
             {doomRisk.isAtRisk && doomRisk.pattern && (
-                <div className="w-full p-3 rounded-xl bg-amber-950/60 border border-amber-500/40 flex items-start gap-2.5 font-mono text-xs text-amber-300">
-                    <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5 animate-pulse" />
+                <div className="w-full p-3 rounded-xl bg-raised/50 border border-line flex items-start gap-2.5 font-mono text-xs text-text">
+                    <Flame className="w-4 h-4 text-text shrink-0 mt-0.5 animate-pulse" />
                     <div className="space-y-0.5">
-                        <span className="font-extrabold uppercase text-[10px] text-amber-400 block">
+                        <span className="font-extrabold uppercase text-[10px] text-text block">
                             CORRELATION OF DOOM ADVISORY:
                         </span>
-                        <p className="text-[11px] text-slate-200 leading-tight font-sans">
+                        <p className="text-[11px] text-text leading-tight font-sans">
                             {doomRisk.pattern.headline}. Gestisci con attenzione la size e il rischio.
                         </p>
                     </div>
@@ -923,15 +923,15 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
                     {/* EXPANDED VOICE TRANSCRIPT & AI PRE-TRADE CHECK (WHEN ACTIVE) */}
                     {(isListening || voiceTranscript || preTradeAudit) && (
-                        <div className="w-full p-4 rounded-xl bg-[#131B2E]/90 border border-white/[0.12] space-y-3 font-mono">
+                        <div className="w-full p-4 rounded-xl bg-surface border border-line space-y-3 font-mono">
                             <div className="flex items-center justify-between">
-                                <label className="text-[10px] uppercase font-bold text-[#FACC15] tracking-wider flex items-center gap-1.5">
-                                    <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
+                                <label className="text-[10px] uppercase font-bold text-text tracking-wider flex items-center gap-1.5">
+                                    <Sparkles className="w-3.5 h-3.5 text-text" />
                                     <span>VOICE-TO-TRADE • TRASCRIZIONE &amp; PRE-TRADE CHECK</span>
                                 </label>
                                 {isListening && (
-                                    <span className="text-[9px] font-bold text-[#10B981] animate-pulse flex items-center gap-1">
-                                        <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                                    <span className="text-[9px] font-bold text-text animate-pulse flex items-center gap-1">
+                                        <span className="w-2 h-2 rounded-full bg-primary" />
                                         In ascolto...
                                     </span>
                                 )}
@@ -942,7 +942,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 value={voiceTranscript}
                                 onChange={(e) => setVoiceTranscript(e.target.value)}
                                 placeholder="Detta o scrivi l'operazione (es. 'Long su SPX entrata 7300 stop 7250 target 7420')..."
-                                className="w-full p-3 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-white text-xs font-mono placeholder:text-slate-500 focus:border-[#F59E0B]/70 focus:outline-none resize-none"
+                                className="w-full p-3 rounded-lg bg-bg border border-line text-text text-xs font-mono placeholder:text-muted focus:border-primary focus:outline-none resize-none"
                             />
 
                             <div className="flex items-center gap-2">
@@ -950,7 +950,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                     type="button"
                                     onClick={handleApplyTranscript}
                                     disabled={!voiceTranscript.trim() || isProcessingVoice}
-                                    className="flex-1 py-2 px-3 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B101B] font-mono text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                                    className="flex-1 py-2 px-3 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-mono text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                                 >
                                     {isProcessingVoice ? (
                                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -965,7 +965,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                         setVoiceTranscript('');
                                         setPreTradeAudit(null);
                                     }}
-                                    className="py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-300 cursor-pointer"
+                                    className="py-2 px-3 rounded-lg bg-raised/50 hover:bg-raised text-xs text-muted cursor-pointer"
                                 >
                                     Pulisci
                                 </button>
@@ -976,21 +976,21 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 const isWarn =
                                     check.verdict !== 'APPROVATO' || check.risk_plan_violation;
                                 return (
-                                    <div className="p-3 rounded-lg bg-[#0B101B]/85 border border-white/[0.1] space-y-2 text-[11px]">
+                                    <div className="p-3 rounded-lg bg-bg border border-line space-y-2 text-[11px]">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                                            <span className="inline-flex items-center gap-1.5 font-bold text-text">
                                                 {isWarn ? (
-                                                    <ShieldAlert className="w-4 h-4 text-[#F59E0B]" />
+                                                    <ShieldAlert className="w-4 h-4 text-text" />
                                                 ) : (
-                                                    <ShieldCheck className="w-4 h-4 text-[#10B981]" />
+                                                    <ShieldCheck className="w-4 h-4 text-text" />
                                                 )}
                                                 <span>AI PRE-TRADE CHECK</span>
                                             </span>
-                                            <span className="px-2 py-0.5 rounded bg-white/[0.08] text-[9px] font-black text-[#FACC15]">
+                                            <span className="px-2 py-0.5 rounded bg-raised text-[9px] font-black text-text">
                                                 {check.verdict.replace('_', ' ')}
                                             </span>
                                         </div>
-                                        <p className="text-slate-300 font-sans">
+                                        <p className="text-muted font-sans">
                                             {check.atlas_macro_note}
                                         </p>
                                         {preTradeAudit.internal_reasoning &&
@@ -1001,7 +1001,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                         onClick={() =>
                                                             setShowPreTradeReasoning((v) => !v)
                                                         }
-                                                        className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-[#FACC15] cursor-pointer"
+                                                        className="inline-flex items-center gap-1 text-[10px] text-muted hover:text-text cursor-pointer"
                                                     >
                                                         <Cpu className="w-3 h-3" />
                                                         <span>
@@ -1011,11 +1011,11 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                         </span>
                                                     </button>
                                                     {showPreTradeReasoning && (
-                                                        <div className="mt-1.5 p-2 rounded bg-black/50 space-y-1 text-[10px] text-slate-300">
+                                                        <div className="mt-1.5 p-2 rounded bg-bg/50 space-y-1 text-[10px] text-muted">
                                                             {preTradeAudit.internal_reasoning.map(
                                                                 (step, idx) => (
                                                                     <div key={idx}>
-                                                                        <span className="text-[#FACC15] mr-1">
+                                                                        <span className="text-text mr-1">
                                                                             [{idx + 1}]
                                                                         </span>
                                                                         {step}
@@ -1037,13 +1037,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                 <div className="lg:col-span-4 w-full min-w-0 flex">
                     <form
                         onSubmit={handleFormSubmit}
-                        className="w-full rounded-xl bg-[#131B2E]/90 border border-white/[0.12] p-5 shadow-[0_10px_32px_rgba(0,0,0,0.38)] flex flex-col justify-between gap-4"
+                        className="w-full rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-4"
                     >
                         <div className="space-y-3.5">
                             {/* Ticket Header */}
                             <div className="flex items-center justify-between gap-2 pb-1">
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-white shrink-0">
+                                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-text shrink-0">
                                         NUOVA OPERAZIONE •
                                     </span>
                                     <input
@@ -1073,15 +1073,15 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                             }
                                         }}
                                         aria-label="Ticker strumento"
-                                        className="w-24 bg-transparent !bg-transparent !border-transparent focus:!border-[#F59E0B]/60 border rounded px-1 py-0.5 text-xs font-mono font-black text-white uppercase outline-none"
+                                        className="w-24 bg-transparent border-transparent focus:border-primary border rounded px-1 py-0.5 text-xs font-mono font-black text-text uppercase outline-none"
                                     />
                                 </div>
 
                                 <span
                                     className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase tracking-wider border shrink-0 ${
                                         direction === 'LONG'
-                                            ? 'bg-[#10B981]/15 border-[#10B981]/50 text-[#10B981]'
-                                            : 'bg-[#EF4444]/15 border-[#EF4444]/50 text-[#EF4444]'
+                                            ? 'bg-positive/[0.06] border-positive/30 text-positive'
+                                            : 'bg-negative/[0.06] border-negative/30 text-negative'
                                     }`}
                                 >
                                     {direction === 'LONG' ? 'BUY / LONG' : 'SELL / SHORT'}
@@ -1090,7 +1090,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
                             {/* 1. Tipo Ordine */}
                             <div className="space-y-1">
-                                <label className="text-[11px] font-medium text-slate-300 block">
+                                <label className="text-[11px] font-medium text-muted block">
                                     Tipo Ordine
                                 </label>
                                 <select
@@ -1098,7 +1098,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                     onChange={(e) =>
                                         setOrderType(e.target.value as 'MARKET' | 'LIMIT' | 'STOP')
                                     }
-                                    className="w-full h-10 px-3 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-medium text-white focus:border-[#F59E0B]/70 focus:outline-none transition"
+                                    className="w-full h-10 px-3 rounded-lg bg-bg border border-line text-xs font-medium text-text focus:border-primary focus:outline-none transition"
                                 >
                                     <option value="MARKET">A mercato (Market)</option>
                                     <option value="LIMIT">Limite (Limit)</option>
@@ -1108,7 +1108,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
                             {/* 2. Prezzo Entrata + Live Sync Pill */}
                             <div className="space-y-1">
-                                <label className="text-[11px] font-medium text-slate-300 block">
+                                <label className="text-[11px] font-medium text-muted block">
                                     Prezzo Entrata
                                 </label>
                                 <div className="relative flex items-center">
@@ -1118,7 +1118,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                         value={entryPrice}
                                         onChange={(e) => setEntryPrice(e.target.value)}
                                         placeholder="Prezzo reale..."
-                                        className="w-full h-10 pl-3 pr-24 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-sm font-mono font-bold text-white tabular-nums focus:border-[#10B981] focus:outline-none transition"
+                                        className="w-full h-10 pl-3 pr-24 rounded-lg bg-bg border border-line text-sm font-mono font-bold text-text tabular-nums focus:border-primary focus:outline-none transition"
                                     />
                                     <button
                                         type="button"
@@ -1132,15 +1132,15 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                         title="Sincronizza con ultimo prezzo reale"
                                         className={`absolute right-2 px-2 py-0.5 rounded-full border text-[9px] font-mono font-black inline-flex items-center gap-1 cursor-pointer transition ${
                                             activeMarketOpen
-                                                ? 'bg-[#10B981]/15 hover:bg-[#10B981]/25 border-[#10B981]/45 text-[#10B981]'
-                                                : 'bg-slate-700/60 hover:bg-slate-700 border-white/15 text-slate-200'
+                                                ? 'bg-raised hover:bg-raised border-muted/50 text-text'
+                                                : 'bg-raised hover:bg-raised border-line text-text'
                                         }`}
                                     >
                                         <span
                                             className={`w-1.5 h-1.5 rounded-full ${
                                                 activeMarketOpen
-                                                    ? 'bg-[#10B981] animate-pulse'
-                                                    : 'bg-[#FACC15]'
+                                                    ? 'bg-primary animate-pulse'
+                                                    : 'bg-muted'
                                             }`}
                                         />
                                         <span>
@@ -1157,7 +1157,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             {/* 3. Quantità + Leva */}
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-medium text-slate-300 block">
+                                    <label className="text-[11px] font-medium text-muted block">
                                         Quantità
                                     </label>
                                     <div className="relative flex items-center">
@@ -1167,13 +1167,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                             value={positionSize}
                                             onChange={(e) => setPositionSize(e.target.value)}
                                             placeholder="1.00"
-                                            className="w-full h-10 pl-3 pr-11 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-sm font-mono font-bold text-white tabular-nums focus:border-[#F59E0B]/70 focus:outline-none transition"
+                                            className="w-full h-10 pl-3 pr-11 rounded-lg bg-bg border border-line text-sm font-mono font-bold text-text tabular-nums focus:border-primary focus:outline-none transition"
                                         />
-                                        <span className="absolute right-2.5 text-[10px] font-mono font-bold text-slate-400 pointer-events-none">
+                                        <span className="absolute right-2.5 text-[10px] font-mono font-bold text-muted pointer-events-none">
                                             {selectedAsset.baseUnit}
                                         </span>
                                     </div>
-                                    <span className="text-[10px] font-mono text-slate-400 tabular-nums block">
+                                    <span className="text-[10px] font-mono text-muted tabular-nums block">
                                         {notionalTotal > 0 ? (
                                             <>
                                                 ({quotePrefix}
@@ -1199,13 +1199,13 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-medium text-slate-300 block">
+                                    <label className="text-[11px] font-medium text-muted block">
                                         Leva
                                     </label>
                                     <select
                                         value={leverage}
                                         onChange={(e) => setLeverage(Number(e.target.value))}
-                                        className="w-full h-10 px-2.5 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white focus:border-[#F59E0B]/70 focus:outline-none transition"
+                                        className="w-full h-10 px-2.5 rounded-lg bg-bg border border-line text-xs font-mono font-bold text-text focus:border-primary focus:outline-none transition"
                                     >
                                         <option value={1}>1x • Spot</option>
                                         <option value={5}>5x • Conservative</option>
@@ -1219,7 +1219,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             {/* 4. Stop Loss (SL) + Take Profit (TP) */}
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-medium text-slate-300 block">
+                                    <label className="text-[11px] font-medium text-muted block">
                                         Stop Loss (SL)
                                     </label>
                                     <div className="relative flex items-center">
@@ -1229,10 +1229,10 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                             value={stopLoss}
                                             onChange={(e) => setStopLoss(e.target.value)}
                                             placeholder="Opzionale"
-                                            className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white tabular-nums focus:border-[#EF4444] focus:outline-none transition"
+                                            className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-bg border border-line text-xs font-mono font-bold text-text tabular-nums focus:border-primary focus:outline-none transition"
                                         />
                                         {slDistancePct !== null && (
-                                            <span className="absolute right-2 text-[10px] font-mono font-bold text-[#EF4444] tabular-nums pointer-events-none">
+                                            <span className="absolute right-2 text-[10px] font-mono font-bold text-negative tabular-nums pointer-events-none">
                                                 ({slDistancePct > 0 ? '+' : ''}
                                                 {slDistancePct.toFixed(2)}%)
                                             </span>
@@ -1241,7 +1241,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[11px] font-medium text-slate-300 block">
+                                    <label className="text-[11px] font-medium text-muted block">
                                         Take Profit (TP)
                                     </label>
                                     <div className="relative flex items-center">
@@ -1251,10 +1251,10 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                             value={takeProfit}
                                             onChange={(e) => setTakeProfit(e.target.value)}
                                             placeholder="Opzionale"
-                                            className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs font-mono font-bold text-white tabular-nums focus:border-[#10B981] focus:outline-none transition"
+                                            className="w-full h-10 pl-2.5 pr-14 rounded-lg bg-bg border border-line text-xs font-mono font-bold text-text tabular-nums focus:border-primary focus:outline-none transition"
                                         />
                                         {tpDistancePct !== null && (
-                                            <span className="absolute right-2 text-[10px] font-mono font-bold text-[#10B981] tabular-nums pointer-events-none">
+                                            <span className="absolute right-2 text-[10px] font-mono font-bold text-text tabular-nums pointer-events-none">
                                                 ({tpDistancePct > 0 ? '+' : ''}
                                                 {tpDistancePct.toFixed(2)}%)
                                             </span>
@@ -1264,31 +1264,31 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             </div>
 
                             {/* 5. Calcolatore Risk / Reward */}
-                            <div className="p-3 rounded-xl bg-[#0B101B]/80 border border-white/[0.1] space-y-1.5 font-mono">
-                                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                                    <Calculator className="w-3.5 h-3.5 text-slate-300" />
+                            <div className="p-3 rounded-xl bg-bg border border-line space-y-1.5 font-mono">
+                                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-text">
+                                    <Calculator className="w-3.5 h-3.5 text-muted" />
                                     <span>CALCOLATORE RISK / REWARD</span>
                                 </div>
-                                <div className="text-[11px] text-slate-300 tabular-nums leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <div className="text-[11px] text-muted tabular-nums leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                     <span>
                                         R:R{' '}
-                                        <strong className="text-white">
+                                        <strong className="text-text">
                                             {riskReward || plannedRiskTarget.autoRR || '—'}
                                         </strong>
                                     </span>
-                                    <span className="text-slate-500">•</span>
+                                    <span className="text-muted">•</span>
                                     <span>
                                         Rischio:{' '}
-                                        <strong className="text-[#EF4444]">
+                                        <strong className="text-negative">
                                             {plannedRiskTarget.slRisk !== undefined
                                                 ? `${quotePrefix}${plannedRiskTarget.slRisk.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                                                 : '—'}
                                         </strong>
                                     </span>
-                                    <span className="text-slate-500">•</span>
+                                    <span className="text-muted">•</span>
                                     <span>
                                         Target:{' '}
-                                        <strong className="text-[#10B981]">
+                                        <strong className="text-text">
                                             {plannedRiskTarget.tpTarget !== undefined
                                                 ? `+${quotePrefix}${Math.abs(plannedRiskTarget.tpTarget).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                                                 : '—'}
@@ -1299,10 +1299,10 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
                             {/* 6. Margine Richiesto */}
                             <div className="space-y-0.5 font-mono">
-                                <span className="text-[11px] font-sans text-slate-400 block">
+                                <span className="text-[11px] font-sans text-muted block">
                                     Margine Richiesto
                                 </span>
-                                <div className="text-sm font-extrabold text-white tabular-nums">
+                                <div className="text-sm font-extrabold text-text tabular-nums">
                                     {marginRequired > 0 ? (
                                         <>
                                             {quotePrefix}
@@ -1310,7 +1310,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                 minimumFractionDigits: 2,
                                                 maximumFractionDigits: 2
                                             })}{' '}
-                                            <span className="text-xs font-normal text-slate-400">
+                                            <span className="text-xs font-normal text-muted">
                                                 ({marginPctOfTotal}% del totale)
                                             </span>
                                         </>
@@ -1322,7 +1322,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
 
                             {/* 7. Note / Setup */}
                             <div className="space-y-1">
-                                <label className="text-[11px] font-medium text-slate-300 block">
+                                <label className="text-[11px] font-medium text-muted block">
                                     Note / Setup
                                 </label>
                                 <textarea
@@ -1330,7 +1330,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
                                     placeholder="Descrivi setup, catalizzatore macro o livello chiave..."
-                                    className="w-full p-3 rounded-lg bg-[#0B101B]/85 border border-white/[0.12] text-xs text-white placeholder:text-slate-500 focus:border-[#F59E0B]/70 focus:outline-none transition resize-none leading-relaxed"
+                                    className="w-full p-3 rounded-lg bg-bg border border-line text-xs text-text placeholder:text-muted focus:border-primary focus:outline-none transition resize-none leading-relaxed"
                                 />
                             </div>
 
@@ -1339,7 +1339,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => setShowAdvancedFields((v) => !v)}
-                                    className="w-full py-1.5 px-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] text-[10px] font-mono font-bold text-slate-300 flex items-center justify-between cursor-pointer transition"
+                                    className="w-full py-1.5 px-2.5 rounded-lg bg-raised/50 hover:bg-raised border border-line text-[10px] font-mono font-bold text-muted flex items-center justify-between cursor-pointer transition"
                                 >
                                     <span>Opzioni Avanzate (Exit, PnL, Psicologia, Errori)</span>
                                     {showAdvancedFields ? (
@@ -1350,10 +1350,10 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                 </button>
 
                                 {showAdvancedFields && (
-                                    <div className="mt-2.5 p-3 rounded-xl bg-[#0B101B]/75 border border-white/[0.1] space-y-3 font-mono">
+                                    <div className="mt-2.5 p-3 rounded-xl bg-bg border border-line space-y-3 font-mono">
                                         <div className="grid grid-cols-2 gap-2">
                                             <div className="space-y-1">
-                                                <label className="text-[9px] text-slate-400 uppercase block">
+                                                <label className="text-[9px] text-muted uppercase block">
                                                     Exit Price (vuoto = aperta)
                                                 </label>
                                                 <input
@@ -1361,12 +1361,12 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                     inputMode="decimal"
                                                     value={exitPrice}
                                                     onChange={(e) => setExitPrice(e.target.value)}
-                                                    className="w-full h-9 px-2.5 rounded-lg bg-[#131B2E] border border-white/[0.1] text-xs text-white tabular-nums"
+                                                    className="w-full h-9 px-2.5 rounded-lg bg-surface border border-line text-xs text-text tabular-nums"
                                                     placeholder="Opzionale"
                                                 />
                                             </div>
                                             <div className="space-y-1">
-                                                <label className="text-[9px] text-slate-400 uppercase block">
+                                                <label className="text-[9px] text-muted uppercase block">
                                                     PnL Manuale ({baseCurrency.symbol})
                                                 </label>
                                                 <input
@@ -1374,12 +1374,12 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                     inputMode="decimal"
                                                     value={netPnlInput}
                                                     onChange={(e) => setNetPnlInput(e.target.value)}
-                                                    className="w-full h-9 px-2.5 rounded-lg bg-[#131B2E] border border-white/[0.1] text-xs text-white tabular-nums"
+                                                    className="w-full h-9 px-2.5 rounded-lg bg-surface border border-line text-xs text-text tabular-nums"
                                                     placeholder="Es. +350"
                                                 />
                                             </div>
                                             <div className="space-y-1">
-                                                <label className="text-[9px] text-slate-400 uppercase block">
+                                                <label className="text-[9px] text-muted uppercase block">
                                                     Fees ({baseCurrency.symbol})
                                                 </label>
                                                 <input
@@ -1387,18 +1387,18 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                     inputMode="decimal"
                                                     value={fees}
                                                     onChange={(e) => setFees(e.target.value)}
-                                                    className="w-full h-9 px-2.5 rounded-lg bg-[#131B2E] border border-white/[0.1] text-xs text-white tabular-nums"
+                                                    className="w-full h-9 px-2.5 rounded-lg bg-surface border border-line text-xs text-text tabular-nums"
                                                     placeholder="0.00"
                                                 />
                                             </div>
                                             <div className="space-y-1">
-                                                <label className="text-[9px] text-slate-400 uppercase block">
+                                                <label className="text-[9px] text-muted uppercase block">
                                                     Strategia
                                                 </label>
                                                 <select
                                                     value={strategy}
                                                     onChange={(e) => setStrategy(e.target.value)}
-                                                    className="w-full h-9 px-2 rounded-lg bg-[#131B2E] border border-white/[0.1] text-[11px] text-white"
+                                                    className="w-full h-9 px-2 rounded-lg bg-surface border border-line text-[11px] text-text"
                                                 >
                                                     {STRATEGY_OPTIONS.map((opt) => (
                                                         <option key={opt} value={opt}>
@@ -1410,8 +1410,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                         </div>
 
                                         {!isOpeningLivePosition && (
-                                            <div className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] flex items-center justify-between text-[10px]">
-                                                <span className="text-slate-400">
+                                            <div className="px-2.5 py-1.5 rounded-lg bg-raised/50 flex items-center justify-between text-[10px]">
+                                                <span className="text-muted">
                                                     {hasDirectPnl
                                                         ? 'PnL Diretto:'
                                                         : 'PnL Netto Stimato:'}
@@ -1419,8 +1419,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                 <strong
                                                     className={
                                                         calculatedPnl >= 0
-                                                            ? 'text-[#10B981]'
-                                                            : 'text-[#EF4444]'
+                                                            ? 'text-positive'
+                                                            : 'text-negative'
                                                     }
                                                 >
                                                     {formatMoney(calculatedPnl, true)} ({calculatedRoi}
@@ -1435,17 +1435,17 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                     {
                                                         id: 'CONFIDENCE',
                                                         icon: Smile,
-                                                        active: 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]'
+                                                        active: 'bg-raised text-text border-muted/50'
                                                     },
                                                     {
                                                         id: 'NEUTRAL',
                                                         icon: Meh,
-                                                        active: 'bg-sky-500/20 text-sky-300 border-sky-400'
+                                                        active: 'bg-raised text-text border-muted/50'
                                                     },
                                                     {
                                                         id: 'FEAR',
                                                         icon: Frown,
-                                                        active: 'bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]'
+                                                        active: 'bg-negative/[0.06] text-negative border-negative/30'
                                                     }
                                                 ] as const
                                             ).map((p) => {
@@ -1463,7 +1463,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                         className={`py-1.5 rounded-lg text-[10px] font-bold border flex items-center justify-center gap-1 cursor-pointer ${
                                                             psychology === p.id
                                                                 ? p.active
-                                                                : 'bg-white/[0.03] border-white/[0.08] text-slate-400'
+                                                                : 'bg-raised/50 border-line text-muted'
                                                         }`}
                                                     >
                                                         <PIcon className="w-3 h-3" />
@@ -1490,8 +1490,8 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                         }}
                                                         className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
                                                             isSelected
-                                                                ? 'bg-[#EF4444] text-white border-[#EF4444]'
-                                                                : 'bg-white/[0.03] text-slate-400 border-white/[0.08]'
+                                                                ? 'bg-negative text-on-primary border-negative'
+                                                                : 'bg-raised/50 text-muted border-line'
                                                         }`}
                                                     >
                                                         {err}
@@ -1509,10 +1509,10 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className={`w-full h-12 rounded-xl font-sans font-extrabold text-xs uppercase tracking-wider transition-all active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+                                className={`w-full h-12 rounded-xl font-sans font-extrabold text-xs uppercase tracking-wider transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer ${
                                     isSubmitting
-                                        ? 'bg-slate-800 text-slate-400 border border-white/10 cursor-wait'
-                                        : 'bg-[#10B981] hover:bg-[#059669] text-[#05100B] shadow-[0_6px_22px_rgba(16,185,129,0.28)]'
+                                        ? 'bg-raised text-muted border border-line cursor-wait'
+                                        : 'bg-primary hover:bg-primary/90 text-on-primary'
                                 }`}
                             >
                                 <span>
@@ -1521,7 +1521,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                         : 'AGGIUNGI TRADE • REGISTRA IN STORICO'}
                                 </span>
                             </button>
-                            <p className="text-center text-[11px] text-slate-400">
+                            <p className="text-center text-[11px] text-muted">
                                 L&apos;operazione verrà registrata in HISTORY e tracciata da Alice
                                 &amp; Corrado AI
                             </p>
@@ -1530,7 +1530,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                 </div>
             </div>
 
-            <footer className="w-full pt-1 text-center text-[10px] font-mono text-slate-500 tracking-wide">
+            <footer className="w-full pt-1 text-center text-[10px] font-mono text-muted tracking-wide">
                 Connected • Node #01 • {UNIQUE_COUNTRIES_COUNT} Countries Active • Live Stream •
                 Tradyx Terminal OS v2.4
             </footer>

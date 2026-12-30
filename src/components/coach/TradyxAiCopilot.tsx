@@ -107,7 +107,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
     return tokens.map((tok, i) => {
         if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
             return (
-                <strong key={i} className="font-bold text-white">
+                <strong key={i} className="font-bold text-text">
                     {tok.slice(2, -2)}
                 </strong>
             );
@@ -116,7 +116,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
             return (
                 <code
                     key={i}
-                    className="px-1.5 py-0.5 mx-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] font-mono text-[11px] font-bold"
+                    className="px-1.5 py-0.5 mx-0.5 rounded-md bg-raised border border-line text-text font-mono text-[11px] font-bold"
                 >
                     {tok.slice(1, -1)}
                 </code>
@@ -124,7 +124,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
         }
         if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
             return (
-                <em key={i} className="italic text-slate-200">
+                <em key={i} className="italic text-text">
                     {tok.slice(1, -1)}
                 </em>
             );
@@ -165,11 +165,11 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                 blocks.push(
                     <div
                         key={`tbl-${i}`}
-                        className="my-2 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/30"
+                        className="my-2 overflow-x-auto rounded-xl border border-line bg-bg/50"
                     >
                         <table className="w-full text-left border-collapse text-[11px] font-mono">
                             <thead>
-                                <tr className="border-b border-white/[0.08] bg-white/[0.04] text-[#10B981]">
+                                <tr className="border-b border-line bg-raised/50 text-text">
                                     {header.map((cell, ci) => (
                                         <th key={ci} className="px-2.5 py-1.5 font-bold">
                                             {renderInlineMarkdown(cell)}
@@ -177,9 +177,9 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/[0.05]">
+                            <tbody className="divide-y divide-line">
                                 {bodyRows.map((row, ri) => (
-                                    <tr key={ri} className="text-slate-200">
+                                    <tr key={ri} className="text-text">
                                         {row.map((cell, ci) => (
                                             <td key={ci} className="px-2.5 py-1.5">
                                                 {renderInlineMarkdown(cell)}
@@ -201,7 +201,7 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
             blocks.push(
                 <h4
                     key={`h-${i}`}
-                    className="text-xs sm:text-[13px] font-bold text-[#10B981] tracking-tight pt-1"
+                    className="text-xs sm:text-[13px] font-bold text-text tracking-tight pt-1"
                 >
                     {renderInlineMarkdown(headingMatch[2])}
                 </h4>
@@ -222,9 +222,9 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                     {listItems.map((item, idx) => (
                         <li
                             key={idx}
-                            className="flex items-start gap-2 text-xs sm:text-[13px] text-slate-200 leading-relaxed"
+                            className="flex items-start gap-2 text-xs sm:text-[13px] text-text leading-relaxed"
                         >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0 mt-1.5" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mt-1.5" />
                             <span>{renderInlineMarkdown(item)}</span>
                         </li>
                     ))}
@@ -245,9 +245,9 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
                     {listItems.map((item, idx) => (
                         <li
                             key={idx}
-                            className="flex items-start gap-2 text-xs sm:text-[13px] text-slate-200 leading-relaxed"
+                            className="flex items-start gap-2 text-xs sm:text-[13px] text-text leading-relaxed"
                         >
-                            <span className="text-[11px] font-mono font-bold text-[#10B981] shrink-0 mt-0.5">
+                            <span className="text-[11px] font-mono font-bold text-text shrink-0 mt-0.5">
                                 {idx + 1}.
                             </span>
                             <span>{renderInlineMarkdown(item)}</span>
@@ -259,7 +259,7 @@ const MarkdownReply: React.FC<{ markdown: string }> = ({ markdown }) => {
         }
 
         blocks.push(
-            <p key={`p-${i}`} className="text-xs sm:text-[13px] text-slate-200 leading-relaxed">
+            <p key={`p-${i}`} className="text-xs sm:text-[13px] text-text leading-relaxed">
                 {renderInlineMarkdown(line)}
             </p>
         );
@@ -757,7 +757,7 @@ export const TradyxAiCopilot: React.FC = () => {
             {
                 tag: 'DISCIPLINA',
                 tagClass:
-                    'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]',
+                    'bg-raised border-muted/50 text-text',
                 title: 'Disciplina Esecutiva:',
                 body: `Stop Loss rispettati al ${coachStats.slTpPct}% su ${coachStats.protectedCount} di ${coachStats.total} trade.`
             },
@@ -765,8 +765,8 @@ export const TradyxAiCopilot: React.FC = () => {
                 tag: 'RISCHIO TILT',
                 tagClass:
                     coachStats.revengeCount > 0 || coachStats.tiltMult > 1.25
-                        ? 'bg-[#EF4444]/15 border-[#EF4444]/40 text-[#EF4444]'
-                        : 'bg-[#F59E0B]/15 border-[#F59E0B]/35 text-[#FACC15]',
+                        ? 'bg-negative/[0.06] border-negative/30 text-negative'
+                        : 'bg-raised border-muted/50 text-text',
                 title:
                     coachStats.revengeCount > 0
                         ? 'Revenge Alert:'
@@ -780,13 +780,13 @@ export const TradyxAiCopilot: React.FC = () => {
             },
             {
                 tag: 'TIMING',
-                tagClass: 'bg-sky-500/15 border-sky-400/35 text-sky-300',
+                tagClass: 'bg-raised border-muted/50 text-text',
                 title: 'Orario Migliore:',
                 body: `Performance massima nella fascia ${coachStats.bestSessionLabel}.`
             },
             {
                 tag: 'PSICHE',
-                tagClass: 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]',
+                tagClass: 'bg-raised border-muted/50 text-text',
                 title: 'Pazienza:',
                 body:
                     coachStats.revengeCount === 0
@@ -804,16 +804,16 @@ export const TradyxAiCopilot: React.FC = () => {
 
     // Shared ALICE AI COACH Header
     const renderChatHeader = (expanded: boolean) => (
-        <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-[#080C14]/85 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-line bg-bg flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#10B981]/12 border border-[#10B981]/35 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 text-[#10B981]" />
+                <div className="w-9 h-9 rounded-xl bg-raised border border-line flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4 text-text" />
                 </div>
                 <div className="min-w-0">
-                    <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white truncate">
+                    <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-text truncate">
                         ALICE AI COACH
                     </h2>
-                    <span className="text-[11px] font-mono text-slate-400 block truncate">
+                    <span className="text-[11px] font-mono text-muted block truncate">
                         Sessione attiva • Alice AI v2.4
                         {messages.length > 0 ? ` • ${messages.length} msg` : ''}
                     </span>
@@ -827,8 +827,8 @@ export const TradyxAiCopilot: React.FC = () => {
                 aria-label={expanded ? 'Riduci chat' : 'Espandi chat'}
                 className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer active:scale-95 shrink-0 ${
                     expanded
-                        ? 'bg-[#10B981]/15 hover:bg-[#10B981]/25 border-[#10B981]/45 text-[#10B981]'
-                        : 'bg-[#0B101B] hover:bg-white/[0.08] border-slate-400/20 hover:border-[#10B981]/50 text-slate-300 hover:text-white'
+                        ? 'bg-raised hover:bg-raised border-muted/50 text-text'
+                        : 'bg-bg hover:bg-raised border-line hover:border-muted/50 text-muted hover:text-text'
                 }`}
             >
                 {expanded ? (
@@ -851,8 +851,8 @@ export const TradyxAiCopilot: React.FC = () => {
                 <div className="space-y-4 animate-in fade-in duration-150">
                     {/* Diagnostic Notice if Gemini key is not yet configured */}
                     {(health.status === 'MISSING_KEY' || health.status === 'ERROR') && (
-                        <div className="p-3.5 rounded-xl bg-amber-950/35 border border-amber-500/35 text-xs space-y-1">
-                            <div className="flex items-center gap-2 text-amber-300 font-mono font-bold text-[11px]">
+                        <div className="p-3.5 rounded-xl bg-raised/50 border border-line text-xs space-y-1">
+                            <div className="flex items-center gap-2 text-text font-mono font-bold text-[11px]">
                                 <Terminal className="w-3.5 h-3.5 shrink-0" />
                                 <span>
                                     {health.status === 'MISSING_KEY'
@@ -860,7 +860,7 @@ export const TradyxAiCopilot: React.FC = () => {
                                         : 'Diagnostica /api/ai/copilot'}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-amber-100/85 leading-relaxed">
+                            <p className="text-[11px] text-text leading-relaxed">
                                 {health.errorDetail}
                             </p>
                         </div>
@@ -868,43 +868,43 @@ export const TradyxAiCopilot: React.FC = () => {
 
                     {/* Live Structured Telemetry Summary in Alice AI style */}
                     <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#10B981]/15 border border-[#10B981]/50 flex items-center justify-center shrink-0 mt-0.5 shadow-[0_0_16px_rgba(16,185,129,0.22)]">
-                            <Bot className="w-4 h-4 text-[#10B981]" />
+                        <div className="w-8 h-8 rounded-full bg-raised border border-line flex items-center justify-center shrink-0 mt-0.5">
+                            <Bot className="w-4 h-4 text-text" />
                         </div>
 
-                        <div className="flex-1 min-w-0 rounded-2xl rounded-tl-sm bg-[#0A1817]/85 border border-[#10B981]/30 border-l-2 border-l-[#10B981] p-4 space-y-3 shadow-lg">
+                        <div className="flex-1 min-w-0 rounded-2xl rounded-tl-sm bg-bg border border-line border-l-2 border-l-primary p-4 space-y-3">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-[#10B981]">Alice AI</span>
-                                <span className="text-[10px] font-mono text-slate-400">
+                                <span className="text-xs font-bold text-text">Alice AI</span>
+                                <span className="text-[10px] font-mono text-muted">
                                     Sintesi live • {coachStats.total} operazioni
                                 </span>
                             </div>
 
-                            <p className="text-xs sm:text-[13px] text-slate-100 leading-relaxed">
+                            <p className="text-xs sm:text-[13px] text-text leading-relaxed">
                                 Analisi completata sui {coachStats.total} trade più recenti (
-                                <strong className="text-white tabular-nums">
+                                <strong className="text-text tabular-nums">
                                     {settings.formatMoney(coachStats.totalPnl, true)}
                                 </strong>{' '}
                                 netti,{' '}
-                                <strong className="text-white tabular-nums">
+                                <strong className="text-text tabular-nums">
                                     {coachStats.winRate.toFixed(0)}% win rate
                                 </strong>
                                 ):
                             </p>
 
-                            <div className="space-y-2 text-xs sm:text-[13px] text-slate-200 leading-relaxed">
+                            <div className="space-y-2 text-xs sm:text-[13px] text-text leading-relaxed">
                                 {coachStats.bestTrade && (
                                     <p>
-                                        <span className="text-[#10B981] font-bold">
+                                        <span className="text-text font-bold">
                                             ✓ Punto di forza:
                                         </span>{' '}
                                         Ottima esecuzione su{' '}
-                                        <strong className="text-white font-mono">
+                                        <strong className="text-text font-mono">
                                             {coachStats.bestTrade.asset_pair}{' '}
                                             {coachStats.bestTrade.direction}
                                         </strong>{' '}
                                         (
-                                        <span className="text-[#10B981] font-mono tabular-nums">
+                                        <span className="text-text font-mono tabular-nums">
                                             {settings.formatMoney(
                                                 Number(coachStats.bestTrade.pnl) || 0,
                                                 true
@@ -916,16 +916,16 @@ export const TradyxAiCopilot: React.FC = () => {
 
                                 {coachStats.worstTrade && (
                                     <p>
-                                        <span className="text-[#F59E0B] font-bold">
+                                        <span className="text-text font-bold">
                                             ▲ Attenzione:
                                         </span>{' '}
                                         Perdita maggiore su{' '}
-                                        <strong className="text-white font-mono">
+                                        <strong className="text-text font-mono">
                                             {coachStats.worstTrade.asset_pair}{' '}
                                             {coachStats.worstTrade.direction}
                                         </strong>{' '}
                                         (
-                                        <span className="text-[#EF4444] font-mono tabular-nums">
+                                        <span className="text-negative font-mono tabular-nums">
                                             {settings.formatMoney(
                                                 Number(coachStats.worstTrade.pnl) || 0,
                                                 true
@@ -936,9 +936,9 @@ export const TradyxAiCopilot: React.FC = () => {
                                 )}
 
                                 <p>
-                                    <span className="text-sky-300 font-bold">• Consiglio:</span>{' '}
+                                    <span className="text-text font-bold">• Consiglio:</span>{' '}
                                     Mantieni il tetto di rischio a{' '}
-                                    <strong className="text-white font-mono tabular-nums">
+                                    <strong className="text-text font-mono tabular-nums">
                                         {settings.formatMoney(coachStats.maxRiskAmt, false)} (
                                         {coachStats.maxRiskPct.toFixed(2).replace('.', ',')}%)
                                     </strong>
@@ -946,9 +946,9 @@ export const TradyxAiCopilot: React.FC = () => {
                                 </p>
                             </div>
 
-                            <p className="text-xs text-slate-300 pt-1">
+                            <p className="text-xs text-muted pt-1">
                                 La disciplina esecutiva complessiva è al{' '}
-                                <strong className="text-[#10B981] tabular-nums">
+                                <strong className="text-text tabular-nums">
                                     {coachStats.disciplineScore}%
                                 </strong>
                                 . Quale aspetto vuoi approfondire?
@@ -964,16 +964,16 @@ export const TradyxAiCopilot: React.FC = () => {
                     return (
                         <div key={msg.id} className="flex flex-col items-end gap-1">
                             <div className="flex items-start justify-end gap-2.5 max-w-[90%]">
-                                <div className="rounded-2xl rounded-br-sm px-4 py-2.5 bg-[#151E30] border border-slate-400/20 text-slate-100 shadow-md">
+                                <div className="rounded-2xl rounded-br-sm px-4 py-2.5 bg-surface border border-line text-text">
                                     <p className="text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap">
                                         {msg.content}
                                     </p>
                                 </div>
-                                <div className="w-7 h-7 rounded-full bg-slate-700/80 border border-slate-500/40 text-xs font-bold text-slate-100 flex items-center justify-center shrink-0 mt-0.5">
+                                <div className="w-7 h-7 rounded-full bg-raised border border-line text-xs font-bold text-text flex items-center justify-center shrink-0 mt-0.5">
                                     {traderInitial}
                                 </div>
                             </div>
-                            <span className="text-[10px] font-mono text-slate-500 pr-10">
+                            <span className="text-[10px] font-mono text-muted pr-10">
                                 {msg.timestamp}
                             </span>
                         </div>
@@ -983,8 +983,8 @@ export const TradyxAiCopilot: React.FC = () => {
                 if (msg.role === 'diagnostic') {
                     return (
                         <div key={msg.id} className="flex justify-start">
-                            <div className="w-full rounded-xl p-3.5 bg-rose-950/35 border border-rose-500/35 space-y-1.5">
-                                <div className="flex items-center gap-2 text-rose-300 font-mono text-[11px] font-bold">
+                            <div className="w-full rounded-xl p-3.5 bg-negative/[0.06] border border-negative/30 space-y-1.5">
+                                <div className="flex items-center gap-2 text-negative font-mono text-[11px] font-bold">
                                     <AlertTriangle className="w-4 h-4 shrink-0" />
                                     <span>
                                         {msg.errorCode === 'MISSING_KEY'
@@ -992,10 +992,10 @@ export const TradyxAiCopilot: React.FC = () => {
                                             : 'Errore chiamata Gemini Neural Core'}
                                     </span>
                                 </div>
-                                <p className="text-xs text-rose-100/90 leading-relaxed">
+                                <p className="text-xs text-negative leading-relaxed">
                                     {msg.content}
                                 </p>
-                                <span className="block text-[10px] font-mono text-rose-300/60">
+                                <span className="block text-[10px] font-mono text-negative">
                                     {msg.timestamp} · Diagnostica trasparente
                                 </span>
                             </div>
@@ -1006,24 +1006,22 @@ export const TradyxAiCopilot: React.FC = () => {
                 const isExpanded = !!expandedThinkingIds[msg.id];
                 const stateStyle =
                     msg.detectedState === 'HIGH_EMOTIONAL_RISK'
-                        ? 'bg-rose-500/12 border-rose-500/35 text-rose-200'
-                        : msg.detectedState === 'CAUTION'
-                        ? 'bg-amber-500/12 border-amber-500/35 text-amber-200'
-                        : 'bg-[#10B981]/10 border-[#10B981]/30 text-emerald-100';
+                        ? 'bg-negative/[0.06] border-negative/30 text-negative'
+                        : 'bg-raised border-muted/50 text-text';
 
                 return (
                     <div key={msg.id} className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#10B981]/15 border border-[#10B981]/50 flex items-center justify-center shrink-0 mt-0.5 shadow-[0_0_16px_rgba(16,185,129,0.2)]">
-                            <Bot className="w-4 h-4 text-[#10B981]" />
+                        <div className="w-8 h-8 rounded-full bg-raised border border-line flex items-center justify-center shrink-0 mt-0.5">
+                            <Bot className="w-4 h-4 text-text" />
                         </div>
 
                         <div className="flex-1 min-w-0 space-y-2.5">
-                            <div className="rounded-2xl rounded-tl-sm p-4 bg-[#0A1817]/85 border border-[#10B981]/30 border-l-2 border-l-[#10B981] shadow-lg space-y-3">
+                            <div className="rounded-2xl rounded-tl-sm p-4 bg-bg border border-line border-l-2 border-l-primary space-y-3">
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold text-[#10B981]">
+                                    <span className="text-xs font-bold text-text">
                                         Alice AI
                                     </span>
-                                    <span className="text-[10px] font-mono text-slate-400">
+                                    <span className="text-[10px] font-mono text-muted">
                                         {msg.modelUsed || 'gemini-2.5'} · {msg.timestamp}
                                     </span>
                                 </div>
@@ -1045,7 +1043,7 @@ export const TradyxAiCopilot: React.FC = () => {
                                                 )}
                                                 <span>{msg.keyInsightCard.title}</span>
                                             </span>
-                                            <span className="px-2 py-0.5 rounded-md bg-black/30 text-[9px] font-mono font-bold">
+                                            <span className="px-2 py-0.5 rounded-md bg-bg/50 text-[9px] font-mono font-bold">
                                                 {msg.keyInsightCard.bias_or_metric}
                                             </span>
                                         </div>
@@ -1056,7 +1054,7 @@ export const TradyxAiCopilot: React.FC = () => {
                                 )}
 
                                 {msg.thinkingProcess && msg.thinkingProcess.length > 0 && (
-                                    <div className="pt-2 border-t border-white/[0.08]">
+                                    <div className="pt-2 border-t border-line">
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -1065,7 +1063,7 @@ export const TradyxAiCopilot: React.FC = () => {
                                                     [msg.id]: !prev[msg.id]
                                                 }))
                                             }
-                                            className="inline-flex items-center gap-1.5 text-[10px] font-mono text-sky-300 hover:text-sky-200 transition cursor-pointer"
+                                            className="inline-flex items-center gap-1.5 text-[10px] font-mono text-text hover:text-text transition cursor-pointer"
                                         >
                                             <Cpu className="w-3 h-3" />
                                             <span>
@@ -1080,13 +1078,13 @@ export const TradyxAiCopilot: React.FC = () => {
                                         </button>
 
                                         {isExpanded && (
-                                            <div className="mt-2 p-3 rounded-xl bg-[#06080D]/95 border border-sky-500/20 space-y-1.5">
+                                            <div className="mt-2 p-3 rounded-xl bg-bg border border-line space-y-1.5">
                                                 {msg.thinkingProcess.map((step, sIdx) => (
                                                     <div
                                                         key={sIdx}
-                                                        className="flex items-start gap-2 text-[10px] font-mono text-slate-300 leading-relaxed"
+                                                        className="flex items-start gap-2 text-[10px] font-mono text-muted leading-relaxed"
                                                     >
-                                                        <span className="text-sky-400 font-bold shrink-0">
+                                                        <span className="text-text font-bold shrink-0">
                                                             [{sIdx + 1}]
                                                         </span>
                                                         <span>
@@ -1110,9 +1108,9 @@ export const TradyxAiCopilot: React.FC = () => {
                                                 key={fIdx}
                                                 type="button"
                                                 onClick={() => void sendMessage(follow)}
-                                                className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-[#10B981]/15 border border-white/[0.1] hover:border-[#10B981]/40 text-[11px] text-slate-200 hover:text-white transition text-left cursor-pointer inline-flex items-center gap-1.5"
+                                                className="px-3 py-1.5 rounded-xl bg-raised/50 hover:bg-raised border border-line hover:border-muted/50 text-[11px] text-text hover:text-text transition text-left cursor-pointer inline-flex items-center gap-1.5"
                                             >
-                                                <Sparkles className="w-3 h-3 text-[#10B981] shrink-0" />
+                                                <Sparkles className="w-3 h-3 text-text shrink-0" />
                                                 <span>{follow}</span>
                                             </button>
                                         ))}
@@ -1125,11 +1123,11 @@ export const TradyxAiCopilot: React.FC = () => {
 
             {isThinking && (
                 <div className="flex items-start gap-3 animate-in fade-in">
-                    <div className="w-8 h-8 rounded-full bg-[#10B981]/15 border border-[#10B981]/40 flex items-center justify-center shrink-0">
-                        <RefreshCw className="w-3.5 h-3.5 text-[#10B981] animate-spin" />
+                    <div className="w-8 h-8 rounded-full bg-raised border border-line flex items-center justify-center shrink-0">
+                        <RefreshCw className="w-3.5 h-3.5 text-text animate-spin" />
                     </div>
-                    <div className="px-4 py-2.5 rounded-2xl bg-[#0A1817]/80 border border-[#10B981]/30 text-xs font-mono text-slate-300 flex items-center gap-2">
-                        <Activity className="w-3.5 h-3.5 text-[#10B981] animate-pulse" />
+                    <div className="px-4 py-2.5 rounded-2xl bg-bg border border-line text-xs font-mono text-muted flex items-center gap-2">
+                        <Activity className="w-3.5 h-3.5 text-text animate-pulse" />
                         <span>Alice AI sta analizzando telemetria, bias e macro...</span>
                     </div>
                 </div>
@@ -1141,7 +1139,7 @@ export const TradyxAiCopilot: React.FC = () => {
 
     // Shared Bottom Quick Prompts + Input Composer
     const renderChatComposer = (autoFocusInput = false) => (
-        <div className="shrink-0 border-t border-white/[0.08] bg-[#080C14]/90 px-4 sm:px-5 py-3.5 space-y-2.5">
+        <div className="shrink-0 border-t border-line bg-bg px-4 sm:px-5 py-3.5 space-y-2.5">
             {/* Quick Prompt Pills */}
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
                 {QUICK_COACH_PROMPTS.map((chip) => (
@@ -1150,7 +1148,7 @@ export const TradyxAiCopilot: React.FC = () => {
                         type="button"
                         disabled={isThinking}
                         onClick={() => void sendMessage(chip.prompt)}
-                        className="px-3 py-1 rounded-full bg-[#0D1320] hover:bg-[#10B981]/15 border border-slate-400/20 hover:border-[#10B981]/45 text-[11px] font-medium text-slate-300 hover:text-white transition cursor-pointer shrink-0 disabled:opacity-40"
+                        className="px-3 py-1 rounded-full bg-surface hover:bg-raised border border-line hover:border-muted/50 text-[11px] font-medium text-muted hover:text-text transition cursor-pointer shrink-0 disabled:opacity-40"
                     >
                         {chip.label}
                     </button>
@@ -1171,12 +1169,12 @@ export const TradyxAiCopilot: React.FC = () => {
                     onChange={(e) => setInputText(e.target.value)}
                     placeholder="Chiedi ad Alice AI sul tuo trading..."
                     autoFocus={autoFocusInput}
-                    className="flex-1 h-11 px-4 rounded-xl bg-[#06080D] border border-slate-400/20 text-white text-xs sm:text-[13px] placeholder:text-slate-500 focus:border-[#10B981] focus:outline-none transition-colors"
+                    className="flex-1 h-11 px-4 rounded-xl bg-bg border border-line text-text text-xs sm:text-[13px] placeholder:text-muted focus:border-primary focus:outline-none transition-colors"
                 />
                 <button
                     type="submit"
                     disabled={!inputText.trim() || isThinking}
-                    className="w-11 h-11 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#05110C] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 transition-all active:scale-95 shadow-[0_0_18px_rgba(16,185,129,0.28)]"
+                    className="w-11 h-11 rounded-xl bg-primary hover:bg-primary/90 text-on-primary flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 transition-all active:scale-95"
                     aria-label="Invia messaggio ad Alice AI"
                 >
                     <Send className="w-4 h-4" />
@@ -1186,34 +1184,30 @@ export const TradyxAiCopilot: React.FC = () => {
     );
 
     return (
-        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-white select-none">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-5 px-4 sm:px-6 py-4 sm:py-6 pb-28 md:pb-12 text-text select-none">
             {/* ======================================================================== */}
             {/* 1. COMPACT PAGE HEADER                                                   */}
             {/* ======================================================================== */}
             <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                 <div className="min-w-0">
-                    <span className="text-[10px] font-mono text-slate-400 tracking-[0.14em] uppercase font-semibold block">
+                    <span className="text-[10px] font-mono text-muted tracking-[0.14em] uppercase font-semibold block">
                         ALICE AI • PSYCHOLOGY &amp; RISK
                     </span>
                     <div className="flex items-center gap-3 flex-wrap mt-0.5">
-                        <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase">
+                        <h1 className="text-xl sm:text-2xl font-black text-text tracking-tight uppercase">
                             TRADING COACH
                         </h1>
                         <button
                             type="button"
                             onClick={() => void checkServerHealth()}
-                            className={`px-2.5 py-0.5 rounded-full border text-[11px] font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
-                                health.status === 'OK' || health.status === 'CHECKING'
-                                    ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#10B981]'
-                                    : 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FACC15]'
-                            }`}
+                            className="px-2.5 py-0.5 rounded-full border text-[11px] font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer transition bg-raised border-muted/50 text-text"
                             title="Verifica connessione modello AI"
                         >
                             <span
                                 className={`w-1.5 h-1.5 rounded-full ${
                                     health.status === 'OK' || health.status === 'CHECKING'
-                                        ? 'bg-[#10B981] animate-pulse'
-                                        : 'bg-[#F59E0B]'
+                                        ? 'bg-primary animate-pulse'
+                                        : 'bg-muted'
                                 }`}
                             />
                             <span>
@@ -1230,9 +1224,9 @@ export const TradyxAiCopilot: React.FC = () => {
                 <button
                     type="button"
                     onClick={handleResetSession}
-                    className="h-[38px] px-4 rounded-xl bg-[#0B101B]/95 hover:bg-white/[0.08] border border-slate-400/20 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-2 transition cursor-pointer active:scale-[0.98] self-start sm:self-auto"
+                    className="h-[38px] px-4 rounded-xl bg-bg hover:bg-raised border border-line text-xs font-semibold text-text hover:text-text inline-flex items-center gap-2 transition cursor-pointer active:scale-[0.98] self-start sm:self-auto"
                 >
-                    <RefreshCw className="w-3.5 h-3.5 text-slate-300" />
+                    <RefreshCw className="w-3.5 h-3.5 text-muted" />
                     <span>Nuova Analisi</span>
                 </button>
             </header>
@@ -1242,13 +1236,12 @@ export const TradyxAiCopilot: React.FC = () => {
             {/* ======================================================================== */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* KPI 1: DISCIPLINE SCORE */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[114px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.14),transparent_70%)]" />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[114px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         DISCIPLINE SCORE
                     </span>
 
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-[#10B981] tracking-tight tabular-nums my-1">
+                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
                         <AnimatedNumber
                             value={coachStats.disciplineScore}
                             format="percent"
@@ -1256,7 +1249,7 @@ export const TradyxAiCopilot: React.FC = () => {
                         />
                     </div>
 
-                    <div className="relative z-10 flex items-center gap-1.5 text-xs text-slate-400 font-mono tabular-nums">
+                    <div className="relative z-10 flex items-center gap-1.5 text-xs text-muted font-mono tabular-nums">
                         <span>
                             {coachStats.disciplineScore >= 85
                                 ? 'Ottimale'
@@ -1268,8 +1261,8 @@ export const TradyxAiCopilot: React.FC = () => {
                         <span
                             className={`inline-flex items-center gap-1 font-semibold ${
                                 coachStats.disciplineDelta >= 0
-                                    ? 'text-[#10B981]'
-                                    : 'text-[#EF4444]'
+                                    ? 'text-positive'
+                                    : 'text-negative'
                             }`}
                         >
                             {coachStats.disciplineDelta >= 0 ? '+' : ''}
@@ -1284,61 +1277,50 @@ export const TradyxAiCopilot: React.FC = () => {
                 </div>
 
                 {/* KPI 2: STATO EMOTIVO / TILT */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[114px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div
-                        className={`pointer-events-none absolute inset-x-0 top-0 h-14 ${
-                            coachStats.emotionalTone === 'emerald'
-                                ? 'bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.14),transparent_70%)]'
-                                : coachStats.emotionalTone === 'amber'
-                                ? 'bg-[radial-gradient(ellipse_at_top_center,rgba(245,158,11,0.14),transparent_70%)]'
-                                : 'bg-[radial-gradient(ellipse_at_top_center,rgba(239,68,68,0.14),transparent_70%)]'
-                        }`}
-                    />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[114px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         STATO EMOTIVO / TILT
                     </span>
 
                     <div
                         className={`relative z-10 text-2xl sm:text-[26px] font-black tracking-tight uppercase my-1 ${
                             coachStats.emotionalTone === 'emerald'
-                                ? 'text-[#10B981]'
+                                ? 'text-text'
                                 : coachStats.emotionalTone === 'amber'
-                                ? 'text-[#F59E0B]'
-                                : 'text-[#EF4444]'
+                                ? 'text-text'
+                                : 'text-negative'
                         }`}
                     >
                         {coachStats.emotionalLabel}
                     </div>
 
-                    <div className="relative z-10 text-xs text-slate-400 truncate">
+                    <div className="relative z-10 text-xs text-muted truncate">
                         {coachStats.emotionalNote}
                     </div>
                 </div>
 
                 {/* KPI 3: RISPETTO SL / TP */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[114px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[radial-gradient(ellipse_at_top_center,rgba(16,185,129,0.12),transparent_70%)]" />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[114px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         RISPETTO SL / TP
                     </span>
 
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-[#10B981] tracking-tight tabular-nums my-1">
+                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
                         <AnimatedNumber value={coachStats.slTpPct} format="percent" decimals={0} />
                     </div>
 
-                    <div className="relative z-10 text-xs text-slate-400 font-mono tabular-nums">
+                    <div className="relative z-10 text-xs text-muted font-mono tabular-nums">
                         {coachStats.protectedCount} su {coachStats.total} trade protetti
                     </div>
                 </div>
 
                 {/* KPI 4: ADHERENCE AL PIANO */}
-                <div className="relative overflow-hidden rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between min-h-[114px] shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-[radial-gradient(ellipse_at_top_center,rgba(245,158,11,0.14),transparent_70%)]" />
-                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-slate-400 font-semibold">
+                <div className="relative overflow-hidden rounded-xl bg-surface border border-line p-5 flex flex-col justify-between min-h-[114px]">
+                    <span className="relative z-10 text-[10px] font-mono uppercase tracking-[0.12em] text-muted font-semibold">
                         ADHERENCE AL PIANO
                     </span>
 
-                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-[#F59E0B] tracking-tight tabular-nums my-1">
+                    <div className="relative z-10 text-2xl sm:text-[28px] font-black text-text tracking-tight tabular-nums my-1">
                         <AnimatedNumber
                             value={coachStats.planAdherencePct}
                             format="percent"
@@ -1346,7 +1328,7 @@ export const TradyxAiCopilot: React.FC = () => {
                         />
                     </div>
 
-                    <div className="relative z-10 text-xs text-slate-400 font-mono tabular-nums">
+                    <div className="relative z-10 text-xs text-muted font-mono tabular-nums">
                         R:R Medio {coachStats.avgRRLabel}
                     </div>
                 </div>
@@ -1357,7 +1339,7 @@ export const TradyxAiCopilot: React.FC = () => {
             {/* ======================================================================== */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* LEFT (7/12): ALICE AI COACH CONVERSATIONAL PANEL */}
-                <div className="lg:col-span-7 min-w-0 rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 flex flex-col h-[580px] sm:h-[620px] lg:h-[640px] overflow-hidden shadow-[0_14px_42px_rgba(0,0,0,0.48)]">
+                <div className="lg:col-span-7 min-w-0 rounded-xl bg-surface border border-line flex flex-col h-[580px] sm:h-[620px] lg:h-[640px] overflow-hidden">
                     {renderChatHeader(false)}
                     {renderMessagesStream()}
                     {renderChatComposer(false)}
@@ -1366,12 +1348,12 @@ export const TradyxAiCopilot: React.FC = () => {
                 {/* RIGHT (5/12): 2 STACKED CARDS (ALERT PSICOLOGICI & CHECKLIST PRE-TRADE) */}
                 <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
                     {/* CARD 1: ALERT PSICOLOGICI & INSIGHT */}
-                    <div className="rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col gap-4 shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+                    <div className="rounded-xl bg-surface border border-line p-5 flex flex-col gap-4">
                         <div>
-                            <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-white">
+                            <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
                                 ALERT PSICOLOGICI &amp; INSIGHT
                             </h2>
-                            <p className="text-xs text-slate-400 mt-0.5">
+                            <p className="text-xs text-muted mt-0.5">
                                 Monitoraggio real-time psicologia del trading
                             </p>
                         </div>
@@ -1387,8 +1369,8 @@ export const TradyxAiCopilot: React.FC = () => {
                                     >
                                         {item.tag}
                                     </span>
-                                    <p className="text-slate-300 min-w-0">
-                                        <strong className="text-white font-semibold">
+                                    <p className="text-muted min-w-0">
+                                        <strong className="text-text font-semibold">
                                             {item.title}
                                         </strong>{' '}
                                         {item.body}
@@ -1399,13 +1381,13 @@ export const TradyxAiCopilot: React.FC = () => {
                     </div>
 
                     {/* CARD 2: CHECKLIST PRE-TRADE */}
-                    <div className="flex-1 rounded-xl bg-[#0B101B]/90 backdrop-blur-xl border border-slate-400/15 p-5 flex flex-col justify-between gap-4 shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+                    <div className="flex-1 rounded-xl bg-surface border border-line p-5 flex flex-col justify-between gap-4">
                         <div className="space-y-4">
                             <div>
-                                <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-white">
+                                <h2 className="text-xs font-mono font-bold uppercase tracking-[0.1em] text-text">
                                     CHECKLIST PRE-TRADE
                                 </h2>
-                                <p className="text-xs text-slate-400 mt-0.5">
+                                <p className="text-xs text-muted mt-0.5">
                                     Verifica i criteri prima di aprire una posizione
                                 </p>
                             </div>
@@ -1423,13 +1405,13 @@ export const TradyxAiCopilot: React.FC = () => {
                                                     [item.id]: !prev[item.id]
                                                 }))
                                             }
-                                            className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.04] transition text-left cursor-pointer group"
+                                            className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-raised transition text-left cursor-pointer group"
                                         >
                                             <span
                                                 className={`w-5 h-5 rounded-md flex items-center justify-center border transition shrink-0 ${
                                                     checked
-                                                        ? 'bg-[#10B981] border-[#10B981] text-[#05110C]'
-                                                        : 'bg-[#06080D] border-slate-500/50 text-transparent group-hover:border-[#10B981]/60'
+                                                        ? 'bg-primary border-primary text-on-primary'
+                                                        : 'bg-bg border-line text-transparent group-hover:border-muted/50'
                                                 }`}
                                             >
                                                 <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -1437,8 +1419,8 @@ export const TradyxAiCopilot: React.FC = () => {
                                             <span
                                                 className={`text-xs sm:text-[13px] transition ${
                                                     checked
-                                                        ? 'text-slate-100 font-medium'
-                                                        : 'text-slate-400'
+                                                        ? 'text-text font-medium'
+                                                        : 'text-muted'
                                                 }`}
                                             >
                                                 {item.label}
@@ -1449,17 +1431,13 @@ export const TradyxAiCopilot: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
-                            <span className="text-slate-400">
-                                <strong className="text-white">{satisfiedCount} / 4</strong> criteri
+                        <div className="pt-3 border-t border-line flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                            <span className="text-muted">
+                                <strong className="text-text">{satisfiedCount} / 4</strong> criteri
                                 soddisfatti
                             </span>
                             <span
-                                className={
-                                    satisfiedCount === 4
-                                        ? 'text-[#10B981] font-semibold'
-                                        : 'text-[#F59E0B] font-semibold'
-                                }
+                                className="text-text font-semibold"
                             >
                                 {satisfiedCount === 4
                                     ? "• Pronto per l'esecuzione"
@@ -1476,8 +1454,8 @@ export const TradyxAiCopilot: React.FC = () => {
             {isChatFullscreen &&
                 typeof document !== 'undefined' &&
                 createPortal(
-                    <div className="fixed inset-0 z-[9990] bg-[#06080D] p-3 sm:p-6 flex flex-col text-white select-none animate-in fade-in duration-150">
-                        <div className="w-full max-w-5xl mx-auto flex-1 min-h-0 flex flex-col rounded-2xl bg-[#0B101B]/95 border border-slate-400/15 shadow-2xl overflow-hidden">
+                    <div className="fixed inset-0 z-[9990] bg-bg p-3 sm:p-6 flex flex-col text-text select-none animate-in fade-in duration-150">
+                        <div className="w-full max-w-5xl mx-auto flex-1 min-h-0 flex flex-col rounded-2xl bg-bg border border-line overflow-hidden">
                             {renderChatHeader(true)}
                             {renderMessagesStream()}
                             {renderChatComposer(true)}
