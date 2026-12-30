@@ -1,6 +1,8 @@
 /* ============================================================================
    TRADYX TAILWIND CSS & DESIGN SYSTEM (src/index.css)
-   High-End Fintech / Web3 SaaS Aesthetic (Dark Futuristic Luxury)
+   Colours live in the two [data-theme] blocks below, as RGB triples, and are
+   exposed as Tailwind names in tailwind.config.js (bg-surface, text-muted...).
+   Green and red mean gain and loss only; everything else stays neutral.
    ============================================================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
@@ -9,15 +11,50 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 0 0 0; /* #000000 */
+  --surface: 15 15 17; /* #0F0F11 */
+  --raised: 28 28 32; /* #1C1C20 */
+  --line: 36 36 40; /* #242428 */
+  --text: 245 245 247; /* #F5F5F7 */
+  --muted: 156 156 166; /* #9C9CA6 */
+  --positive: 61 220 145; /* #3DDC91 */
+  --negative: 255 107 107; /* #FF6B6B */
+  --primary: 255 255 255; /* #FFFFFF */
+  --on-primary: 0 0 0; /* #000000 */
+  --cat-1: 51 140 237; /* #338CED */
+  --cat-2: 231 102 36; /* #E76624 */
+  --cat-3: 0 168 136; /* #00A888 */
+  --cat-4: 210 142 5; /* #D28E05 */
+  --cat-5: 226 77 139; /* #E24D8B */
+  --cat-6: 109 109 120; /* #6D6D78 */
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: 255 255 255; /* #FFFFFF */
+  --surface: 246 246 247; /* #F6F6F7 */
+  --raised: 233 233 236; /* #E9E9EC */
+  --line: 226 226 230; /* #E2E2E6 */
+  --text: 11 11 13; /* #0B0B0D */
+  --muted: 98 98 107; /* #62626B */
+  --positive: 10 122 67; /* #0A7A43 */
+  --negative: 198 47 47; /* #C62F2F */
+  --primary: 11 11 13; /* #0B0B0D */
+  --on-primary: 255 255 255; /* #FFFFFF */
+  --cat-1: 37 125 224; /* #257DE0 */
+  --cat-2: 244 114 48; /* #F47230 */
+  --cat-3: 0 184 148; /* #00B894 */
+  --cat-4: 242 166 0; /* #F2A600 */
+  --cat-5: 238 127 172; /* #EE7FAC */
+  --cat-6: 140 140 150; /* #8C8C96 */
+}
+
 html, body, #root {
-  background-color: #0B101B !important;
-  background-image: 
-    radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.055) 0px, transparent 48%),
-    radial-gradient(at 12% 0%, rgba(148, 163, 184, 0.06) 0px, transparent 46%),
-    radial-gradient(at 88% 14%, rgba(56, 189, 248, 0.05) 0px, transparent 48%),
-    radial-gradient(at 50% 100%, rgba(19, 27, 46, 0.45) 0px, transparent 60%) !important;
-  background-attachment: fixed !important;
-  color: #f8fafc;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--text));
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
   padding: 0;
@@ -29,11 +66,29 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Force crisp charcoal-slate styling on all form controls */
-input, select, textarea {
-  background-color: #131B2E !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #ffffff !important;
+::selection {
+  background: rgb(var(--primary));
+  color: rgb(var(--on-primary));
+}
+
+/* Defaults only: component classes can override them */
+@layer base {
+  input, select, textarea {
+    background-color: rgb(var(--surface));
+    border-color: rgb(var(--line));
+    color: rgb(var(--text));
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: rgb(var(--muted));
+    opacity: 1;
+  }
+}
+
+/* Keyboard focus, always visible */
+:focus-visible {
+  outline: 2px solid rgb(var(--primary)) !important;
+  outline-offset: 2px;
 }
 
 /* Ensure WebGL canvas elements are transparent and display smoothly */
@@ -50,16 +105,16 @@ canvas {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(5, 7, 11, 0.9);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(51, 65, 85, 0.6);
+  background: rgb(var(--muted) / 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.8);
+  background: rgb(var(--muted) / 0.8);
 }
 
 /* iOS Safe Area Padding & Touch Utilities for Mobile */
@@ -245,68 +300,32 @@ canvas {
   animation: button-shimmer 3.5s ease-in-out infinite;
 }
 
-/* Cosmic Glassmorphism & Astrophysical UI Classes */
-.cosmic-glass {
-  background-color: rgba(5, 7, 11, 0.8);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 40px rgba(0, 240, 255, 0.08);
-}
-
-.cosmic-glass-hover {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cosmic-glass-hover:hover {
-  border-color: rgba(0, 240, 255, 0.4);
-  box-shadow: 0 0 40px rgba(0, 240, 255, 0.2), 0 0 15px rgba(168, 85, 247, 0.15);
-}
-
-/* Universal Obsidian Glass Fintech System (2K Mockup Spec: #0B101B / #131B2E) */
-.glass-card, .glass-panel {
-  background: rgba(19, 27, 46, 0.85) !important;
-  backdrop-filter: blur(22px) !important;
-  -webkit-backdrop-filter: blur(22px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 10px 32px 0 rgba(0, 0, 0, 0.38) !important;
+/* Flat surfaces that follow the theme */
+.cosmic-glass, .glass-card, .glass-panel {
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--line));
 }
 
 .glass-subcard {
-  background: rgba(15, 22, 38, 0.72) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: rgb(var(--raised) / 0.5);
+  border: 1px solid rgb(var(--line));
 }
 
-.glass-header {
-  background: rgba(19, 27, 46, 0.88) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+.glass-header, .glass-nav {
+  background: rgb(var(--bg));
+  border: 1px solid rgb(var(--line));
 }
 
-.glass-nav {
-  background: rgba(15, 22, 38, 0.90) !important;
-  backdrop-filter: blur(22px) !important;
-  -webkit-backdrop-filter: blur(22px) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 -8px 28px 0 rgba(0, 0, 0, 0.38) !important;
+.glass-card-hover, .cosmic-glass-hover {
+  transition: background-color 0.2s ease;
 }
 
-.glass-card-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.glass-card-hover:hover, .cosmic-glass-hover:hover {
+  background: rgb(var(--raised));
 }
 
-.glass-card-hover:hover {
-  background: rgba(30, 41, 59, 0.78) !important;
-  border-color: rgba(255, 255, 255, 0.24) !important;
-  box-shadow: 0 12px 34px 0 rgba(0, 0, 0, 0.38) !important;
-}
-
-/* Dark Luxury Theme Background */
 .bg-dark-luxury {
-  background-color: #05070B !important;
+  background-color: rgb(var(--bg));
 }
 
 /* 3D Phone Perspective utilities */
@@ -318,18 +337,10 @@ canvas {
   transform-style: preserve-3d;
 }
 
-/* Glowing text gradients */
-.text-gradient-hero {
-  background: linear-gradient(135deg, #FFFFFF 0%, #00F0FF 40%, #2DD4BF 70%, #6366F1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.text-gradient-hero, .text-gradient-cyan-blue {
+  color: rgb(var(--text));
 }
 
-.text-gradient-cyan-blue {
-  background: linear-gradient(135deg, #38BDF8 0%, #00F0FF 50%, #6366F1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
 /* Neon Green & Emerald Wave Animations */
 @keyframes neon-emerald-breathe {
   0%, 100% {
@@ -366,3 +377,17 @@ canvas {
   animation-play-state: paused;
 }
 
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* The tape stays readable by hand instead of jumping to its end */
+  .animate-atlas-ticker {
+    animation: none !important;
+  }
+}
