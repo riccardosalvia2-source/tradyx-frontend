@@ -199,6 +199,7 @@ function buildHub(s: CompactHubSeed): GlobalHub {
         if (usedSymbols.has(sym)) continue;
         usedSymbols.add(sym);
         seedStocks.push({
+            isPlaceholder: true,
             symbol: sym,
             name: `${s.countryName.split(' (')[0]} ${tpl.role}`,
             sector: tpl.sector,

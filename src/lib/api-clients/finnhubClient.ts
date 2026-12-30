@@ -5,6 +5,7 @@
 // ============================================================================
 
 import { NormalizedQuote } from './types';
+import { resolveSymbol } from './symbolMapper';
 
 const FINNHUB_BASE = 'https://finnhub.io/api/v1';
 
@@ -25,10 +26,16 @@ export async function fetchFinnhubQuotes(
 
     const apiKey = getFinnhubKey();
     const nowIso = new Date().toISOString();
-    // Finnhub free tier covers US equities/ETFs cleanly; cap to 8 symbols per call
+    // Solo azioni/ETF USA. Indici, materie prime e bond vanno esclusi: su Finnhub WTI, DAX o GOLD
+    // sono societa/ETF omonimi e restituirebbero un prezzo sbagliato.
     const eligible = symbols
         .map((s) => s.trim().toUpperCase())
-        .filter((s) => /^[A-Z]{1,6}$/.test(s))
+        .filter((s) => {
+            const mapped = resolveSymbol(s);
+            return (
+                /^[A-Z]{1,6}$/.test(s) && mapped.assetClass === 'STOCK' && mapped.yahoo === s
+            );
+        })
         .slice(0, 8);
 
     await Promise.all(

@@ -87,8 +87,10 @@ export function isTradeIntraday(tf: TradeTimeframe): boolean {
     return tf === '1m' || tf === '5m' || tf === '15m' || tf === '30m' || tf === '1h' || tf === '4h';
 }
 
-const CANDLES_LS_PREFIX = 'tradyx_trade_candles_v3:';
-const QUOTES_LS_KEY = 'tradyx_trade_quotes_v3';
+const CANDLES_LS_PREFIX = 'tradyx_trade_candles_v4:';
+const QUOTES_LS_KEY = 'tradyx_trade_quotes_v4';
+// Il server prova piu provider in cascata: interrompere prima significa perdere quelli di riserva
+const REQUEST_TIMEOUT_MS = 20_000;
 const memCandleCache = new Map<string, { data: TradeCandlesResponse; expiresAt: number }>();
 
 export function mergeTradeCandles(existing: TradeCandle[], incoming: TradeCandle[]): TradeCandle[] {
@@ -272,7 +274,7 @@ export async function fetchTradeCandles(params: {
     if (params.to && params.to > 0) qs.set('to', String(Math.floor(params.to)));
 
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9500);
+    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
     const onOuterAbort = () => ctrl.abort();
     params.signal?.addEventListener('abort', onOuterAbort);
 
@@ -365,10 +367,37 @@ export async function fetchTradeCandles(params: {
     };
 }
 
+const MAX_SYMBOLS_PER_REQUEST = 40; // l'API accetta al massimo 60 ticker / 800 caratteri
+
+/**
+ * Quote reali per simboli fuori dal catalogo globale (azioni, indici, cambi e bond dei singoli
+ * Paesi), che `/api/quotes` senza parametri non include.
+ */
+export async function fetchTradeSymbolQuotes(
+    symbols: string[]
+): Promise<Record<string, TradeQuoteItem>> {
+    const unique = Array.from(new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean)));
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += MAX_SYMBOLS_PER_REQUEST) {
+        chunks.push(unique.slice(i, i + MAX_SYMBOLS_PER_REQUEST));
+    }
+    const maps = await Promise.all(chunks.map((chunk) => fetchTradeBatchQuotes(chunk)));
+    const out: Record<string, TradeQuoteItem> = {};
+    chunks.forEach((chunk, i) => {
+        for (const sym of chunk) {
+            const hit = maps[i][sym];
+            if (hit) out[sym] = hit;
+        }
+    });
+    return out;
+}
+
 /**
  * Fetches single batched quotes for TRADE via `/api/quotes` (with localStorage SWR fallback).
  */
-export async function fetchTradeBatchQuotes(): Promise<Record<string, TradeQuoteItem>> {
+export async function fetchTradeBatchQuotes(
+    symbols: string[] = []
+): Promise<Record<string, TradeQuoteItem>> {
     let cachedMap: Record<string, TradeQuoteItem> = {};
     if (typeof window !== 'undefined') {
         try {
@@ -380,15 +409,16 @@ export async function fetchTradeBatchQuotes(): Promise<Record<string, TradeQuote
     }
 
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9500);
+    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
     try {
         const headers = await getApiAuthHeaders();
-        const res = await fetch('/api/quotes', { headers, signal: ctrl.signal });
+        const query = symbols.length > 0 ? `?symbols=${encodeURIComponent(symbols.join(','))}` : '';
+        const res = await fetch(`/api/quotes${query}`, { headers, signal: ctrl.signal });
         clearTimeout(timer);
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
             const payload = await res.json();
-            const next: Record<string, TradeQuoteItem> = { ...cachedMap };
+            const fresh: Record<string, TradeQuoteItem> = {};
             const eqStatus: 'open' | 'closed' = payload?.marketStatus?.equities || 'open';
 
             if (payload?.crypto && typeof payload.crypto === 'object') {
@@ -404,8 +434,8 @@ export async function fetchTradeBatchQuotes(): Promise<Record<string, TradeQuote
                             source: c?.source || 'binance',
                             marketStatus: 'open'
                         };
-                        next[base.toUpperCase()] = item;
-                        next[`${base.toUpperCase()}/USD`] = item;
+                        fresh[base.toUpperCase()] = item;
+                        fresh[`${base.toUpperCase()}/USD`] = item;
                     }
                 }
             }
@@ -416,7 +446,7 @@ export async function fetchTradeBatchQuotes(): Promise<Record<string, TradeQuote
                     if (Number.isFinite(price) && price > 0) {
                         const up = sym.toUpperCase();
                         const mapped = resolveTradeSymbol(up);
-                        next[up] = {
+                        fresh[up] = {
                             symbol: up,
                             price,
                             changePct: Number(q?.changePct ?? 0),
@@ -434,12 +464,29 @@ export async function fetchTradeBatchQuotes(): Promise<Record<string, TradeQuote
                 }
             }
 
-            if (typeof window !== 'undefined' && Object.keys(next).length > 0) {
+            // Cambi che nessun provider di quote elenca: tasso di riferimento reale del giorno
+            const rates: Record<string, number> = { ...(payload?.fx || {}), USD: 1 };
+            for (const sym of symbols) {
+                const pair = sym.match(/^([A-Z]{3})\/([A-Z]{3})$/);
+                if (!pair || fresh[sym]) continue;
+                const price = Number(rates[pair[2]]) / Number(rates[pair[1]]);
+                if (!Number.isFinite(price) || price <= 0) continue;
+                fresh[sym] = {
+                    symbol: sym,
+                    price,
+                    changePct: 0,
+                    source: 'fx_api',
+                    marketStatus: payload?.marketStatus?.forex || 'open'
+                };
+            }
+
+            if (typeof window !== 'undefined' && Object.keys(fresh).length > 0) {
                 try {
-                    localStorage.setItem(QUOTES_LS_KEY, JSON.stringify(next));
+                    const stored = JSON.parse(localStorage.getItem(QUOTES_LS_KEY) || '{}');
+                    localStorage.setItem(QUOTES_LS_KEY, JSON.stringify({ ...stored, ...fresh }));
                 } catch {}
             }
-            return next;
+            return { ...cachedMap, ...fresh };
         }
     } catch {
         clearTimeout(timer);

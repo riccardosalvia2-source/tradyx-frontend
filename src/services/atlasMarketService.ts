@@ -14,7 +14,7 @@ import { getMarketStatusInfo } from '../lib/api-clients/marketHours';
 
 export const CRYPTO_POLL_INTERVAL_MS = 8_000; // 8s real Crypto polling (5s-10s window)
 export const MARKETS_POLL_INTERVAL_MS = 30_000; // 30s traditional markets polling
-const REAL_QUOTES_STORAGE_KEY = 'tradyx_real_quotes_v2';
+const REAL_QUOTES_STORAGE_KEY = 'tradyx_real_quotes_v3';
 
 export interface LiveQuoteSnapshot {
     crypto: Record<

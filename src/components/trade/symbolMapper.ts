@@ -8,6 +8,7 @@
 // ============================================================================
 
 import { AtlasAssetCategory } from '../../types/atlas';
+import { resolveSymbol } from '../../lib/api-clients/symbolMapper';
 
 export interface TradeSymbolMapping {
     canonical: string;
@@ -81,13 +82,7 @@ const YAHOO_SPECIAL_MAP: Record<
     'USD/CHF': { yahoo: 'USDCHF=X', category: 'FOREX', decimals: 4, baseUnit: 'USD' },
     'AUD/USD': { yahoo: 'AUDUSD=X', category: 'FOREX', decimals: 4, baseUnit: 'AUD' },
     'USD/CAD': { yahoo: 'USDCAD=X', category: 'FOREX', decimals: 4, baseUnit: 'USD' },
-    'USD/CNY': { yahoo: 'USDCNY=X', category: 'FOREX', decimals: 4, baseUnit: 'USD' },
-
-    // Sovereign Bonds
-    US10Y: { yahoo: '^TNX', category: 'BONDS', decimals: 2, unit: '%', baseUnit: 'LOTS' },
-    US2Y: { yahoo: '^IRX', category: 'BONDS', decimals: 2, unit: '%', baseUnit: 'LOTS' },
-    BTP10Y: { yahoo: '^TNX', category: 'BONDS', decimals: 2, unit: '%', baseUnit: 'LOTS' },
-    DE10Y: { yahoo: '^TNX', category: 'BONDS', decimals: 2, unit: '%', baseUnit: 'LOTS' }
+    'USD/CNY': { yahoo: 'USDCNY=X', category: 'FOREX', decimals: 4, baseUnit: 'USD' }
 };
 
 export function resolveTradeSymbol(rawSymbol: string): TradeSymbolMapping {
@@ -115,6 +110,32 @@ export function resolveTradeSymbol(rawSymbol: string): TradeSymbolMapping {
             binancePair: BINANCE_CRYPTO_MAP[base],
             yahooSymbol: `${base}-USD`,
             decimals: base === 'XRP' || base === 'ADA' || base === 'DOGE' ? 4 : 2,
+            unit: '$',
+            baseUnit: base
+        };
+    }
+
+    // Indici locali, bond, crypto fuori lista: stessa classificazione usata dal server
+    const shared = resolveSymbol(clean);
+    if (shared.assetClass === 'INDEX' || shared.assetClass === 'BOND') {
+        const isBond = shared.assetClass === 'BOND';
+        return {
+            canonical: clean,
+            category: isBond ? 'BONDS' : 'INDICES',
+            yahooSymbol: shared.yahoo,
+            decimals: 2,
+            unit: isBond ? '%' : undefined,
+            baseUnit: isBond ? 'LOTS' : 'PTS'
+        };
+    }
+    if (shared.assetClass === 'CRYPTO' && shared.binance) {
+        const base = shared.binance.replace(/USDT$/, '');
+        return {
+            canonical: `${base}/USD`,
+            category: 'CRYPTO',
+            binancePair: shared.binance,
+            yahooSymbol: shared.yahoo,
+            decimals: 4,
             unit: '$',
             baseUnit: base
         };

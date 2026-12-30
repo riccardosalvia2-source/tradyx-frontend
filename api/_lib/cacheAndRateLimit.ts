@@ -150,7 +150,7 @@ export async function cacheSet<T>(
 
 export async function withCache<T>(
     key: string,
-    ttlSeconds: number,
+    ttlSeconds: number | ((data: T) => number),
     fetcher: () => Promise<T>,
     options?: { isValidPayload?: (data: T) => boolean }
 ): Promise<{ data: T; hit: boolean; stale: boolean; layer: 'upstash_redis' | 'memory' }> {
@@ -170,7 +170,8 @@ export async function withCache<T>(
             }
         }
 
-        const layer = await cacheSet(key, fresh, ttlSeconds);
+        const ttl = typeof ttlSeconds === 'function' ? ttlSeconds(fresh) : ttlSeconds;
+        const layer = await cacheSet(key, fresh, ttl);
         return { data: fresh, hit: false, stale: false, layer };
     } catch (err) {
         // Stale-While-Revalidate fallback: never return 500 if we have a valid last-known-good snapshot

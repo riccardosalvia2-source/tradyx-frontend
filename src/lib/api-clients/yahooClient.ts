@@ -142,6 +142,7 @@ export async function fetchYahooCandles(params: {
     limit?: number;
 }): Promise<NormalizedCandle[] | null> {
     const mapped = resolveSymbol(params.symbol);
+    if (!mapped.yahoo) return null;
     const nowSec = Math.floor(Date.now() / 1000);
     const toSec = params.to && params.to > 0 ? Math.min(params.to, nowSec) : nowSec;
     const limit = Math.max(10, Math.min(params.limit || 500, 10000));
@@ -192,7 +193,7 @@ export async function fetchYahooCandles(params: {
         qp.set('period2', String(period2));
     }
 
-    const v8Res = await fetchYahooV8Chart(mapped.yahoo, qp, 5000);
+    const v8Res = await fetchYahooV8Chart(mapped.yahoo, qp, 3500);
     if (!v8Res) return null;
 
     let bars = parseV8Candles(v8Res, toSec);
@@ -221,7 +222,7 @@ async function fetchSingleYahooV8Quote(
         range: '5d',
         includePrePost: 'false'
     });
-    const result = await fetchYahooV8Chart(yahooSym, qp, 4000);
+    const result = await fetchYahooV8Chart(yahooSym, qp, 2500);
     if (!result) return null;
 
     const meta = result.meta || {};
@@ -274,10 +275,13 @@ export async function fetchYahooQuotes(
     if (symbols.length === 0) return out;
     const nowIso = new Date().toISOString();
 
-    const mappedEntries = symbols.slice(0, 26).map((rawSym) => ({
-        original: rawSym.toUpperCase(),
-        yahoo: resolveSymbol(rawSym).yahoo
-    }));
+    const mappedEntries = symbols
+        .map((rawSym) => ({
+            original: rawSym.toUpperCase(),
+            yahoo: resolveSymbol(rawSym).yahoo
+        }))
+        .filter((entry) => entry.yahoo)
+        .slice(0, 40);
 
     const byYahoo = new Map<string, string[]>();
     for (const entry of mappedEntries) {
@@ -287,7 +291,7 @@ export async function fetchYahooQuotes(
     }
 
     const uniqueYahooSyms = Array.from(byYahoo.keys());
-    const BATCH_SIZE = 8;
+    const BATCH_SIZE = 20;
     for (let i = 0; i < uniqueYahooSyms.length; i += BATCH_SIZE) {
         const batch = uniqueYahooSyms.slice(i, i + BATCH_SIZE);
         await Promise.all(

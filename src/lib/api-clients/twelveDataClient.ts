@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { CandleInterval, NormalizedCandle, NormalizedQuote, sanitizeAndSortCandles } from './types';
+import { resolveSymbol } from './symbolMapper';
 
 const TWELVEDATA_BASE = 'https://api.twelvedata.com';
 
@@ -47,26 +48,26 @@ function mapIntervalToTwelveData(interval: CandleInterval): string {
     }
 }
 
-function toTwelveDataSymbol(rawSymbol: string): string {
-    const clean = (rawSymbol || '').trim().toUpperCase();
-    const aliases: Record<string, string> = {
-        SPX: 'SPX',
-        'S&P 500': 'SPX',
-        NDX: 'NDX',
-        NASDAQ: 'IXIC',
-        DJI: 'DJI',
-        DAX: 'DAX',
-        FTSEMIB: 'FTSEMIB',
-        'FTSE MIB': 'FTSEMIB',
-        UKX: 'FTSE',
-        CAC: 'FCHI',
-        GOLD: 'XAU/USD',
-        SILVER: 'XAG/USD',
-        WTI: 'WTI/USD',
-        'WTI OIL': 'WTI/USD',
-        BRENT: 'BRENT/USD'
-    };
-    return aliases[clean] || clean;
+/**
+ * Simbolo Twelve Data, o null se il piano base non copre lo strumento. Indici, bond e borse estere
+ * vanno esclusi: "DAX" li e un ETF USA, e ogni richiesta a vuoto consuma la quota di 8/minuto.
+ */
+function toTwelveDataSymbol(rawSymbol: string): string | null {
+    const mapped = resolveSymbol(rawSymbol);
+    switch (mapped.assetClass) {
+        case 'FOREX':
+            return mapped.canonical;
+        case 'COMMODITY':
+            if (mapped.yahoo === 'GC=F') return 'XAU/USD';
+            if (mapped.yahoo === 'SI=F') return 'XAG/USD';
+            return null;
+        case 'STOCK':
+            return mapped.yahoo === mapped.canonical && !mapped.canonical.includes('.')
+                ? mapped.canonical
+                : null;
+        default:
+            return null;
+    }
 }
 
 /**
@@ -80,6 +81,8 @@ export async function fetchTwelveDataCandles(params: {
     limit?: number;
 }): Promise<NormalizedCandle[] | null> {
     if (!isTwelveDataConfigured()) return null;
+    const tdSymbol = toTwelveDataSymbol(params.symbol);
+    if (!tdSymbol) return null;
 
     const now = Date.now();
     if (now - lastRequestAt < MIN_REQUEST_GAP_MS) {
@@ -88,7 +91,6 @@ export async function fetchTwelveDataCandles(params: {
     lastRequestAt = now;
 
     const apiKey = getTwelveDataKey();
-    const tdSymbol = toTwelveDataSymbol(params.symbol);
     const tdInterval = mapIntervalToTwelveData(params.interval);
     const outputsize = Math.max(10, Math.min(params.limit || 500, 5000));
 
@@ -107,7 +109,7 @@ export async function fetchTwelveDataCandles(params: {
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
+    const timer = setTimeout(() => controller.abort(), 4000);
     try {
         const res = await fetch(`${TWELVEDATA_BASE}/time_series?${qs.toString()}`, {
             signal: controller.signal,
@@ -163,14 +165,15 @@ export async function fetchTwelveDataQuotes(
     const out: Record<string, NormalizedQuote> = {};
     if (!isTwelveDataConfigured() || symbols.length === 0) return out;
 
+    const mappedBatch = symbols
+        .map((orig) => ({ orig: orig.toUpperCase(), td: toTwelveDataSymbol(orig) }))
+        .filter((entry): entry is { orig: string; td: string } => entry.td !== null)
+        .slice(0, 8);
+    if (mappedBatch.length === 0) return out;
+
     const now = Date.now();
     if (now - lastRequestAt < MIN_REQUEST_GAP_MS) return out;
     lastRequestAt = now;
-
-    const mappedBatch = symbols.slice(0, 8).map((orig) => ({
-        orig: orig.toUpperCase(),
-        td: toTwelveDataSymbol(orig)
-    }));
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4200);
     try {

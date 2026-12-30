@@ -67,6 +67,7 @@ export async function fetchEodhdCandles(params: {
     if (!apiKey || apiKey === 'your_eodhd_api_key') return null;
 
     const mapped = resolveSymbol(params.symbol);
+    if (!mapped.eodhd) return null;
     const nowSec = Math.floor(Date.now() / 1000);
     const toSec = params.to && params.to > 0 ? Math.min(params.to, nowSec) : nowSec;
     const limit = Math.max(10, Math.min(params.limit || 500, 10000));
@@ -104,7 +105,7 @@ export async function fetchEodhdCandles(params: {
                 close?: number | null;
                 volume?: number | null;
             }>
-        >(url, 7000);
+        >(url, 4000);
 
         if (!Array.isArray(raw) || raw.length === 0) return null;
 
@@ -164,7 +165,7 @@ export async function fetchEodhdCandles(params: {
             adjusted_close?: number;
             volume?: number;
         }>
-    >(url, 7500);
+    >(url, 4000);
 
     if (!Array.isArray(raw) || raw.length === 0) return null;
 
@@ -200,10 +201,11 @@ export async function fetchEodhdRealTimeQuotes(
     const apiKey = getEodhdKey();
     if (!apiKey || apiKey === 'your_eodhd_api_key' || symbols.length === 0) return out;
 
-    const mappedList = symbols.slice(0, 15).map((s) => ({
-        original: s.toUpperCase(),
-        mapped: resolveSymbol(s)
-    }));
+    const mappedList = symbols
+        .map((s) => ({ original: s.toUpperCase(), mapped: resolveSymbol(s) }))
+        .filter((m) => m.mapped.eodhd)
+        .slice(0, 15);
+    if (mappedList.length === 0) return out;
 
     const first = mappedList[0];
     const extras = mappedList.slice(1).map((m) => m.mapped.eodhd);

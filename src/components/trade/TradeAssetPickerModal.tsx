@@ -20,6 +20,8 @@ import {
 import { AtlasAssetCategory, AtlasLiveAsset, GlobalHub } from '../../types/atlas';
 import { GLOBAL_HUBS } from '../../data/globalHubs';
 import { buildCountryLocalAssets } from '../../services/atlasMarketService';
+import { hasMarketFeed } from '../../lib/api-clients/symbolMapper';
+import { fetchTradeSymbolQuotes, type TradeQuoteItem } from './tradeFeedService';
 
 export interface TradeSelectedAsset {
     symbol: string;
@@ -70,6 +72,18 @@ const FEATURED_COUNTRY_ISOS = [
     'AE',
     'SA'
 ];
+
+const MAX_VISIBLE_ENTRIES = 80;
+
+// La scheda Paese di ATLAS completa le prime 10 societa con titoli segnaposto: qui servono solo quelli reali
+const buildTradableLocalAssets = (hub: GlobalHub): AtlasLiveAsset[] => {
+    const placeholders = new Set(
+        hub.topStocks.filter((s) => s.isPlaceholder).map((s) => s.symbol.toUpperCase())
+    );
+    return buildCountryLocalAssets(hub).filter(
+        (asset) => !placeholders.has(asset.symbol.toUpperCase())
+    );
+};
 
 export function formatAssetQuote(price: number, decimals: number, unit?: string): string {
     if (!Number.isFinite(price) || price <= 0) return '—';
@@ -154,7 +168,8 @@ export function atlasAssetToSelectedTradeAsset(
         symbol: asset.symbol.toUpperCase(),
         name: asset.name,
         category: asset.category,
-        price: asset.price,
+        // I rendimenti di riferimento scritti nel codice non sono quote: meglio vuoto che finto
+        price: asset.isRealQuote ? asset.price : 0,
         changePct: asset.changePct,
         dayHigh: asset.dayHigh && asset.dayHigh > 0 ? asset.dayHigh : 0,
         dayLow: asset.dayLow && asset.dayLow > 0 ? asset.dayLow : 0,
@@ -282,6 +297,8 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
         const pushUnique = (item: TradeSelectedAsset) => {
             const key = item.symbol.toUpperCase();
             if (seen.has(key)) return;
+            // Nessun provider reale lo quota: non avrebbe mai ne prezzo ne grafico
+            if (!hasMarketFeed(key, item.category)) return;
             seen.add(key);
             result.push(item);
         };
@@ -290,7 +307,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
         if (selectedCountryIso !== 'ALL') {
             const hub = countryOptions.find((h) => h.iso2 === selectedCountryIso);
             if (hub) {
-                buildCountryLocalAssets(hub).forEach((loc) => {
+                buildTradableLocalAssets(hub).forEach((loc) => {
                     const liveMatch = liveGlobalAssets.find(
                         (g) => g.symbol.toUpperCase() === loc.symbol.toUpperCase()
                     );
@@ -309,7 +326,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
         FEATURED_COUNTRY_ISOS.slice(0, 12).forEach((iso) => {
             const hub = countryOptions.find((h) => h.iso2 === iso);
             if (!hub) return;
-            buildCountryLocalAssets(hub).forEach((loc) => {
+            buildTradableLocalAssets(hub).forEach((loc) => {
                 pushUnique(atlasAssetToSelectedTradeAsset(loc, hub));
             });
         });
@@ -354,6 +371,38 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
         });
     }, [catalogEntries, activeCategory, searchQuery]);
 
+    const visibleEntries = useMemo(
+        () => filteredEntries.slice(0, MAX_VISIBLE_ENTRIES),
+        [filteredEntries]
+    );
+
+    // Il catalogo globale arriva gia con il prezzo: per tutti gli altri mercati visibili lo chiediamo qui
+    const [localQuotes, setLocalQuotes] = useState<Record<string, TradeQuoteItem>>({});
+    const missingQuotesKey = useMemo(
+        () =>
+            visibleEntries
+                .filter((item) => item.price <= 0 && item.category !== 'CRYPTO')
+                .map((item) => item.symbol)
+                .join(','),
+        [visibleEntries]
+    );
+
+    useEffect(() => {
+        if (!isOpen || !missingQuotesKey) return;
+        let active = true;
+        const load = async () => {
+            const quotes = await fetchTradeSymbolQuotes(missingQuotesKey.split(','));
+            if (active) setLocalQuotes((prev) => ({ ...prev, ...quotes }));
+        };
+        const debounce = setTimeout(() => void load(), 250);
+        const poll = setInterval(() => void load(), 30_000);
+        return () => {
+            active = false;
+            clearTimeout(debounce);
+            clearInterval(poll);
+        };
+    }, [isOpen, missingQuotesKey]);
+
     const exactMatchExists = useMemo(() => {
         const q = searchQuery.trim().toUpperCase();
         if (!q) return true;
@@ -361,6 +410,18 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
     }, [catalogEntries, searchQuery]);
 
     if (!isOpen) return null;
+
+    const withLocalQuote = (asset: TradeSelectedAsset): TradeSelectedAsset => {
+        const quote = asset.price > 0 ? undefined : localQuotes[asset.symbol.toUpperCase()];
+        if (!quote) return asset;
+        return {
+            ...asset,
+            price: quote.price,
+            changePct: quote.changePct,
+            dayHigh: quote.dayHigh ?? 0,
+            dayLow: quote.dayLow ?? 0
+        };
+    };
 
     const handlePick = (asset: TradeSelectedAsset) => {
         onSelectAsset(asset);
@@ -370,7 +431,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (filteredEntries.length > 0) {
-            handlePick(filteredEntries[0]);
+            handlePick(withLocalQuote(filteredEntries[0]));
             return;
         }
         if (searchQuery.trim()) {
@@ -506,7 +567,7 @@ export const TradeAssetPickerModal: React.FC<TradeAssetPickerModalProps> = ({
                         </button>
                     )}
 
-                    {filteredEntries.slice(0, 80).map((asset) => {
+                    {visibleEntries.map(withLocalQuote).map((asset) => {
                         const isPos = asset.changePct >= 0;
                         const isCurrent = asset.symbol.toUpperCase() === activeSymbol.toUpperCase();
                         return (

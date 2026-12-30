@@ -103,7 +103,7 @@ export async function getMultiAssetCandles(
         ? Math.floor(params.from / INTERVAL_SECONDS[interval]) * INTERVAL_SECONDS[interval]
         : 'START';
 
-    const cacheKey = `tradyx:candles:v3:${mapped.canonical}:${interval}:${fromBucket}:${toBucket}:${limit}`;
+    const cacheKey = `tradyx:candles:v4:${mapped.canonical}:${interval}:${fromBucket}:${toBucket}:${limit}`;
     const isHistoricalSlice = Boolean(params.to && params.to < Math.floor(Date.now() / 1000) - 3600);
 
     // 1. Fresh cache hit (L1 Memory / L2 Upstash Redis / L3 Optional Supabase)

@@ -3,6 +3,16 @@
 // Maps Tradyx & ATLAS symbols to EODHD, Yahoo Finance, and CoinGecko IDs.
 // ============================================================================
 
+export type MarketFeedCategory =
+    | 'INDICES'
+    | 'STOCKS'
+    | 'FOREX'
+    | 'CRYPTO'
+    | 'COMMODITIES'
+    | 'BONDS'
+    | 'ETF'
+    | 'COUNTRY';
+
 export type MappedAssetClass =
     | 'CRYPTO'
     | 'FOREX'
@@ -15,7 +25,9 @@ export interface MappedSymbolInfo {
     canonical: string;
     assetClass: MappedAssetClass;
     eodhd: string;
+    /** Empty string = this provider does not list the instrument (never query a lookalike!) */
     yahoo: string;
+    /** Empty string = this provider does not list the instrument */
     cnbc: string;
     binance?: string;
     coingeckoId?: string;
@@ -111,6 +123,59 @@ const SPECIAL_MAP: Record<
     NIFTY50: { assetClass: 'INDEX', eodhd: 'NSEI.INDX', yahoo: '^NSEI', cnbc: '.NSEI' },
     IBOV: { assetClass: 'INDEX', eodhd: 'BVSP.INDX', yahoo: '^BVSP', cnbc: '.BVSP' },
     VIX: { assetClass: 'INDEX', eodhd: 'VIX.INDX', yahoo: '^VIX', cnbc: '.VIX' },
+    // Indici locali presenti nel catalogo Trade / ATLAS. Senza questa voce il ticker verrebbe
+    // letto come azione USA (es. TSX, PX, STI) e resterebbe vuoto o mostrerebbe un'altra societa
+    NQ: { assetClass: 'INDEX', eodhd: '', yahoo: 'NQ=F', cnbc: '@ND.1' },
+    RUT: { assetClass: 'INDEX', eodhd: 'RUT.INDX', yahoo: '^RUT', cnbc: '.RUT' },
+    TSX: { assetClass: 'INDEX', eodhd: 'GSPTSE.INDX', yahoo: '^GSPTSE', cnbc: '.GSPTSE' },
+    TSX60: { assetClass: 'INDEX', eodhd: '', yahoo: 'TX60.TS', cnbc: '' },
+    TSXV: { assetClass: 'INDEX', eodhd: '', yahoo: '^SPCDNX', cnbc: '' },
+    IPC: { assetClass: 'INDEX', eodhd: 'MXX.INDX', yahoo: '^MXX', cnbc: '.MXX' },
+    BVSP: { assetClass: 'INDEX', eodhd: 'BVSP.INDX', yahoo: '^BVSP', cnbc: '.BVSP' },
+    MERV: { assetClass: 'INDEX', eodhd: '', yahoo: '^MERV', cnbc: '.MERV' },
+    IPSA: { assetClass: 'INDEX', eodhd: '', yahoo: '^IPSA', cnbc: '' },
+    BEL20: { assetClass: 'INDEX', eodhd: 'BFX.INDX', yahoo: '^BFX', cnbc: '.BFX' },
+    ISEQ: { assetClass: 'INDEX', eodhd: '', yahoo: '^ISEQ', cnbc: '.ISEQ' },
+    PSI20: { assetClass: 'INDEX', eodhd: '', yahoo: 'PSI20.LS', cnbc: '.PSI20' },
+    ATX: { assetClass: 'INDEX', eodhd: 'ATX.INDX', yahoo: '^ATX', cnbc: '.ATX' },
+    OMXS30: { assetClass: 'INDEX', eodhd: '', yahoo: '^OMX', cnbc: '.OMXS30' },
+    OBX: { assetClass: 'INDEX', eodhd: '', yahoo: 'OBX.OL', cnbc: '' },
+    OMXH25: { assetClass: 'INDEX', eodhd: '', yahoo: '^OMXH25', cnbc: '' },
+    'GD.AT': { assetClass: 'INDEX', eodhd: '', yahoo: 'GD.AT', cnbc: '' },
+    WIG20: { assetClass: 'INDEX', eodhd: '', yahoo: 'WIG20.WA', cnbc: '' },
+    PX: { assetClass: 'INDEX', eodhd: '', yahoo: 'FPXAA.PR', cnbc: '' },
+    BUX: { assetClass: 'INDEX', eodhd: '', yahoo: '^BUX.BD', cnbc: '' },
+    OMXT: { assetClass: 'INDEX', eodhd: '', yahoo: '^OMXTGI', cnbc: '' },
+    OMXR: { assetClass: 'INDEX', eodhd: '', yahoo: '^OMXRGI', cnbc: '' },
+    OMXV: { assetClass: 'INDEX', eodhd: '', yahoo: '^OMXVGI', cnbc: '' },
+    XU100: { assetClass: 'INDEX', eodhd: '', yahoo: 'XU100.IS', cnbc: '.XU100' },
+    DFMGI: { assetClass: 'INDEX', eodhd: '', yahoo: 'DFMGI.AE', cnbc: '' },
+    TASI: { assetClass: 'INDEX', eodhd: '', yahoo: '^TASI.SR', cnbc: '' },
+    QSI: { assetClass: 'INDEX', eodhd: '', yahoo: '^GNRI.QA', cnbc: '' },
+    TA35: { assetClass: 'INDEX', eodhd: '', yahoo: 'TA35.TA', cnbc: '' },
+    EGX30: { assetClass: 'INDEX', eodhd: '', yahoo: '^CASE30', cnbc: '' },
+    JTOPI: { assetClass: 'INDEX', eodhd: '', yahoo: '^J200.JO', cnbc: '' },
+    JALSH: { assetClass: 'INDEX', eodhd: '', yahoo: '^J203.JO', cnbc: '' },
+    CSI300: { assetClass: 'INDEX', eodhd: '', yahoo: '000300.SS', cnbc: '' },
+    SZSE: { assetClass: 'INDEX', eodhd: '', yahoo: '399001.SZ', cnbc: '' },
+    STI: { assetClass: 'INDEX', eodhd: '', yahoo: '^STI', cnbc: '.STI' },
+    TWII: { assetClass: 'INDEX', eodhd: 'TWII.INDX', yahoo: '^TWII', cnbc: '.TWII' },
+    JKSE: { assetClass: 'INDEX', eodhd: 'JKSE.INDX', yahoo: '^JKSE', cnbc: '.JKSE' },
+    SET: { assetClass: 'INDEX', eodhd: '', yahoo: '^SET.BK', cnbc: '' },
+    KLCI: { assetClass: 'INDEX', eodhd: '', yahoo: '^KLSE', cnbc: '.KLSE' },
+    PSEI: { assetClass: 'INDEX', eodhd: '', yahoo: 'PSEI.PS', cnbc: '' },
+    KOSDAQ: { assetClass: 'INDEX', eodhd: '', yahoo: '^KQ11', cnbc: '.KQ11' },
+    SENSEX: { assetClass: 'INDEX', eodhd: 'BSESN.INDX', yahoo: '^BSESN', cnbc: '.BSESN' },
+    CNXIT: { assetClass: 'INDEX', eodhd: '', yahoo: '^CNXIT', cnbc: '' },
+    AS51: { assetClass: 'INDEX', eodhd: 'AXJO.INDX', yahoo: '^AXJO', cnbc: '.AXJO' },
+    XAO: { assetClass: 'INDEX', eodhd: 'AORD.INDX', yahoo: '^AORD', cnbc: '.AORD' },
+    NZ50: { assetClass: 'INDEX', eodhd: '', yahoo: '^NZ50', cnbc: '.NZ50' },
+    FTMC: { assetClass: 'INDEX', eodhd: '', yahoo: '^FTMC', cnbc: '.FTMC' },
+    MDAX: { assetClass: 'INDEX', eodhd: '', yahoo: '^MDAXI', cnbc: '.MDAXI' },
+    SBF120: { assetClass: 'INDEX', eodhd: '', yahoo: '^SBF120', cnbc: '' },
+    FADGI: { assetClass: 'INDEX', eodhd: '', yahoo: 'FADGI.FGI', cnbc: '' },
+    SPI: { assetClass: 'INDEX', eodhd: '', yahoo: '^SSHI', cnbc: '' },
+
     DXY: { assetClass: 'INDEX', eodhd: 'DXY.INDX', yahoo: 'DX-Y.NYB', cnbc: '.DXY' },
 
     // Commodities
@@ -128,23 +193,86 @@ const SPECIAL_MAP: Record<
     NATGAS: { assetClass: 'COMMODITY', eodhd: 'NG.COMM', yahoo: 'NG=F', cnbc: '@NG.1' },
     COPPER: { assetClass: 'COMMODITY', eodhd: 'HG.COMM', yahoo: 'HG=F', cnbc: '@HG.1' },
 
-    // Sovereign Bonds / Yields
-    US10Y: { assetClass: 'BOND', eodhd: 'US10Y.GBOND', yahoo: '^TNX', cnbc: 'US10Y' },
-    US30Y: { assetClass: 'BOND', eodhd: 'US30Y.GBOND', yahoo: '^TYX', cnbc: 'US30Y' },
-    US2Y: { assetClass: 'BOND', eodhd: 'US2Y.GBOND', yahoo: '^IRX', cnbc: 'US2Y' },
-    'BTP 10Y': { assetClass: 'BOND', eodhd: 'IT10Y.GBOND', yahoo: '^TNX', cnbc: 'IT10Y-IT' },
-    BTP10Y: { assetClass: 'BOND', eodhd: 'IT10Y.GBOND', yahoo: '^TNX', cnbc: 'IT10Y-IT' },
-    'BUND 10Y': { assetClass: 'BOND', eodhd: 'DE10Y.GBOND', yahoo: '^TNX', cnbc: 'DE10Y-DE' },
-    BUND10Y: { assetClass: 'BOND', eodhd: 'DE10Y.GBOND', yahoo: '^TNX', cnbc: 'DE10Y-DE' },
-    DE10Y: { assetClass: 'BOND', eodhd: 'DE10Y.GBOND', yahoo: '^TNX', cnbc: 'DE10Y-DE' },
-    UK10Y: { assetClass: 'BOND', eodhd: 'UK10Y.GBOND', yahoo: '^TNX', cnbc: 'UK10Y-GB' },
-    JP10Y: { assetClass: 'BOND', eodhd: 'JP10Y.GBOND', yahoo: '^TNX', cnbc: 'JP10Y-JP' },
-    FR10Y: { assetClass: 'BOND', eodhd: 'FR10Y.GBOND', yahoo: '^TNX', cnbc: 'FR10Y-FR' },
-
     // Popular European / Nordic equities aliases
     'NOVO-B': { assetClass: 'STOCK', eodhd: 'NOVO-B.CO', yahoo: 'NOVO-B.CO', cnbc: 'NOVO.B-DK' },
+    // Titoli esteri scritti nel catalogo senza suffisso di borsa
+    // Quotati in euro nel catalogo: senza suffisso il grafico sarebbe quello dell'ADR in dollari
+    ASML: { assetClass: 'STOCK', eodhd: 'ASML.AS', yahoo: 'ASML.AS', cnbc: 'ASML-NL' },
+    SAP: { assetClass: 'STOCK', eodhd: 'SAP.XETRA', yahoo: 'SAP.DE', cnbc: 'SAP-DE' },
+    'BRK.B': { assetClass: 'STOCK', eodhd: 'BRK-B.US', yahoo: 'BRK-B', cnbc: 'BRK.B' },
+    WALMEX: { assetClass: 'STOCK', eodhd: 'WALMEX.MX', yahoo: 'WALMEX.MX', cnbc: '' },
+    GMEXICO: { assetClass: 'STOCK', eodhd: 'GMEXICOB.MX', yahoo: 'GMEXICOB.MX', cnbc: '' },
+    HSBA: { assetClass: 'STOCK', eodhd: 'HSBA.LSE', yahoo: 'HSBA.L', cnbc: 'HSBA-GB' },
+    ADYEN: { assetClass: 'STOCK', eodhd: 'ADYEN.AS', yahoo: 'ADYEN.AS', cnbc: 'ADYEN-NL' },
+    CATL: { assetClass: 'STOCK', eodhd: '300750.SHE', yahoo: '300750.SZ', cnbc: '300750-CN' },
+    MIDEA: { assetClass: 'STOCK', eodhd: '000333.SHE', yahoo: '000333.SZ', cnbc: '000333-CN' },
+    PINGAN: { assetClass: 'STOCK', eodhd: '601318.SHG', yahoo: '601318.SS', cnbc: '601318-CN' },
+    ICBC: { assetClass: 'STOCK', eodhd: '601398.SHG', yahoo: '601398.SS', cnbc: '601398-CN' },
+    EMAAR: { assetClass: 'STOCK', eodhd: '', yahoo: 'EMAAR.AE', cnbc: '' },
+    FAB: { assetClass: 'STOCK', eodhd: '', yahoo: 'FAB.AE', cnbc: '' },
+    IHC: { assetClass: 'STOCK', eodhd: '', yahoo: 'IHC.AE', cnbc: '' },
+    RELIANCE: { assetClass: 'STOCK', eodhd: 'RELIANCE.NSE', yahoo: 'RELIANCE.NS', cnbc: 'RELIANCE-IN' },
+    TCS: { assetClass: 'STOCK', eodhd: 'TCS.NSE', yahoo: 'TCS.NS', cnbc: 'TCS-IN' },
     VWCE: { assetClass: 'STOCK', eodhd: 'VWCE.XETRA', yahoo: 'VWCE.DE', cnbc: 'VWCE-DE' }
 };
+
+// Titoli di Stato: rendimenti per scadenza dei Paesi coperti da CNBC / EODHD.
+// Yahoo elenca SOLO i Treasury USA: per gli altri Paesi non va mai interrogato.
+const BOND_COUNTRIES = new Set([
+    'US', 'IT', 'DE', 'GB', 'FR', 'ES', 'PT', 'GR', 'NL', 'JP', 'CN', 'IN', 'CA', 'AU', 'BR'
+]);
+const US_YAHOO_YIELDS: Record<string, string> = { '5': '^FVX', '10': '^TNX', '30': '^TYX' };
+
+function resolveBond(clean: string): MappedSymbolInfo | null {
+    const match = clean
+        .replace(/^BTP\s?/, 'IT')
+        .replace(/^BUND\s?/, 'DE')
+        .replace(/^UK/, 'GB')
+        .match(/^([A-Z]{2})(2|5|10|30)Y$/);
+    if (!match || !BOND_COUNTRIES.has(match[1])) return null;
+    const [, country, tenor] = match;
+    const provider = `${country === 'GB' ? 'UK' : country}${tenor}Y`;
+    return {
+        canonical: clean,
+        assetClass: 'BOND',
+        eodhd: `${provider}.GBOND`,
+        yahoo: country === 'US' ? US_YAHOO_YIELDS[tenor] || '' : '',
+        cnbc: country === 'US' ? provider : `${provider}-${country}`
+    };
+}
+
+const FIAT_BASES = new Set(
+    (
+        'USD EUR GBP JPY CHF AUD NZD CAD CNY CNH SEK NOK DKK SGD HKD MXN BRL INR KRW ZAR TRY PLN ' +
+        'CZK HUF RON ILS THB IDR MYR PHP TWD SAR AED QAR KWD BHD OMR JOD EGP MAD CLP COP PEN ARS RUB ' +
+        'XAU XAG XPT XPD'
+    ).split(' ')
+);
+
+// CNBC quota queste valute come XXX/USD: "EUR=" e EURUSD, non USDEUR
+const CNBC_USD_QUOTED = new Set(['EUR', 'GBP', 'AUD', 'NZD']);
+
+function toCnbcFx(base: string, quote: string): string {
+    if (quote === 'USD') return CNBC_USD_QUOTED.has(base) ? `${base}=` : '';
+    if (base === 'USD') return CNBC_USD_QUOTED.has(quote) ? '' : `${quote}=`;
+    return `${base}${quote}=`;
+}
+
+/**
+ * True quando almeno un provider reale elenca lo strumento. Gli indici "di riferimento" dei Paesi
+ * senza borsa quotata (es. TONX, SLBX) non hanno alcuna fonte e non possono avere prezzo o grafico.
+ */
+export function hasMarketFeed(rawSymbol: string, category: MarketFeedCategory): boolean {
+    const clean = (rawSymbol || '').trim().toUpperCase();
+    if (!clean) return false;
+    if (category === 'INDICES') {
+        const isEtfOrBond = clean === 'XLE' || resolveBond(clean) !== null;
+        return Boolean(SPECIAL_MAP[clean]) || clean.startsWith('^') || isEtfOrBond;
+    }
+    if (category === 'BONDS') return resolveBond(clean) !== null;
+    if (category === 'FOREX') return clean !== 'USD/USD';
+    return true;
+}
 
 export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
     const clean = (rawSymbol || 'BTC/USD').trim().toUpperCase();
@@ -159,6 +287,9 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
             cnbc: hit.cnbc
         };
     }
+
+    const bond = resolveBond(clean);
+    if (bond) return bond;
 
     // 1. Crypto pairs (e.g., BTC/USD, ETHUSDT, SOL-USD, BTC)
     const cryptoBaseMatch = clean.match(/^([A-Z]{2,6})(?:\/|-)?(USDT|USD|EUR)?$/);
@@ -176,16 +307,25 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
         };
     }
 
+    // 1b. Qualsiasi altra coppia crypto quotata su Binance (es. PEPE/USD, BCH/USD, SHIBUSDT)
+    const otherCrypto = clean.match(/^([A-Z0-9]{2,10})(?:[/-]?USDT|[/-]USD)$/);
+    if (otherCrypto && !FIAT_BASES.has(otherCrypto[1])) {
+        const base = otherCrypto[1];
+        return {
+            canonical: clean,
+            assetClass: 'CRYPTO',
+            eodhd: `${base}-USD.CC`,
+            yahoo: `${base}-USD`,
+            cnbc: '',
+            binance: `${base}USDT`
+        };
+    }
+
     // 2. Forex pairs (e.g., EUR/USD, GBPUSD, USD/JPY, EUR/DKK)
     const fxSlash = clean.match(/^([A-Z]{3})\/([A-Z]{3})$/);
     if (fxSlash) {
         const pair = `${fxSlash[1]}${fxSlash[2]}`;
-        const cnbcFx =
-            fxSlash[2] === 'USD'
-                ? `${fxSlash[1]}=`
-                : fxSlash[1] === 'USD'
-                ? `${fxSlash[2]}=`
-                : `${pair}=`;
+        const cnbcFx = toCnbcFx(fxSlash[1], fxSlash[2]);
         return {
             canonical: clean,
             assetClass: 'FOREX',
@@ -196,12 +336,7 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
     }
     const fxSix = clean.match(/^(EUR|USD|GBP|JPY|CHF|AUD|NZD|CAD|CNY|CNH|SEK|NOK|DKK|SGD|HKD|MXN|BRL|INR|KRW|ZAR|TRY|PLN)(EUR|USD|GBP|JPY|CHF|AUD|NZD|CAD|CNY|CNH|SEK|NOK|DKK|SGD|HKD|MXN|BRL|INR|KRW|ZAR|TRY|PLN)$/);
     if (fxSix) {
-        const cnbcFx =
-            fxSix[2] === 'USD'
-                ? `${fxSix[1]}=`
-                : fxSix[1] === 'USD'
-                ? `${fxSix[2]}=`
-                : `${clean}=`;
+        const cnbcFx = toCnbcFx(fxSix[1], fxSix[2]);
         return {
             canonical: `${fxSix[1]}/${fxSix[2]}`,
             assetClass: 'FOREX',
@@ -240,7 +375,10 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
             AX: 'AU',
             SA: 'SA',
             NS: 'NSE',
-            KS: 'KO'
+            KS: 'KO',
+            TW: 'TW',
+            JO: 'JSE',
+            SR: 'SR'
         };
         const cnbcSuffixMap: Record<string, string> = {
             MI: 'IT',
@@ -256,16 +394,23 @@ export function resolveSymbol(rawSymbol: string): MappedSymbolInfo {
             TO: 'CA',
             AX: 'AU',
             NS: 'IN',
-            KS: 'KR'
+            KS: 'KR',
+            TW: 'TW',
+            SR: 'SA',
+            SI: 'SG',
+            JO: 'ZA'
         };
         const eodSuffix = eodhdSuffixMap[suffix] || suffix;
         const cnbcSuffix = cnbcSuffixMap[suffix];
+        // CNBC: Tokyo e "7203.T-JP", Hong Kong e "700-HK" (senza zeri iniziali)
+        const cnbcBase =
+            suffix === 'T' ? `${base}.T` : suffix === 'HK' ? base.replace(/^0+/, '') : base;
         return {
             canonical: clean,
             assetClass: 'STOCK',
             eodhd: `${base}.${eodSuffix}`,
             yahoo: clean,
-            cnbc: cnbcSuffix ? `${base}-${cnbcSuffix}` : clean
+            cnbc: cnbcSuffix ? `${cnbcBase}-${cnbcSuffix}` : ''
         };
     }
 

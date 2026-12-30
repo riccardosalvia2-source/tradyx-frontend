@@ -12,6 +12,8 @@ export type WorldRegion =
     | 'Oceania';
 
 export interface HubBlueChip {
+    /** Titolo generato per riempire la scheda Paese: il ticker non esiste in borsa */
+    isPlaceholder?: boolean;
     symbol: string;
     name: string;
     sector: string;

@@ -43,6 +43,7 @@ import {
 } from '../../services/atlasMarketService';
 import {
     fetchTradeBatchQuotes,
+    fetchTradeSymbolQuotes,
     subscribeTradeBinanceWs,
     isTradeWsConnected
 } from '../trade/tradeFeedService';
@@ -210,7 +211,9 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                 );
                 if (idx) return atlasAssetToSelectedTradeAsset(idx, hub);
             }
-            const blue = hub.topStocks.find((s) => s.symbol.toUpperCase() === clean);
+            const blue = hub.topStocks.find(
+                (s) => !s.isPlaceholder && s.symbol.toUpperCase() === clean
+            );
             if (blue) {
                 const stk = buildCountryLocalAssets(hub).find(
                     (l) => l.symbol.toUpperCase() === clean
@@ -309,6 +312,44 @@ export const TabTrade: React.FC<TabTradeProps> = ({
             });
         }
     }, [liveCatalog, selectedAsset.decimals, selectedAsset.symbol]);
+
+    // I mercati fuori dal catalogo globale non sono nel batch: quota dedicata, cosi il prezzo
+    // resta visibile e aggiornato anche se le candele non arrivano
+    const selectedUp = selectedAsset.symbol.toUpperCase();
+    const needsOwnQuote =
+        selectedAsset.category !== 'CRYPTO' &&
+        !liveCatalog.some((a) => a.symbol.toUpperCase() === selectedUp && a.price > 0);
+
+    useEffect(() => {
+        if (!needsOwnQuote) return;
+        let active = true;
+        const load = async () => {
+            const hit = (await fetchTradeSymbolQuotes([selectedUp]))[selectedUp];
+            if (!active || !hit) return;
+            setSelectedAsset((prev) =>
+                prev.symbol.toUpperCase() !== selectedUp
+                    ? prev
+                    : {
+                          ...prev,
+                          price: hit.price,
+                          changePct: hit.changePct,
+                          dayHigh: hit.dayHigh ?? prev.dayHigh,
+                          dayLow: hit.dayLow ?? prev.dayLow
+                      }
+            );
+            setLiveChartPrice((p) => (p <= 0 ? hit.price : p));
+            setEntryPrice((cur) => {
+                const n = parseOptionalTradeNumber(cur);
+                return !n || n <= 0 ? hit.price.toFixed(selectedAsset.decimals) : cur;
+            });
+        };
+        void load();
+        const poll = setInterval(() => void load(), 30_000);
+        return () => {
+            active = false;
+            clearInterval(poll);
+        };
+    }, [needsOwnQuote, selectedAsset.decimals, selectedUp]);
 
     // Unified clean switch on asset change: clears SL/TP, resets stale price, prefills real lastPrice
     const handleSelectTradeAsset = useCallback(
