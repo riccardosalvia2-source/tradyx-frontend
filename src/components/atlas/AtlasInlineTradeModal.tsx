@@ -922,7 +922,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 onClick={() => handleSelectSide('LONG')}
                                 className={`h-12 rounded-2xl font-mono text-xs sm:text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                                     selectedSide === 'LONG'
-                                        ? 'bg-positive text-on-primary border-positive'
+                                        ? 'bg-positive text-bg border-positive'
                                         : 'bg-positive/[0.06] hover:bg-raised text-positive border-positive/30'
                                 }`}
                             >
@@ -935,7 +935,7 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                 onClick={() => handleSelectSide('SHORT')}
                                 className={`h-12 rounded-2xl font-mono text-xs sm:text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                                     selectedSide === 'SHORT'
-                                        ? 'bg-negative text-on-primary border-negative'
+                                        ? 'bg-negative text-bg border-negative'
                                         : 'bg-negative/[0.06] hover:bg-raised text-negative border-negative/30'
                                 }`}
                             >
@@ -1104,8 +1104,8 @@ export const AtlasInlineTradeModal: React.FC<AtlasInlineTradeModalProps> = ({
                                         disabled={isSaving}
                                         className={`w-full h-12 rounded-xl font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] ${
                                             selectedSide === 'LONG'
-                                                ? 'bg-positive hover:bg-positive/90 text-on-primary'
-                                                : 'bg-negative hover:bg-negative/90 text-on-primary'
+                                                ? 'bg-positive hover:bg-positive/90 text-bg'
+                                                : 'bg-negative hover:bg-negative/90 text-bg'
                                         }`}
                                     >
                                         <Zap className="w-4 h-4" />

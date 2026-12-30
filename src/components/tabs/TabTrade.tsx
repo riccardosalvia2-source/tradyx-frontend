@@ -1527,7 +1527,7 @@ export const TabTrade: React.FC<TabTradeProps> = ({
                                                         }}
                                                         className={`px-2 py-1 rounded-md text-[10px] font-bold border cursor-pointer ${
                                                             isSelected
-                                                                ? 'bg-negative text-on-primary border-negative'
+                                                                ? 'bg-negative text-bg border-negative'
                                                                 : 'bg-raised/50 text-muted border-line'
                                                         }`}
                                                     >

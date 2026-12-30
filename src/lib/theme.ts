@@ -6,7 +6,7 @@ export type AppTheme = 'dark' | 'light';
 export const THEME_STORAGE_KEY = 'tradyx_theme';
 
 const BROWSER_BAR_COLOR: Record<AppTheme, string> = {
-    dark: '#000000',
+    dark: '#090D18',
     light: '#FFFFFF'
 };
 

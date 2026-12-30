@@ -800,7 +800,7 @@ export const TabHistory: React.FC<TabHistoryProps> = ({ onAskTradyxAI }) => {
                             onClick={() => setActiveTab('trash')}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                                 activeTab === 'trash'
-                                    ? 'bg-negative text-on-primary font-bold'
+                                    ? 'bg-negative text-bg font-bold'
                                     : 'text-muted hover:text-text'
                             }`}
                         >

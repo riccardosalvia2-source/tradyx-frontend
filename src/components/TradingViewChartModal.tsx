@@ -805,7 +805,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 setIsTradePanelOpen(true);
                                 setTradeStatusMessage(null);
                             }}
-                            className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-on-primary font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
+                            className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-bg font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
                         >
                             <ArrowUpRight className="w-4 h-4" />
                             <span>COMPRA / LONG</span>
@@ -820,7 +820,7 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                 setIsTradePanelOpen(true);
                                 setTradeStatusMessage(null);
                             }}
-                            className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-on-primary font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
+                            className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-bg font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
                         >
                             <ArrowDownRight className="w-4 h-4" />
                             <span>VENDI / SHORT</span>
@@ -954,8 +954,8 @@ export const TradingViewChartModal: React.FC<TradingViewChartModalProps> = ({
                                     disabled={isSubmittingTrade}
                                     className={`flex-1 h-11 rounded-xl font-mono text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] ${
                                         tradeDirection === 'LONG'
-                                            ? 'bg-positive hover:bg-positive/90 text-on-primary'
-                                            : 'bg-negative hover:bg-negative/90 text-on-primary'
+                                            ? 'bg-positive hover:bg-positive/90 text-bg'
+                                            : 'bg-negative hover:bg-negative/90 text-bg'
                                     }`}
                                 >
                                     <Zap className="w-3.5 h-3.5" />

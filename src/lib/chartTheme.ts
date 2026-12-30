@@ -7,7 +7,7 @@ import { themeColor } from './theme';
 
 export const chartFrameColors = () => ({
     layout: {
-        background: { type: ColorType.Solid as const, color: themeColor('bg') },
+        background: { type: ColorType.Solid as const, color: themeColor('surface') },
         textColor: themeColor('muted')
     },
     grid: {
@@ -36,9 +36,11 @@ export const candleColors = () => ({
 });
 
 export const areaColors = () => ({
-    lineColor: themeColor('positive'),
-    topColor: themeColor('positive', 0.18),
-    bottomColor: themeColor('positive', 0)
+    lineColor: themeColor('blue'),
+    topColor: themeColor('blue', 0.28),
+    bottomColor: themeColor('blue', 0)
 });
 
 export const volumeColor = (isUp: boolean) => themeColor(isUp ? 'positive' : 'negative', 0.28);
+
+export const emaColors = () => ({ fast: themeColor('blue'), slow: themeColor('amber') });

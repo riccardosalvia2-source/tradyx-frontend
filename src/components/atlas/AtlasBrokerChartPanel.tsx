@@ -782,7 +782,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 <button
                     type="button"
                     onClick={() => launchTrade('LONG')}
-                    className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-on-primary font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                    className="h-11 rounded-xl bg-positive hover:bg-positive/90 text-bg font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                 >
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
                     <span>BUY / LONG</span>
@@ -791,7 +791,7 @@ export const AtlasBrokerChartPanel: React.FC<AtlasBrokerChartPanelProps> = ({
                 <button
                     type="button"
                     onClick={() => launchTrade('SHORT')}
-                    className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-on-primary font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
+                    className="h-11 rounded-xl bg-negative hover:bg-negative/90 text-bg font-mono text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.98]"
                 >
                     <ArrowDownRight className="w-4 h-4 shrink-0" />
                     <span>SELL / SHORT</span>

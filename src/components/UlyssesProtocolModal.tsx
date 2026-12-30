@@ -292,7 +292,7 @@ export const UlyssesProtocolModal: React.FC<UlyssesProtocolModalProps> = ({
                                     if (onTakeBreak) onTakeBreak(20);
                                     onClose();
                                 }}
-                                className="w-full py-3 px-4 rounded-xl bg-negative hover:bg-negative/90 text-on-primary font-mono text-xs font-black uppercase transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                                className="w-full py-3 px-4 rounded-xl bg-negative hover:bg-negative/90 text-bg font-mono text-xs font-black uppercase transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
                             >
                                 <Clock className="w-4 h-4" />
                                 <span>Chiudi Piattaforma (20 min)</span>

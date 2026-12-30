@@ -2,7 +2,8 @@
    TRADYX TAILWIND CSS & DESIGN SYSTEM (src/index.css)
    Colours live in the two [data-theme] blocks below, as RGB triples, and are
    exposed as Tailwind names in tailwind.config.js (bg-surface, text-muted...).
-   Green and red mean gain and loss only; everything else stays neutral.
+   Green and red mean gain and loss; the accents (blue, violet, amber, teal,
+   rose) colour tiles, assets and categories.
    ============================================================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
@@ -14,42 +15,60 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: 0 0 0; /* #000000 */
-  --surface: 15 15 17; /* #0F0F11 */
-  --raised: 28 28 32; /* #1C1C20 */
-  --line: 36 36 40; /* #242428 */
-  --text: 245 245 247; /* #F5F5F7 */
-  --muted: 156 156 166; /* #9C9CA6 */
-  --positive: 61 220 145; /* #3DDC91 */
-  --negative: 255 107 107; /* #FF6B6B */
-  --primary: 255 255 255; /* #FFFFFF */
-  --on-primary: 0 0 0; /* #000000 */
+  --bg: 9 13 24; /* #090D18 */
+  --surface: 18 24 41; /* #121829 */
+  --raised: 29 37 64; /* #1D2540 */
+  --line: 35 44 71; /* #232C47 */
+  --text: 241 244 252; /* #F1F4FC */
+  --muted: 154 166 196; /* #9AA6C4 */
+  --positive: 54 217 143; /* #36D98F */
+  --negative: 255 114 114; /* #FF7272 */
+  --primary: 59 102 245; /* #3B66F5 */
+  --on-primary: 255 255 255; /* #FFFFFF */
+  --link: 142 171 255; /* #8EABFF */
+  --blue: 91 134 255; /* #5B86FF */
+  --violet: 160 123 255; /* #A07BFF */
+  --amber: 255 181 61; /* #FFB53D */
+  --teal: 37 201 192; /* #25C9C0 */
+  --rose: 255 111 145; /* #FF6F91 */
   --cat-1: 51 140 237; /* #338CED */
   --cat-2: 231 102 36; /* #E76624 */
   --cat-3: 0 168 136; /* #00A888 */
   --cat-4: 210 142 5; /* #D28E05 */
   --cat-5: 226 77 139; /* #E24D8B */
-  --cat-6: 109 109 120; /* #6D6D78 */
+  --cat-6: 100 112 143; /* #64708F */
+  --tint: 17%; /* accent mixed into surface */
+  --ink: 18%; /* text mixed into an accent letter */
+  --on-accent: 9 13 24;
 }
 
 [data-theme='light'] {
   color-scheme: light;
   --bg: 255 255 255; /* #FFFFFF */
-  --surface: 246 246 247; /* #F6F6F7 */
-  --raised: 233 233 236; /* #E9E9EC */
-  --line: 226 226 230; /* #E2E2E6 */
-  --text: 11 11 13; /* #0B0B0D */
-  --muted: 98 98 107; /* #62626B */
-  --positive: 10 122 67; /* #0A7A43 */
-  --negative: 198 47 47; /* #C62F2F */
-  --primary: 11 11 13; /* #0B0B0D */
+  --surface: 243 246 253; /* #F3F6FD */
+  --raised: 227 233 248; /* #E3E9F8 */
+  --line: 221 228 243; /* #DDE4F3 */
+  --text: 13 20 48; /* #0D1430 */
+  --muted: 86 96 125; /* #56607D */
+  --positive: 7 117 66; /* #077542 */
+  --negative: 196 43 60; /* #C42B3C */
+  --primary: 43 86 234; /* #2B56EA */
   --on-primary: 255 255 255; /* #FFFFFF */
+  --link: 35 72 204; /* #2348CC */
+  --blue: 43 86 234; /* #2B56EA */
+  --violet: 112 64 224; /* #7040E0 */
+  --amber: 239 148 0; /* #EF9400 */
+  --teal: 0 156 148; /* #009C94 */
+  --rose: 220 53 96; /* #DC3560 */
   --cat-1: 37 125 224; /* #257DE0 */
   --cat-2: 244 114 48; /* #F47230 */
   --cat-3: 0 184 148; /* #00B894 */
   --cat-4: 242 166 0; /* #F2A600 */
   --cat-5: 238 127 172; /* #EE7FAC */
-  --cat-6: 140 140 150; /* #8C8C96 */
+  --cat-6: 135 146 173; /* #8792AD */
+  --tint: 11%; /* accent mixed into surface */
+  --ink: 58%; /* text mixed into an accent letter */
+  --on-accent: 255 255 255;
 }
 
 html, body, #root {
@@ -85,9 +104,42 @@ html, body, #root {
   }
 }
 
+/* Accent tones: set --t on a tile, an asset circle or a note */
+@layer components {
+  .tone-blue { --t: var(--blue); }
+  .tone-violet { --t: var(--violet); }
+  .tone-amber { --t: var(--amber); }
+  .tone-teal { --t: var(--teal); }
+  .tone-rose { --t: var(--rose); }
+  .tone-positive { --t: var(--positive); }
+  .tone-negative { --t: var(--negative); }
+
+  .tint { background-color: color-mix(in srgb, rgb(var(--t)) var(--tint), rgb(var(--surface))); }
+  .tint-strong { background-color: color-mix(in srgb, rgb(var(--t)) 24%, rgb(var(--surface))); }
+  .tone-fill { background-color: rgb(var(--t)); color: rgb(var(--on-accent)); }
+  [data-theme='light'] .tone-amber .tone-fill,
+  [data-theme='light'] .tone-amber.tone-fill { color: rgb(var(--text)); }
+  .tone-text { color: color-mix(in srgb, rgb(var(--t)), rgb(var(--text)) var(--ink)); }
+
+  /* The one blue card of a page: same gradient in both tones */
+  .hero-card {
+    background: linear-gradient(135deg, #2f5cec 0%, #2547d2 55%, #1e36ad 100%);
+    color: #ffffff;
+  }
+  .hero-card .hero-muted { color: #e6edff; }
+  .hero-card .hero-chip { background-color: #ffffff; color: #1c37b8; }
+  .hero-card .hero-track { background-color: rgb(9 18 70 / 0.32); }
+  .hero-card :focus-visible { outline-color: #ffffff !important; }
+
+  .nav-active {
+    background-color: color-mix(in srgb, rgb(var(--blue)) var(--tint), rgb(var(--bg)));
+    color: rgb(var(--link));
+  }
+}
+
 /* Keyboard focus, always visible */
 :focus-visible {
-  outline: 2px solid rgb(var(--primary)) !important;
+  outline: 2px solid rgb(var(--link)) !important;
   outline-offset: 2px;
 }
 

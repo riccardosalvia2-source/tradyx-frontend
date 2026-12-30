@@ -42,7 +42,7 @@ import {
     Maximize2,
     Minimize2
 } from 'lucide-react';
-import { areaColors, candleColors, chartFrameColors, volumeColor } from '../../lib/chartTheme';
+import { areaColors, candleColors, chartFrameColors, emaColors, volumeColor } from '../../lib/chartTheme';
 import { attachFastZoom, zoomChart, ZOOM_BUTTON_FACTOR } from '../../lib/chartZoom';
 import { themeColor } from '../../lib/theme';
 import { useSettingsStore } from '../../store/useSettingsStore';
@@ -479,14 +479,14 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         volSeriesRef.current = volSeries;
 
         ema7Ref.current = chart.addSeries(LineSeries, {
-            color: themeColor('cat-1'),
+            color: emaColors().fast,
             lineWidth: 1,
             priceLineVisible: false,
             lastValueVisible: false,
             crosshairMarkerVisible: false
         });
         ema21Ref.current = chart.addSeries(LineSeries, {
-            color: themeColor('cat-2'),
+            color: emaColors().slow,
             lineWidth: 1,
             priceLineVisible: false,
             lastValueVisible: false,
@@ -728,8 +728,8 @@ const KeyedBrokerCanvas: React.FC<KeyedBrokerCanvasProps> = ({
         mainSeriesRef.current?.applyOptions(
             modeRef.current === 'CANDLE' ? candleColors() : areaColors()
         );
-        ema7Ref.current?.applyOptions({ color: themeColor('cat-1') });
-        ema21Ref.current?.applyOptions({ color: themeColor('cat-2') });
+        ema7Ref.current?.applyOptions({ color: emaColors().fast });
+        ema21Ref.current?.applyOptions({ color: emaColors().slow });
         if (barsRef.current.length > 0) {
             applySeriesData(barsRef.current, modeRef.current);
             syncSlTpLines();
@@ -1315,7 +1315,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     onClick={() => onSelectDirection('LONG')}
                     className={`h-12 rounded-xl font-sans font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                         direction === 'LONG'
-                            ? 'bg-positive hover:bg-positive/90 text-on-primary border-positive'
+                            ? 'bg-positive hover:bg-positive/90 text-bg border-positive'
                             : 'bg-positive/[0.06] hover:bg-raised text-positive border-positive/30'
                     }`}
                 >
@@ -1328,7 +1328,7 @@ export const TradeLiveChartCard: React.FC<TradeLiveChartCardProps> = ({
                     onClick={() => onSelectDirection('SHORT')}
                     className={`h-12 rounded-xl font-sans font-extrabold text-xs sm:text-sm tracking-wider uppercase flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.98] border ${
                         direction === 'SHORT'
-                            ? 'bg-negative hover:bg-negative/90 text-on-primary border-negative'
+                            ? 'bg-negative hover:bg-negative/90 text-bg border-negative'
                             : 'bg-negative/[0.06] hover:bg-raised text-negative border-negative/30'
                     }`}
                 >

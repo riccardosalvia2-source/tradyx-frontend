@@ -76,20 +76,22 @@ const ThemePreview: React.FC<{ theme: AppTheme }> = ({ theme }) => (
             ))}
         </div>
         <div className="grid grid-cols-3 gap-2.5">
-            <div className="col-span-2 rounded-lg bg-raised/70 p-3">
-                <span className="block h-2.5 w-16 rounded-full bg-muted/50" />
+            <div className="hero-card col-span-2 rounded-lg p-3">
+                <span className="block h-2.5 w-16 rounded-full bg-white/70" />
                 <svg viewBox="0 0 180 56" className="w-full h-auto mt-3" fill="none">
                     <path
                         d="M2 50 C 24 45, 40 46, 58 36 S 88 32, 108 27 S 136 13, 150 11 S 170 9, 178 5"
-                        stroke="rgb(var(--positive))"
+                        stroke="#ffffff"
                         strokeWidth="3"
                         strokeLinecap="round"
                     />
                 </svg>
             </div>
-            <div className="rounded-lg bg-raised/70 p-3 flex flex-col justify-between">
-                {[0, 1, 2].map((i) => (
-                    <span key={i} className="h-1.5 w-8 rounded-full bg-muted/50" />
+            <div className="grid gap-1.5">
+                {['tone-teal', 'tone-violet', 'tone-amber'].map((tone) => (
+                    <span key={tone} className={`${tone} tint rounded-md p-1.5`}>
+                        <span className="tone-fill block w-3 h-3 rounded" />
+                    </span>
                 ))}
             </div>
         </div>
